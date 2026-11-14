@@ -1,0 +1,90 @@
+using BlazingQuartz.Core.Services;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
+using Ray.BiliBiliTool.Application.Contracts.Tieba;
+using Ray.BiliBiliTool.Config.Options;
+using Ray.BiliBiliTool.Web.Jobs;
+using Ray.BiliBiliTool.Web.Services.Pages.Tieba;
+
+namespace Ray.BiliBiliTool.Web.Controllers;
+
+/// <summary>
+/// 贴吧签到触发接口：立即执行一次贴吧签到任务（结果写入面板日志与执行记录）。
+/// </summary>
+[ApiController]
+[Route("api/tieba")]
+[Authorize]
+public class TiebaController(
+    ISchedulerService schedulerService,
+    IOptionsMonitor<TiebaTaskOptions> tiebaTaskOptions,
+    TiebaRunState runState,
+    ITiebaAccountPageWorkflow accountPageWorkflow
+) : ControllerBase
+{
+    [HttpPost("run")]
+    public async Task<IActionResult> Run()
+    {
+        if (runState.IsRunning)
+            return Conflict(new { ok = false, message = "已有贴吧签到任务正在运行，请稍后再试" });
+
+        await schedulerService.TriggerJob(TiebaJob.Key.Name, TiebaJob.Key.Group);
+        return Ok(new { ok = true, message = "已触发贴吧签到任务，执行过程请查看面板日志" });
+    }
+
+    /// <summary>同步上游脚本：拉取仓库最新脚本并记录版本信息。</summary>
+    [HttpPost("sync-upstream")]
+    public async Task<IActionResult> SyncUpstream()
+    {
+        var state = await accountPageWorkflow.SyncUpstreamAsync();
+        return Ok(
+            new
+            {
+                ok = true,
+                repo = state.Repo,
+                branch = state.Branch,
+                file = state.File,
+                upstreamSha256 = state.UpstreamSha256,
+                localSha256 = state.LocalSha256,
+                commitSha = state.CommitSha,
+                commitTitle = state.CommitTitle,
+                commitDate = state.CommitDate,
+                lastCheckedAt = state.LastCheckedAt,
+                localScriptPath = state.LocalScriptPath,
+                hasUpdate = state.HasUpdate,
+            }
+        );
+    }
+
+    /// <summary>返回贴吧签到的当前配置，供网关总控页读取真实配置。</summary>
+    [HttpGet("status")]
+    public async Task<IActionResult> Status()
+    {
+        var options = tiebaTaskOptions.CurrentValue;
+        var accounts = await accountPageWorkflow.GetAllAccountsAsync();
+        var upstream = await accountPageWorkflow.GetUpstreamStateAsync();
+        return Ok(
+            new
+            {
+                ok = true,
+                cron = options.Cron,
+                isEnable = options.IsEnable,
+                upstreamRepo = options.UpstreamRepo,
+                upstreamBranch = options.UpstreamBranch,
+                upstreamFile = options.UpstreamFile,
+                jobName = TiebaJob.Key.Name,
+                jobGroup = TiebaJob.Key.Group,
+                isRunning = runState.IsRunning,
+                startedAt = runState.StartedAt,
+                finishedAt = runState.FinishedAt,
+                message = runState.Message,
+                accountCount = accounts.Count,
+                upstreamCommitSha = upstream.CommitSha,
+                upstreamCommitTitle = upstream.CommitTitle,
+                upstreamCommitDate = upstream.CommitDate,
+                upstreamLocalSha = upstream.LocalSha256,
+                upstreamLastCheckedAt = upstream.LastCheckedAt,
+            }
+        );
+    }
+}

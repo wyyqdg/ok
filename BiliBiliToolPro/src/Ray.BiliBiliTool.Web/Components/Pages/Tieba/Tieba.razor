@@ -1,0 +1,344 @@
+@page "/Tieba"
+@using Microsoft.AspNetCore.Authorization
+@using Ray.BiliBiliTool.Web.Services.Pages.Tieba
+@using Ray.BiliBiliTool.Web.Components.Pages.Tieba
+@rendermode InteractiveServer
+@attribute [Authorize]
+
+@inject ITiebaAccountPageWorkflow Workflow
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<PageTitle>贴吧签到</PageTitle>
+
+<PageHero Title="贴吧签到" Description="贴吧账号与 B 站账号一样保存在本地配置表里，签到由面板内置的定时任务执行。">
+    <Actions>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
+                   OnClick="OpenAddDialog">添加账号</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Bolt"
+                   Disabled="@(_running || _accounts.Count == 0)"
+                   OnClick="RunNowAsync">立即签到</MudButton>
+        <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.CloudDownload"
+                   Disabled="@_syncing"
+                   OnClick="SyncUpstreamAsync">同步上游</MudButton>
+    </Actions>
+</PageHero>
+
+@if (_loading)
+{
+    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+}
+else if (_accounts.Count == 0)
+{
+    <MudText Typo="Typo.body1" Class="mt-4">还没有配置贴吧账号。点击「添加账号」粘贴包含 BDUSS 的 Cookie。</MudText>
+}
+else
+{
+    <MudTable Items="_accounts" Hover="true" Striped="true" Class="mt-4">
+        <HeaderContent>
+            <MudTh>#</MudTh>
+            <MudTh>账号</MudTh>
+            <MudTh>状态</MudTh>
+            <MudTh>Cookie</MudTh>
+            <MudTh>操作</MudTh>
+        </HeaderContent>
+        <RowTemplate>
+            <MudTd DataLabel="#">@(context.Index + 1)</MudTd>
+            <MudTd DataLabel="账号">@context.Name</MudTd>
+            <MudTd DataLabel="状态">
+                @if (_probePending.Contains(context.Index))
+                {
+                    <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+                }
+                else if (_probes.TryGetValue(context.Index, out var probe))
+                {
+                    <MudChip T="string" Size="Size.Small" Color="@(probe.Success ? Color.Success : Color.Error)">
+                        @(probe.Success ? "Cookie 有效" : probe.Message)
+                    </MudChip>
+                }
+                else
+                {
+                    <MudText Typo="Typo.caption" Class="mud-text-secondary">未检测</MudText>
+                }
+            </MudTd>
+            <MudTd DataLabel="Cookie">
+                @* Show a short preview; editing uses the account dialog. *@
+                <MudText Typo="Typo.caption" Class="mud-text-secondary">
+                    @(context.CookieStr.Length > 40 ? context.CookieStr[..40] + "..." : context.CookieStr)
+                </MudText>
+            </MudTd>
+            <MudTd DataLabel="操作">
+                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info"
+                           Disabled="@(_probePending.Contains(context.Index))"
+                           OnClick="@(() => ProbeOneAsync(context))">检测</MudButton>
+                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small"
+                               Disabled="@(context.Index == 0)"
+                               OnClick="@(() => MoveUp(context))" />
+                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small"
+                               Disabled="@(context.Index == _accounts.Count - 1)"
+                               OnClick="@(() => MoveDown(context))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
+                               OnClick="@(() => OpenEditDialog(context))" />
+                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
+                               OnClick="@(() => OpenDeleteDialog(context))" />
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+}
+
+@if (_summary is not null)
+{
+    <MudCard Class="mt-4">
+        <MudCardHeader>
+            <CardHeaderContent>
+                <MudText Typo="Typo.h6">本次签到结果</MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
+        <MudCardContent>
+            <MudAlert Severity="@(_summary.Success ? Severity.Success : Severity.Warning)" Class="mb-3">
+                @_summary.Message
+            </MudAlert>
+            @foreach (var account in _summary.Accounts)
+            {
+                <MudText Typo="Typo.subtitle2" Class="mt-3">
+                    @account.AccountName：@account.Message
+                </MudText>
+                @if (account.Details.Count > 0)
+                {
+                    <MudExpansionPanels MultiExpansion="false">
+                        <MudExpansionPanel Text="@($"查看 {account.Details.Count} 个贴吧的签到明细")">
+                            <MudTable Items="account.Details" Dense="true" Hover="true">
+                                <HeaderContent>
+                                    <MudTh>贴吧</MudTh>
+                                    <MudTh>状态</MudTh>
+                                    <MudTh>说明</MudTh>
+                                </HeaderContent>
+                                <RowTemplate>
+                                    <MudTd DataLabel="贴吧">@context.ForumName</MudTd>
+                                    <MudTd DataLabel="状态">
+                                        <MudChip T="string" Size="Size.Small" Color="@StatusColor(context.Status)">
+                                            @StatusText(context.Status)
+                                        </MudChip>
+                                    </MudTd>
+                                    <MudTd DataLabel="说明">@context.Message</MudTd>
+                                </RowTemplate>
+                            </MudTable>
+                        </MudExpansionPanel>
+                    </MudExpansionPanels>
+                }
+            }
+        </MudCardContent>
+    </MudCard>
+}
+
+<MudCard Class="mt-4">
+    <MudCardHeader>
+        <CardHeaderContent>
+            <MudText Typo="Typo.h6">上游脚本跟踪</MudText>
+        </CardHeaderContent>
+    </MudCardHeader>
+    <MudCardContent>
+        @if (_upstream is null)
+        {
+            <MudProgressCircular Size="Size.Small" Indeterminate="true" />
+        }
+        else
+        {
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudText Typo="Typo.body2">
+                        仓库：@_upstream.Repo / @_upstream.Branch / @_upstream.File
+                    </MudText>
+                    <MudText Typo="Typo.body2">
+                        上游 SHA256：@(string.IsNullOrEmpty(_upstream.UpstreamSha256) ? "—" : _upstream.UpstreamSha256)
+                    </MudText>
+                    <MudText Typo="Typo.body2">
+                        本地副本 SHA256：@(string.IsNullOrEmpty(_upstream.LocalSha256) ? "—" : _upstream.LocalSha256)
+                    </MudText>
+                    <MudText Typo="Typo.body2">
+                        本地副本路径：@(_upstream.LocalScriptPath ?? "—")
+                    </MudText>
+                </MudItem>
+                <MudItem xs="12" md="6">
+                    <MudChip T="string" Color="@(_upstream.HasUpdate ? Color.Warning : Color.Success)">
+                        @(_upstream.HasUpdate ? "上游有更新" : "已是最新")
+                    </MudChip>
+                    <MudText Typo="Typo.body2" Class="mt-2">
+                        最新提交：@(_upstream.CommitSha is null ? "—" : _upstream.CommitSha[..Math.Min(8, _upstream.CommitSha.Length)])
+                    </MudText>
+                    <MudText Typo="Typo.body2">提交说明：@(_upstream.CommitTitle ?? "—")</MudText>
+                    <MudText Typo="Typo.body2">提交时间：@(_upstream.CommitDate ?? "—")</MudText>
+                    <MudText Typo="Typo.body2">最近检查：@(_upstream.LastCheckedAt ?? "—")</MudText>
+                </MudItem>
+            </MudGrid>
+            @if (!string.IsNullOrEmpty(_upstream.ScriptContent))
+            {
+                <MudExpansionPanels Class="mt-3">
+                    <MudExpansionPanel Text="查看上游脚本内容">
+                        <pre style="max-height:420px;overflow:auto;white-space:pre-wrap">@_upstream.ScriptContent</pre>
+                    </MudExpansionPanel>
+                </MudExpansionPanels>
+            }
+        }
+    </MudCardContent>
+</MudCard>
+
+@code {
+    private bool _loading = true;
+    private bool _running;
+    private bool _syncing;
+    private List<TiebaAccountDto> _accounts = [];
+    private TiebaUpstreamState? _upstream;
+    private Ray.BiliBiliTool.Application.Contracts.Tieba.TiebaRunSummary? _summary;
+    private readonly Dictionary<int, TiebaAccountProbeResult> _probes = new();
+    private readonly HashSet<int> _probePending = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAccounts();
+        await LoadUpstream();
+    }
+
+    private async Task LoadAccounts()
+    {
+        _loading = true;
+        _accounts = await Workflow.GetAllAccountsAsync();
+        _loading = false;
+        _probes.Clear();
+    }
+
+    private async Task LoadUpstream()
+    {
+        try
+        {
+            _upstream = await Workflow.GetUpstreamStateAsync();
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"读取上游状态失败：{ex.Message}", Severity.Error);
+        }
+    }
+
+    private async Task SyncUpstreamAsync()
+    {
+        _syncing = true;
+        try
+        {
+            _upstream = await Workflow.SyncUpstreamAsync();
+            Snackbar.Add(
+                _upstream.HasUpdate ? "上游脚本已同步" : "上游脚本已是最新",
+                Severity.Success
+            );
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"同步上游失败：{ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _syncing = false;
+        }
+    }
+
+    private async Task RunNowAsync()
+    {
+        _running = true;
+        try
+        {
+            _summary = await Workflow.RunNowAsync();
+            Snackbar.Add(_summary.Message, _summary.Success ? Severity.Success : Severity.Warning);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"签到失败：{ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _running = false;
+        }
+    }
+
+    private async Task ProbeOneAsync(TiebaAccountDto account)
+    {
+        _probePending.Add(account.Index);
+        StateHasChanged();
+        try
+        {
+            _probes[account.Index] = await Workflow.ProbeAsync(account.CookieStr);
+        }
+        catch (Exception ex)
+        {
+            _probes[account.Index] = new TiebaAccountProbeResult(false, $"检测失败：{ex.Message}");
+        }
+        finally
+        {
+            _probePending.Remove(account.Index);
+            StateHasChanged();
+        }
+    }
+
+    private async Task OpenAddDialog()
+    {
+        var dialog = await DialogService.ShowAsync<AddTiebaAccountDialog>("添加贴吧账号");
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: string cookieStr })
+            await SaveAsync("账号已添加", () => Workflow.AddAsync(cookieStr));
+    }
+
+    private async Task OpenEditDialog(TiebaAccountDto account)
+    {
+        var parameters = new DialogParameters { ["CookieStr"] = account.CookieStr };
+        var dialog = await DialogService.ShowAsync<EditTiebaAccountDialog>("编辑贴吧账号", parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false, Data: string newCookieStr })
+            await SaveAsync("账号已更新", () => Workflow.UpdateAsync(account.Index, newCookieStr));
+    }
+
+    private async Task OpenDeleteDialog(TiebaAccountDto account)
+    {
+        var parameters = new DialogParameters { ["AccountName"] = account.Name };
+        var dialog = await DialogService.ShowAsync<DeleteTiebaAccountDialog>("删除贴吧账号", parameters);
+        var result = await dialog.Result;
+        if (result is { Canceled: false })
+            await SaveAsync("账号已删除", () => Workflow.DeleteAsync(account.Index));
+    }
+
+    private async Task MoveUp(TiebaAccountDto account) =>
+        await SaveAsync("账号已上移", () => Workflow.ReorderAsync(account.Index, account.Index - 1));
+
+    private async Task MoveDown(TiebaAccountDto account) =>
+        await SaveAsync("账号已下移", () => Workflow.ReorderAsync(account.Index, account.Index + 1));
+
+    private async Task SaveAsync(string successMessage, Func<Task> action)
+    {
+        try
+        {
+            await action();
+            Snackbar.Add(successMessage, Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add(ex.Message, Severity.Error);
+        }
+
+        await LoadAccounts();
+    }
+
+    private static Color StatusColor(string status) =>
+        status switch
+        {
+            "success" => Color.Success,
+            "already" => Color.Info,
+            "blocked" => Color.Warning,
+            _ => Color.Error,
+        };
+
+    private static string StatusText(string status) =>
+        status switch
+        {
+            "success" => "签到成功",
+            "already" => "今日已签到",
+            "blocked" => "已屏蔽",
+            _ => "签到失败",
+        };
+}

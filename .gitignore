@@ -1,0 +1,22 @@
+# Local runtime assets
+/bilitool/
+/dotnet-sdk/
+/.monkeycode/
+
+# Personal exports and credentials
+/*.txt
+.env
+.env.*
+!.env.example
+!/BiliBiliToolPro/bruno/.env.sample
+bili_access_key.json
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.log
+
+# Generated dependency and Python files
+node_modules/
+__pycache__/
+*.py[cod]

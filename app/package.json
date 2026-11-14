@@ -1,0 +1,9 @@
+{
+  "name": "bili-tieba-panel",
+  "version": "1.0.0",
+  "private": true,
+  "description": "BiliBiliTool web panel + Baidu Tieba check-in, single entry gateway",
+  "scripts": {
+    "start": "node server.js"
+  }
+}
