@@ -40,7 +40,7 @@ public sealed class TiebaSignResult(string errorCode, string errorMessage, int? 
 
     public string ErrorMessage { get; } = errorMessage;
 
-    /// <summary>连续签到天数</summary>
+    /// <summary>今日签到顺序（第几个签到）</summary>
     public int? SignRank { get; } = signRank;
 
     public bool IsSuccess => ErrorCode == "0";

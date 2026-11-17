@@ -154,7 +154,7 @@ public class TiebaDomainService(ITiebaApi tiebaApi, ILogger<TiebaDomainService> 
                 {
                     success++;
                     var rank = result.SignRank.HasValue
-                        ? $"，连续签到 {result.SignRank.Value} 天"
+                        ? $"，第 {result.SignRank.Value} 个签到"
                         : "";
                     outcomes.Add(new TiebaForumOutcome(forum.Name, "success", $"签到成功{rank}"));
                     logger.LogInformation("【{forum}】签到成功{rank}", forum.Name, rank);
@@ -198,7 +198,7 @@ public class TiebaDomainService(ITiebaApi tiebaApi, ILogger<TiebaDomainService> 
                         {
                             success++;
                             var retryRank = retry.SignRank.HasValue
-                                ? $"，连续签到 {retry.SignRank.Value} 天"
+                                ? $"，第 {retry.SignRank.Value} 个签到"
                                 : "";
                             outcomes.Add(
                                 new TiebaForumOutcome(
