@@ -336,8 +336,14 @@ public class VipBigPointDomainService(
     /// <summary>
     /// 领取任务
     /// </summary>
-    private async Task TryReceive(string taskCode, BiliCookie ck)
+    private async Task TryReceive(string? taskCode, BiliCookie ck)
     {
+        if (string.IsNullOrEmpty(taskCode))
+        {
+            logger.LogInformation("任务编码缺失，跳过领取");
+            return;
+        }
+
         BiliApiResponse? re = null;
         try
         {

@@ -29,20 +29,20 @@ public class SingTaskItem
 
 public class ModuleItem
 {
-    public required string module_title { get; set; }
+    public string? module_title { get; set; }
 
     public List<CommonTaskItem> common_task_item { get; set; } = [];
 }
 
 public class CommonTaskItem
 {
-    public required string title { get; set; }
+    public string? title { get; set; }
 
     public string? subtitle { get; set; }
 
     public string? explain { get; set; }
 
-    public required string task_code { get; set; }
+    public string? task_code { get; set; }
 
     /// <summary>
     /// 状态 0-未领取 3-已完成
