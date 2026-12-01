@@ -94,6 +94,7 @@ function backendRequest(method, targetPath, options = {}) {
     const headers = { ...(options.headers || {}) };
     const body = options.body || null;
     if (body) headers['content-length'] = Buffer.byteLength(body);
+    const timeoutMs = options.timeoutMs || 20000;
     const req = http.request(
       { host: BACKEND_HOST, port: BACKEND_PORT, method, path: targetPath, headers },
       (res) => {
@@ -108,6 +109,9 @@ function backendRequest(method, targetPath, options = {}) {
         );
       }
     );
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(new Error(`backend ${method} ${targetPath} 超时 ${timeoutMs}ms`));
+    });
     req.on('error', reject);
     if (body) req.write(body);
     req.end();
@@ -124,7 +128,8 @@ async function loginBackend() {
   }).toString();
   const res = await backendRequest('POST', '/auth/login', {
     headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    body
+    body,
+    timeoutMs: 90000
   });
   const setCookies = res.headers['set-cookie'] || [];
   for (const item of setCookies) {
@@ -135,17 +140,36 @@ async function loginBackend() {
   return null;
 }
 
+let loginInFlight = null;
+
 async function ensureSession() {
   if (session.cookie && Date.now() - session.at < SESSION_TTL_MS) return session.cookie;
-  try {
-    const cookie = await loginBackend();
-    session = { cookie, at: cookie ? Date.now() : 0 };
-    if (cookie) log('已获取面板会话');
-  } catch (e) {
+  if (loginInFlight) return loginInFlight;
+  loginInFlight = (async () => {
+    let lastError = null;
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        const cookie = await loginBackend();
+        session = { cookie, at: cookie ? Date.now() : 0 };
+        if (cookie) {
+          log('已获取面板会话');
+          return cookie;
+        }
+      } catch (e) {
+        lastError = e;
+        log(`面板会话获取异常（第 ${attempt}/3 次）：${(e && e.message) || e}`);
+      }
+      if (attempt < 3) await sleep(1000 * attempt);
+    }
     session = { cookie: null, at: 0 };
-    log(`面板会话获取异常：${(e && e.message) || e}`);
+    if (lastError) log('面板会话获取失败，稍后请求将自动重试');
+    return session.cookie;
+  })();
+  try {
+    return await loginInFlight;
+  } finally {
+    loginInFlight = null;
   }
-  return session.cookie;
 }
 
 function attachSession(headers, sessionCookie) {
