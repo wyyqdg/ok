@@ -115,7 +115,30 @@ public class VipBigPointDomainService(
             ck.ToString()
         );
         if (re.Code != 0 || re.Data is null)
+        {
+            // The sign endpoint may answer with a transient error (e.g. 6007000) after
+            // the score has already been granted, and the status endpoint can lag behind.
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                await Task.Delay(3 * 1000);
+                var signedInfo = await apiApi.GetThreeDaySignAsync(
+                    new ThreeDaySignRequest { csrf = ck.BiliJct },
+                    ck.ToString()
+                );
+                if (signedInfo.Data?.three_day_sign.signed == true)
+                {
+                    logger.LogWarning(
+                        "签到接口返回失败但状态已为已签到，按成功处理：{re}",
+                        re.ToJsonStr()
+                    );
+                    logger.LogInformation("签到成功");
+                    signedInfo.Data?.LogPointInfo(logger);
+                    return;
+                }
+            }
+
             throw new BiliBusinessException(re.ToJsonStr());
+        }
 
         logger.LogInformation("签到成功");
         logger.LogInformation(re.Data.ToString());
@@ -186,11 +209,27 @@ public class VipBigPointDomainService(
         //确认
         if (re)
         {
-            var combine = await GetCombineAsync(ck);
-            module = combine.Task_info.Modules.FirstOrDefault(x => x.module_title == moduleCode);
-            bonusTask = module?.common_task_item.FirstOrDefault(x => x.task_code == taskCode);
-            var success = bonusTask is { state: 3, complete_times: >= 1 };
-            logger.LogInformation("确认：{re}", success ? "成功，经验 +10" : "失败");
+            // The task state can lag behind the score grant, so re-check a few times.
+            var success = false;
+            for (var attempt = 0; attempt < 3; attempt++)
+            {
+                var combine = await GetCombineAsync(ck);
+                module = combine.Task_info.Modules.FirstOrDefault(x => x.module_title == moduleCode);
+                bonusTask = module?.common_task_item.FirstOrDefault(x => x.task_code == taskCode);
+                success = bonusTask is { state: 3, complete_times: >= 1 };
+                if (success)
+                    break;
+                await Task.Delay(3 * 1000);
+            }
+
+            if (success)
+                logger.LogInformation("确认：成功，经验 +10");
+            else
+                logger.LogWarning(
+                    "确认：任务状态未更新 state={state} complete_times={times}",
+                    bonusTask?.state,
+                    bonusTask?.complete_times
+                );
         }
     }
 

@@ -18,9 +18,19 @@ public class PanelUpstreamDomainService(
     public const string Repo = "RayWangQvQ/BiliBiliToolPro";
     public const string Branch = "main";
 
-    public async Task<PanelUpstreamState> CheckAsync(CancellationToken cancellationToken = default)
+    public Task<PanelUpstreamState> CheckAsync(CancellationToken cancellationToken = default)
     {
         var (localVersion, localCommit) = ReadLocalVersion();
+        return CheckAsync(localVersion, localCommit, cancellationToken);
+    }
+
+    internal async Task<PanelUpstreamState> CheckAsync(
+        string localVersion,
+        string localCommit,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var localCommitSha = ReadCommitSha(localCommit);
 
         var commit = await gitHubClient.GetLatestCommitAsync(Repo, Branch, cancellationToken);
         var release = await gitHubClient.GetLatestReleaseAsync(Repo, cancellationToken);
@@ -32,14 +42,14 @@ public class PanelUpstreamDomainService(
             hasUpdate = false;
             message = "读取上游提交信息失败，请稍后重试";
         }
-        else if (string.IsNullOrWhiteSpace(localCommit))
+        else if (string.IsNullOrEmpty(localCommitSha))
         {
             hasUpdate = false;
-            message = "本地构建未注入提交号，无法比对（发布时请传 InformationalVersion）";
+            message = "本地构建未注入有效提交号，无法比对（发布时请传 InformationalVersion）";
         }
         else
         {
-            hasUpdate = !commit.Sha.StartsWith(localCommit, StringComparison.OrdinalIgnoreCase);
+            hasUpdate = !commit.Sha.StartsWith(localCommitSha, StringComparison.OrdinalIgnoreCase);
             message = hasUpdate ? "上游有更新" : "已是最新";
         }
 
@@ -64,6 +74,12 @@ public class PanelUpstreamDomainService(
             hasUpdate,
             message
         );
+    }
+
+    internal static string ReadCommitSha(string? commit)
+    {
+        var sha = commit?.Split('.', 2)[0].Trim();
+        return sha is { Length: >= 7 and <= 40 } && sha.All(Uri.IsHexDigit) ? sha : "";
     }
 
     private static (string Version, string Commit) ReadLocalVersion()

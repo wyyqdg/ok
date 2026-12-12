@@ -49,6 +49,12 @@ public class ArticleDomainService(
             return true;
         }
 
+        if (_dailyTaskOptions.SupportUpIdList.Count == 0)
+        {
+            logger.LogInformation("未配置支持的UP主，跳过专栏投币，转入视频投币");
+            return false;
+        }
+
         int success = 0;
         int tryCount = 10;
 
