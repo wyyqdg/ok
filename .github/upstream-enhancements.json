@@ -33,7 +33,7 @@
     "src/Ray.BiliBiliTool.Agent/Enhancements/FavoriteFolderListResponse.cs": {
       "kind": "addition",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "d2076ebbeb3ab7032c1d703d4585350fda0fde0f9aad8529fac5fa0ce491d1d9"
+      "integrated_sha256": "478f8576ce6914272d9945fe87f6cd067e828caafeb934009fdf488407faec64"
     },
     "src/Ray.BiliBiliTool.Agent/Enhancements/GetFavoriteFoldersRequest.cs": {
       "kind": "addition",
@@ -155,7 +155,7 @@
     "src/Ray.BiliBiliTool.DomainService/Enhancements/FavoriteCollectionService.cs": {
       "kind": "addition",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "5902e8c2c1c65e80979be99564b411cb7ff6562fa71b8c319f31bf086fd94690"
+      "integrated_sha256": "2d660c13ffbdf52b184b3c7b9d15159e302bac486c8e1e19f204f994cc5b5a3f"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PersistentCoinCandidateService.cs": {
       "kind": "addition",
@@ -291,7 +291,7 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CoinSelectionEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "0db930ceeeffb46bf8fac5ebd9974480264df45b6b474cd9ab542a40f57d88d3"
+      "integrated_sha256": "b394a05dbba4c45fd5704455b261b223a29f6aa311b581aa20cbc0f3bb6557c9"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/EnhancementTestSupport.cs": {
       "kind": "addition",
@@ -301,7 +301,7 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/FavoriteEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "dfcd0f213026086bab2c6e7c9b9d0cbd39d1c533df5fa612057a7a9da23361fd"
+      "integrated_sha256": "a2a081d40d0c24b95b5aa1b99cd01c35d2dfb9b8edfbfaf8eec6f8059b45742d"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/PlaybackEnhancementTests.cs": {
       "kind": "addition",

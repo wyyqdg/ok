@@ -102,7 +102,7 @@ public class CoinSelectionEnhancementTests : IDisposable
             if (method == nameof(IApiApi.GetDonatedCoinsForVideo))
                 return Task.FromResult(new BiliApiResponse<DonatedCoinsForVideo> { Code = 0, Data = new() { Multiply = 0 } });
             if (method == nameof(IApiApi.GetVideoDetail))
-                return Task.FromResult(new BiliApiResponse<VideoDetail> { Code = 0, Data = new() { Aid = 100, Copyright = 1 } });
+                return Task.FromResult(new BiliApiResponse<VideoDetail> { Code = 0, Data = new() { Aid = 100, Title = "synthetic", Copyright = 1 } });
             throw new NotSupportedException(method);
         });
         var service = new PersistentCoinCandidateService(api, EnhancementTest.Options(new DailyTaskOptions

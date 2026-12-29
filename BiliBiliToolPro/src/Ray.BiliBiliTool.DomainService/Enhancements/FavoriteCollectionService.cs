@@ -68,7 +68,9 @@ public sealed class FavoriteCollectionService(
     private async Task<List<FavoriteFolderDto>?> FindAsync(long aid, string title, BiliCookie cookie, CancellationToken cancellationToken)
     {
         var response = await api.ListAsync(new(aid, cookie.UserId), cookie.ToString(), cancellationToken);
-        if (response.Code != 0 || response.Data is null)
+        if (response.Code != 0 || response.Data is null
+            || (response.Data.List is null && response.Data.Count != 0)
+            || response.Data.Count < 0 || response.Data.Count > (response.Data.List?.Count ?? 0))
         {
             logger.LogWarning("未能读取收藏夹，未创建或修改收藏夹");
             return null;

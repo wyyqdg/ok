@@ -47,12 +47,16 @@ public class FavoriteEnhancementTests
     [InlineData("duplicates")]
     [InlineData("missing-data")]
     [InlineData("business-error")]
+    [InlineData("missing-list")]
+    [InlineData("incomplete-list")]
     public async Task AmbiguousOrFailedListing_NeverCreatesOrChangesAFolder(string scenario)
     {
         int mutations = 0;
         var response = List(new FavoriteFolderDto { Id = 1, Title = "BiliBiliToolPro-UP支持" }, new FavoriteFolderDto { Id = 2, Title = "BiliBiliToolPro-UP支持" });
         if (scenario == "missing-data") response.Data = null;
         if (scenario == "business-error") response.Code = -101;
+        if (scenario == "missing-list") response.Data = new();
+        if (scenario == "incomplete-list") response.Data = new() { Count = 1, List = [] };
         var api = EnhancementTest.Api<IFavoriteCollectionApi>((method, _) =>
         {
             if (method == nameof(IFavoriteCollectionApi.ListAsync)) return Task.FromResult(response);
@@ -63,15 +67,19 @@ public class FavoriteEnhancementTests
         Assert.Equal(0, mutations);
     }
 
-    [Fact]
-    public async Task AbsentFolder_IsCreatedOnceAndRequeriedBeforeAdding()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AbsentFolder_IsCreatedOnceAndRequeriedBeforeAdding(bool nullListForConfirmedEmpty)
     {
         int listings = 0;
         int creations = 0;
         var api = EnhancementTest.Api<IFavoriteCollectionApi>((method, _) =>
         {
             if (method == nameof(IFavoriteCollectionApi.ListAsync))
-                return Task.FromResult(++listings == 1 ? List() : List(new FavoriteFolderDto { Id = 999, Title = "BiliBiliToolPro-UP支持" }));
+                return Task.FromResult(++listings == 1
+                    ? (nullListForConfirmedEmpty ? new BiliApiResponse<FavoriteFolderListResponse> { Code = 0, Data = new() { Count = 0, List = null } } : List())
+                    : List(new FavoriteFolderDto { Id = 999, Title = "BiliBiliToolPro-UP支持" }));
             if (method == nameof(IFavoriteCollectionApi.CreateAsync)) creations++;
             return Task.FromResult(new BiliApiResponse { Code = 0 });
         });
