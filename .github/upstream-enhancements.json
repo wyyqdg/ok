@@ -291,7 +291,7 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CoinSelectionEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "b394a05dbba4c45fd5704455b261b223a29f6aa311b581aa20cbc0f3bb6557c9"
+      "integrated_sha256": "b40a5149f45ba84a6fc242b87dd639e97b7522174a7c99f9bb8a219629959aa8"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/EnhancementTestSupport.cs": {
       "kind": "addition",
