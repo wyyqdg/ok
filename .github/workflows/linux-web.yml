@@ -55,14 +55,14 @@ jobs:
         working-directory: BiliBiliToolPro
         shell: bash
         run: |
-          for project in Web.ComponentTests Web.UnitTests Web.IntegrationTests; do
-            dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo
-          done
+          dotnet test test/Ray.BiliBiliTool.Host.IntegrationTests -c Release --nologo \
+            --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests|FullyQualifiedName~Tieba'
           dotnet test test/Ray.BiliBiliTool.Application.UnitTests -c Release --nologo --filter FullyQualifiedName~TiebaTaskAppServiceTests
           dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter FullyQualifiedName~Tieba
           dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter FullyQualifiedName~Tieba
-          dotnet test test/Ray.BiliBiliTool.Host.IntegrationTests -c Release --nologo \
-            --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests|FullyQualifiedName~Tieba'
+          for project in Web.ComponentTests Web.UnitTests Web.IntegrationTests; do
+            dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo
+          done
       - name: Publish self-contained Web host
         working-directory: BiliBiliToolPro
         shell: bash

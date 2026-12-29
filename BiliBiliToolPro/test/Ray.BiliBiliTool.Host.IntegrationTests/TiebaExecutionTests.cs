@@ -1,3 +1,5 @@
+using BlazingQuartz.Core.Services;
+using BlazingQuartz.Jobs.Abstractions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -41,8 +43,6 @@ public class TiebaExecutionTests
             if (context.JobDetail.Key == TiebaJob.Key)
                 completed.TrySetResult((context.FireInstanceId, context.GetIsSuccess()));
         };
-        await using var before = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<BiliDbContext>>().CreateDbContextAsync();
-        var existing = await before.ExecutionLogs.Where(log => log.JobName == TiebaJob.Key.Name).Select(log => log.RunInstanceId).ToListAsync();
 
         try
         {
@@ -163,5 +163,3 @@ public class TiebaExecutionTests
         }
     }
 }
-using BlazingQuartz.Core.Services;
-using BlazingQuartz.Jobs.Abstractions;
