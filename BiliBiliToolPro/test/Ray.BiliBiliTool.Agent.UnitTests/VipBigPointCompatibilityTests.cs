@@ -31,7 +31,7 @@ public class VipBigPointCompatibilityTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.bilibili.com") };
         var api = RestService.For<IApiApi>(client);
 
-        var response = await api.GetCombineAsync(new GetCombineRequest(), "fixture");
+        var response = await api.GetCombineAsync(new GetCombineRequest { buvid = "fixture", csrf = "fixture" }, "fixture");
 
         Assert.Equal(0, response.Code);
         Assert.NotNull(response.Data);
@@ -54,7 +54,7 @@ public class VipBigPointCompatibilityTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.bilibili.com") };
         var api = RestService.For<IApiApi>(client);
 
-        var error = await Assert.ThrowsAsync<ApiException>(() => api.GetCombineAsync(new GetCombineRequest(), "fixture"));
+        var error = await Assert.ThrowsAsync<ApiException>(() => api.GetCombineAsync(new GetCombineRequest { buvid = "fixture", csrf = "fixture" }, "fixture"));
 
         Assert.IsType<JsonException>(error.InnerException);
     }
@@ -66,7 +66,7 @@ public class VipBigPointCompatibilityTests
         using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.bilibili.com") };
         var api = RestService.For<IApiApi>(client);
 
-        var response = await api.GetCombineAsync(new GetCombineRequest(), "fixture");
+        var response = await api.GetCombineAsync(new GetCombineRequest { buvid = "fixture", csrf = "fixture" }, "fixture");
 
         Assert.Equal(-101, response.Code);
         Assert.Equal("账号未登录", response.Message);
