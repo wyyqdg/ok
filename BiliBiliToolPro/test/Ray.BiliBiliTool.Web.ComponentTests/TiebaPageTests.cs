@@ -50,7 +50,7 @@ public class TiebaPageTests : ComponentTestBase
     {
         _workflow.Accounts.Add(new TiebaAccountDto(0, "fixture", "BDUSS=synthetic"));
         Services.Configure<TiebaTaskOptions>(options => options.IsEnable = true);
-        Assert.True(Services.GetRequiredService<TiebaRunState>().TryQueue());
+        Assert.True(((IServiceProvider)Services).GetRequiredService<TiebaRunState>().TryQueue());
 
         var page = Render<TiebaPage>();
 

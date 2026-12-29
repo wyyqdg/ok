@@ -43,7 +43,7 @@ public class TiebaSettingsTests : ComponentTestBase
     [Fact]
     public void UnsavedChanges_AreIsolatedAndReloadDiscardsThem()
     {
-        var monitor = Services.GetRequiredService<IOptionsMonitor<TiebaTaskOptions>>();
+        var monitor = ((IServiceProvider)Services).GetRequiredService<IOptionsMonitor<TiebaTaskOptions>>();
         var page = Render<TiebaTaskConfig>();
         page.Find("input[type=checkbox]").Change(false);
 
@@ -63,14 +63,14 @@ public class TiebaSettingsTests : ComponentTestBase
     [Fact]
     public async Task SavedChanges_UpdateRuntimeDatabaseAndSchedulerWithoutLeakingTheNextDraft()
     {
-        var scheduler = await Services.GetRequiredService<ISchedulerFactory>().GetScheduler();
+        var scheduler = await ((IServiceProvider)Services).GetRequiredService<ISchedulerFactory>().GetScheduler();
         var triggerKey = new TriggerKey($"{TiebaJob.Key}.Cron.Trigger", Web.Constants.BiliJobGroup);
         await scheduler.ScheduleJob(
             JobBuilder.Create<TiebaJob>().WithIdentity(TiebaJob.Key).Build(),
             TriggerBuilder.Create().WithIdentity(triggerKey).ForJob(TiebaJob.Key).WithCronSchedule("0 30 7 * * ?").Build());
         try
         {
-            var monitor = Services.GetRequiredService<IOptionsMonitor<TiebaTaskOptions>>();
+            var monitor = ((IServiceProvider)Services).GetRequiredService<IOptionsMonitor<TiebaTaskOptions>>();
             var page = Render<TiebaTaskConfig>();
             page.Find("select[aria-label=小时]").Change("9");
             page.Find("select[aria-label=分钟]").Change("20");
