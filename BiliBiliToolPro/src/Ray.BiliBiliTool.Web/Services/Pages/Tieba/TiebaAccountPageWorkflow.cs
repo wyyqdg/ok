@@ -130,9 +130,9 @@ public class TiebaAccountPageWorkflow(
         try
         {
             var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
-            if (scheduler.IsShutdown || !scheduler.IsStarted || scheduler.InStandbyMode)
+            if (await scheduler.GetStatus(cancellationToken) != SchedulerStatus.Running)
                 throw new InvalidOperationException("任务调度器尚未运行，请稍后重试");
-            await scheduler.TriggerJob(TiebaJob.Key, cancellationToken);
+            await scheduler.TriggerJob(TiebaJob.Key, cancellationToken: cancellationToken);
             return true;
         }
         catch
