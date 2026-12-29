@@ -164,17 +164,17 @@ public class TiebaQrLoginDialogTests : ComponentTestBase
     }
 
     [Fact]
-    public async Task DisposingDialog_CancelsPollingAndDoesNotSave()
+    public async Task ClosingDialogExternally_CancelsPollingAndDoesNotSave()
     {
         var session = new FakeSession();
         _factory.Sessions.Enqueue(session);
-        var (provider, _) = await OpenAsync();
+        var (provider, dialog) = await OpenAsync();
         provider.WaitForAssertion(() => Assert.Contains("等待扫码", provider.Markup));
 
-        provider.Dispose();
+        await provider.InvokeAsync(() => dialog.Close(DialogResult.Cancel()));
 
-        Assert.True(session.PollToken.IsCancellationRequested);
         await session.Disposal.Task.WaitAsync(TimeSpan.FromSeconds(3));
+        Assert.True(session.PollToken.IsCancellationRequested);
         Assert.Empty(_workflow.Saved);
     }
 
