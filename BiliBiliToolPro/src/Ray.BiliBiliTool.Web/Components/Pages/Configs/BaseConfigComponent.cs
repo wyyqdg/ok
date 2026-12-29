@@ -51,7 +51,9 @@ public abstract class BaseConfigComponent<T> : ComponentBase
 
         try
         {
-            _config = OptionsMonitor.CurrentValue;
+            _config = System.Text.Json.JsonSerializer.Deserialize<T>(
+                System.Text.Json.JsonSerializer.Serialize(OptionsMonitor.CurrentValue)
+            ) ?? new T();
         }
         catch (Exception ex)
         {

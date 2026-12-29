@@ -42,12 +42,18 @@ public interface IVideoDomainService : IDomainService
     /// <param name="dailyTaskStatus"></param>
     Task WatchAndShareVideo(DailyTaskInfo dailyTaskStatus, BiliCookie ck);
 
+    Task WatchAndShareVideo(DailyTaskInfo dailyTaskStatus, BiliCookie cookie, CancellationToken cancellationToken) =>
+        WatchAndShareVideo(dailyTaskStatus, cookie);
+
     /// <summary>
     /// 观看
     /// </summary>
     /// <param name="aid"></param>
     /// <param name="dailyTaskStatus"></param>
     Task WatchVideo(VideoInfoDto videoInfo, BiliCookie ck);
+
+    Task WatchVideo(VideoInfoDto videoInfo, BiliCookie cookie, CancellationToken cancellationToken) =>
+        WatchVideo(videoInfo, cookie);
 
     /// <summary>
     /// 分享

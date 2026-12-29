@@ -1,0 +1,337 @@
+{
+  "upstream_repository": "RayWangQvQ/BiliBiliToolPro",
+  "upstream_revision": "b7fa477e547f82fd29ef5671da6ec74ffec3df65",
+  "reference_repository": "kizunerwe/BiliBiliToolPro",
+  "reference_revision": "2f89308eced07b16d0739bf2dc6a2652d11dffa2",
+  "files": {
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/Video/VideoDetail.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "79197198769e59710c2299674ee48215f6bf8387d835edd499aefe6aafdb7bba",
+      "upstream_sha256": "5ce8a305f32982659b58684275fc52041a3431aae2650ee52ec7f5f7ab822361"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/CompleteOgvWatchRequest.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "97b358342ea912f0f43f8f899a9e0c61969b7009eaa67dca650ef42270a07137"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/CreateFavoriteFolderRequest.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "325f3280aed15fa3fdfe19ae2d51736a97cf0c109e5a75288e07858b2b0baaa4"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/EnhancementClientExtensions.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "6f4d27d8ce744aef6d4192988a67bdc5a76f52f5482ef0330d491db77a842e29"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/FavoriteFolderDto.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "e93988e9fb1a940cf641e97097e11a446bba0aa35042c5c0ebe469e2fb53d996"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/FavoriteFolderListResponse.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "d2076ebbeb3ab7032c1d703d4585350fda0fde0f9aad8529fac5fa0ce491d1d9"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/GetFavoriteFoldersRequest.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "b8d081c568269bd9939025d0c69a77593dbeca31f457bef5a67c1739bb4374e8"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/IEnhancedVipApi.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "5e39874f7bc04f23783d8bfa8ddc7b6a834e8b9897d28100a80a0c14d0d2bf5e"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/IFavoriteCollectionApi.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "375595f9d8cb4d12cf277c31567b091ba5e24e1550d490df3893629026b5fffb"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/ITvPassportApi.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "baccf22b4bc0dc0be4109bfd4c689c3467bf72f2c2c1fab7949b8054b079de87"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/PassportTvLoginRequestSigner.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "cd6aa85be3ee787c2921811ec151ff4dbaced649b283763f8d40930d8f26d554"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/PassportTvPollData.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "312eed504f2e722190c4597c835408a53225ad03e098ae585a2e2902fcd187df"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/PassportTvQrCodeAuthRequest.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "e1f96a3cc7eab0c32076cb9aacf588a3ad56a3eed2a931057bc47b0b227f9968"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/PassportTvQrCodeData.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "59eefe1c4ed81e26e7e14bba4b1f1d5ae8902f493e3fc8e2bc5abf644cbd8a39"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/PassportTvQrCodePollRequest.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "e444a3d098dff59e672a52af9a2b2a9f39e0b7fe6ad1eb1a437e7f17d84e7891"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/StartOgvWatchRequest.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "9aef5c2c206bbd2c5a654111b67373330f8c10cabbaafee495e5ccd5c9b2d634"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/StartOgvWatchResponse.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "e037a1214f43635536262431274137b48e97d2074ba2eb14af4b177882245714"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/VipBigPointAppRequestSigner.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "0d234c07cad4f19a69e235b1dd457d87b49cf81d00c433c023e2b4f929c66d74"
+    },
+    "src/Ray.BiliBiliTool.Agent/Enhancements/VipBigPointTaskAppRequest.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "9ea6325e6e1e4a8f80e59350ac0a82e93a7ff95ef990aa38d296fd38aaac5ebb"
+    },
+    "src/Ray.BiliBiliTool.Agent/Extensions/ServiceCollectionExtension.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "aa106d50be1096a3371f63ae754889f30a4647ff29725cdf21b91495c0bad7f6",
+      "upstream_sha256": "daf286ab72cb13427c973281d7500b48d8427e78cae47c06316a658184ec6113"
+    },
+    "src/Ray.BiliBiliTool.Application/BaseMultiAccountsAppService.cs": {
+      "kind": "modified",
+      "reason": "Optional, bounded and cancellable account interval; defaults remain unchanged.",
+      "integrated_sha256": "5f610197307d94eda0033f7f839195d36e4ad3b7a896ccdf536ffad96ece2a2b",
+      "upstream_sha256": "44c2445e8f7a6ea846d13f718b0eba773fc5721faa24df1b86aa4f2f4783a36a"
+    },
+    "src/Ray.BiliBiliTool.Application/DailyTaskAppService.cs": {
+      "kind": "modified",
+      "reason": "Propagate task cancellation to optional playback and coin enhancements.",
+      "integrated_sha256": "99ada696cbad900a4ce72812b5f9c879d88c3c06fba93bff2e446fe878b13bbb",
+      "upstream_sha256": "0d2fc0e1681f7550bd3dc07aee2d64fa7a122595934bf641cae440bd3d711297"
+    },
+    "src/Ray.BiliBiliTool.Application/VipBigPointAppService.cs": {
+      "kind": "modified",
+      "reason": "Opt-in episode watch route; preserve original task interceptors and authoritative failure handling.",
+      "integrated_sha256": "b8b808ec938e53bde53acd2f8ce3c38253d4c3e34e1c3ddd00aa11fd4a1ea106",
+      "upstream_sha256": "895a6cbb8aff8ac0c6493654e43769880a033e6eda86105f060f7440f814d616"
+    },
+    "src/Ray.BiliBiliTool.Config/Options/DailyTaskOptions.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "e34d2634f7fc901060264c0c95701da0d72ced7b5d878ec3fa95c985fab80a1a",
+      "upstream_sha256": "0bc0e93d2b3d8d582b8cf2e26dea53ee581b246feb9df5c22f2775c713b412e4"
+    },
+    "src/Ray.BiliBiliTool.Config/Options/VipBigPointOptions.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "0ca4d1a377cf430b5d5eda3295b110b94a8c294a2ae822a2863db1a9d83b6110",
+      "upstream_sha256": "1dd20a3fb236e60758af9b5e06f27c33818094d883eafb8fa3da485b2e05ec99"
+    },
+    "src/Ray.BiliBiliTool.DomainService/DonateCoinDomainService.cs": {
+      "kind": "modified",
+      "reason": "Guard opt-in pre-donation playback/favorite and persistent configured-UP scan; retain limits/fallbacks and reset account-specific caches.",
+      "integrated_sha256": "376c891953cecff92f0cd27d61c7880ec6bad082eef385a01682cf51a33a1222",
+      "upstream_sha256": "84afda0f4aa8b1cb2ece2272d4fbec32466d64a62d24adf80c219a91e3733bde"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/CoinSelectionStateStore.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "51007604f553cab40535b1fd4db91ec8f212464489c7a81fc2dc6587f955aee0"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/EnhancementDelay.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "8a0dd183a16c1dbf19f37808081e3b4668add749c982a1b42d31d23f9d8a6365"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/FavoriteCollectionService.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "5902e8c2c1c65e80979be99564b411cb7ff6562fa71b8c319f31bf086fd94690"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/PersistentCoinCandidateService.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "4e65aa6a4a12616950a46117c025bb57c291811b10e3609968c0fd08d529d542"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/PlaybackSessionService.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "317a0030660af7ac9111408997d7f25cc15897b674dd3cad14158fdfde7e3190"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/TvLoginSession.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "181f7d9cd815aca589ce91b69f4edf4469ba1437a38117a491a22b99a4f364ac"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/VipEpisodeWatchService.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "eb1aa0c945a9e8dbc427e80678feaa8a0327dee46e0e1206dd49e8ea0fb78726"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Extensions/ServiceCollectionExtensions.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "cc246062df643862f3742a252f06624da5b0532309b49f197e04d54bebc7244b",
+      "upstream_sha256": "764a7889e2806a75e6d6f6124d65c4476609d51d318ffa19f7e3e85f4b5675a6"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Interfaces/IDonateCoinDomainService.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "2eaa7e9fe4d428ee7b9f54cbcabef72867c87c4a012fb9e75a6a2622dc9e12dd",
+      "upstream_sha256": "49c59df9f2eac14f18e3797193d0b0a785df8c4d02391d76920d8ccd6a1fffaa"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Interfaces/IVideoDomainService.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "1a1e314761e253177aee6d0cf7aca3a45035a8ac0c204e667054d146e6919334",
+      "upstream_sha256": "5d84d4cb7806dd6b43bba9d0bda9a00f4b02fd47b7f8767da9846fa28c5ca51f"
+    },
+    "src/Ray.BiliBiliTool.DomainService/VideoDomainService.cs": {
+      "kind": "modified",
+      "reason": "Route opt-in playback and favorite actions through isolated cancellable services; keep legacy path when disabled.",
+      "integrated_sha256": "284cc6b1e87dd2c30d621f8a06b6c6086cdf22fdeceaa5cd7d170dd34155b9c3",
+      "upstream_sha256": "5d34f59458a1ffbb6e4e504f167bb669cd83e324129eed3e555020c8fa509c68"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/BiliAccount/BiliAccount.razor": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "2de9769494b0c8da4bb0289e3b0b350414b896bc2a2850fcfcef077f4a0decfd",
+      "upstream_sha256": "0bc89acd6f7d64a8a98b2c49247c782f440841d5b6e5f37ea24b5f8c5f105f76"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/BiliAccount/TvAuthorizationActions.razor": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "6a01da7c073ad81e23d0df23a16b5ab5b7e7fc48c5b3e1576490b93a04fa6a03"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/BiliAccount/TvAuthorizationDialog.razor": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "7301d9ff31d6d56ac11d099422ac49eccdd306b598fc29a1b07af92ad8444f6a"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/BaseConfigComponent.cs": {
+      "kind": "modified",
+      "reason": "Clone settings drafts so unsaved enhancement switches cannot activate running tasks.",
+      "integrated_sha256": "d0423ee865b28e9752e6cc54654e5e9087f6090ac21f2db4e028510cada05399",
+      "upstream_sha256": "ff376f173f559705fc8bfcabf3a54638f492be220f13ff41e35c7eb40740d927"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/DailyJobConfig.razor": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "785760414f5627c20968619794d28eebc54f5e47593e31ed164309baf42d17bc",
+      "upstream_sha256": "ea3399eb391f5fd8d37435fd3ba0c5b7920e6f5efbeee9c333179a397780d2d0"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/VipBigPointConfig.razor": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "ad8f5bc0e06e349e3eee17202326829ea1423c00370d718e7bf7e320344e08a7",
+      "upstream_sha256": "e6d963412c0944aad024c2abdb8841fac24d9018dc68f8215f7dfe6f81ddc8db"
+    },
+    "src/Ray.BiliBiliTool.Web/Extensions/ServiceCollectionExtension.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "02572b097a15c8272273a4277033c0c68f8f544a6b4525cd7bd6f9e8da1b4846",
+      "upstream_sha256": "c5419277b6c22a81611c55ed6a482f57f8e5b5e1166aa5f2b00c657bd4eb7dc1"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/Pages/BiliAccount/BiliAccountPageWorkflow.cs": {
+      "kind": "modified",
+      "reason": "Revoke a removed UID local TV token without changing cookie storage or reordering semantics.",
+      "integrated_sha256": "cfaf1444dd4c410cd819909676122723e373909bfb8e9d3d96234a8614c8de4d",
+      "upstream_sha256": "06ca5f492066ee4b1e121262918ef3c54544e83850540ad91c94089cce8a465c"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/Pages/BiliAccount/TvAuthorizationWorkflow.cs": {
+      "kind": "addition",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "cb42ca6ee55c7d906892de4d9fb00b9cfbc336472af1a449fdd8105662baaf4c"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/TaskRecoveryExecutor.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "1d915e7dd9c11e1dbd6b7ed405f26cbce742038647b2c4fd16e9e447652edd55",
+      "upstream_sha256": "b331afcf11419e1b05006a3a08e7c72c465cc99c373437f66f96b87e2a70e0f4"
+    },
+    "test/Ray.BiliBiliTool.Agent.UnitTests/BiliEnhancementWireTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "a221d88667fbbbf66c502a69b997dc049f66732ffa91ce6c1f9e2ddee22909cb"
+    },
+    "test/Ray.BiliBiliTool.Agent.UnitTests/OgvEnhancementContextTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "32f891f8b279370addabf658b799646459c03d85610714ca44ead7f2da3bd539"
+    },
+    "test/Ray.BiliBiliTool.Agent.UnitTests/TvEnhancementSignerTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "56cb25cf4cb4612646c7029f2246a8478816aa8f3682311ff1a2a1c0160f0c60"
+    },
+    "test/Ray.BiliBiliTool.Agent.UnitTests/VipEnhancementSignerTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "369e8233877a98ed19285ad90b825297e48a4c68ae5ae3d2a341c2e121b3a8f6"
+    },
+    "test/Ray.BiliBiliTool.Application.UnitTests/AccountIntervalEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "762a074fcde6283a3097669f8a9e1a72df7248a143a57e48e4ab2ac4327d8298"
+    },
+    "test/Ray.BiliBiliTool.Config.UnitTests/BiliEnhancementOptionsTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "69aa2d3328020968e04aa4895d7ff820d65e46f63376de7c58489dfd0b1797c9"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/CoinSelectionEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "6504429e4828c1752d8454db7b8742eed4ce75e4a486dd998d8fb4b70610c7c7"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/EnhancementTestSupport.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "dc4ab1ed599021b329ea87cd4d0e9d19747e83d974bb26d491e4fab71120dc30"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/FavoriteEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "a30bf57f8d8ec7a89dfe1bbb731bac9b32710fc075680ca2affb89394ed8858c"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/PlaybackEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "d3316f3b25d1e25c0179573041fe3f66e2e8a645bd0dfe4ff9aa79cb4888111f"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/TvEnhancementLoginTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "3e36952a9a35c68a90dd25573adeea3f4c0b7f728ba85361c4938e31d9c291fc"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/VipEpisodeEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "b0e8e9e7c723c79ee31d295d0357fc3d7fbb8eee744cacf6f934a9d374ad33a7"
+    },
+    "test/Ray.BiliBiliTool.Web.ComponentTests/EnhancementSettingsDraftTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "2629178395d09998f271e82dddc260d31298a24720b70b65b9d83ff8ce4c065d"
+    },
+    "test/Ray.BiliBiliTool.Web.ComponentTests/TvEnhancementDialogTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "d8a4b6dbced140f75fe3c085097b18829c4365e9175ea8f3344450202cfcc940"
+    },
+    "test/Ray.BiliBiliTool.Web.UnitTests/TvEnhancementAuthorizationTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "integrated_sha256": "198edb3723a4a3e64a2b5e6c4cb1efda231b904a3cd733ed4e2ccdc7bf0bd5f7"
+    }
+  }
+}

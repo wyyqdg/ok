@@ -23,7 +23,10 @@ public class DonateCoinDomainService(
     IAccountApi accountApi,
     ICoinDomainService coinDomainService,
     IVideoDomainService videoDomainService,
-    IApiApi apiApi
+    IApiApi apiApi,
+    Ray.BiliBiliTool.DomainService.Enhancements.IPlaybackSessionService? playbackSession = null,
+    Ray.BiliBiliTool.DomainService.Enhancements.IFavoriteCollectionService? favoriteCollection = null,
+    Ray.BiliBiliTool.DomainService.Enhancements.IPersistentCoinCandidateService? persistentCandidates = null
 ) : IDonateCoinDomainService
 {
     private readonly DailyTaskOptions _dailyTaskOptions = dailyTaskOptions.CurrentValue;
@@ -45,8 +48,13 @@ public class DonateCoinDomainService(
     /// <summary>
     /// 完成投币任务
     /// </summary>
-    public async Task AddCoinsForVideos(BiliCookie ck)
+    public Task AddCoinsForVideos(BiliCookie ck) => AddCoinsForVideos(ck, CancellationToken.None);
+
+    public async Task AddCoinsForVideos(BiliCookie ck, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        _alreadyDonatedCoinCountCatch.Clear();
+        _upVideoCountDicCatch.Clear();
         // Pre-condition queries (today's donated count, coin balance) usually fail because
         // of API hiccups or risk-control side effects. They must not abort the account's
         // remaining daily tasks, so degrade to skipping this coin donation run.
@@ -122,12 +130,34 @@ public class DonateCoinDomainService(
         {
             logger.LogDebug("开始尝试第{num}次", i);
 
-            var video = await TryGetCanDonatedVideo(ck);
+            cancellationToken.ThrowIfCancellationRequested();
+            var video = await TryGetCanDonatedVideo(ck, cancellationToken);
             if (video == null)
                 continue;
 
             logger.LogInformation("【视频】{title}", video.Title);
 
+            _alreadyDonatedCoinCountCatch.TryAdd(video.Aid.ToString(), 0);
+            if (_dailyTaskOptions.IsUpFriendlyMode)
+            {
+                if (playbackSession is null) throw new InvalidOperationException("播放增强服务未注册");
+                try
+                {
+                    await playbackSession.WatchAsync(new Ray.BiliBiliTool.DomainService.Dtos.VideoInfoDto
+                    {
+                        Aid = video.Aid.ToString(), Bvid = video.Bvid, Title = video.Title, Duration = video.Duration,
+                    }, ck, cancellationToken);
+                }
+                catch (BiliBusinessException error)
+                {
+                    logger.LogWarning("投币前播放未完成，跳过当前视频：{message}", error.Message);
+                    continue;
+                }
+                if (_dailyTaskOptions.SelectFavorite && favoriteCollection is not null
+                    && !await favoriteCollection.AddAsync(video.Aid, ck, cancellationToken))
+                    logger.LogWarning("本次专用收藏未完成，继续投币流程");
+            }
+            cancellationToken.ThrowIfCancellationRequested();
             bool re = await DoAddCoinForVideo(video, _dailyTaskOptions.SelectLike, ck);
             if (re)
                 success++;
@@ -137,6 +167,9 @@ public class DonateCoinDomainService(
             logger.LogInformation("视频投币任务完成");
         else
             logger.LogInformation("投币尝试超过10次，已终止");
+
+        if (success < needCoins && (_dailyTaskOptions.IsUpFriendlyMode || _dailyTaskOptions.EnablePersistentCoinSelection))
+            throw new BiliBusinessException("本次增强投币未达到目标数量，请查看跳过或失败原因");
 
         logger.LogInformation(
             "【硬币余额】{coin}",
@@ -148,12 +181,21 @@ public class DonateCoinDomainService(
     /// 尝试获取一个可以投币的视频
     /// </summary>
     /// <returns></returns>
-    public async Task<UpVideoInfo?> TryGetCanDonatedVideo(BiliCookie ck)
+    public Task<UpVideoInfo?> TryGetCanDonatedVideo(BiliCookie ck) =>
+        TryGetCanDonatedVideo(ck, CancellationToken.None);
+
+    private async Task<UpVideoInfo?> TryGetCanDonatedVideo(BiliCookie ck, CancellationToken cancellationToken)
     {
         UpVideoInfo? result;
 
         //从配置的up中随机尝试获取1次
-        result = await TryGetCanDonateVideoByConfigUps(1, ck);
+        if (_dailyTaskOptions.EnablePersistentCoinSelection)
+        {
+            if (persistentCandidates is null) throw new InvalidOperationException("投币扫描增强服务未注册");
+            result = await persistentCandidates.FindAsync(ck, cancellationToken);
+        }
+        else
+            result = await TryGetCanDonateVideoByConfigUps(1, ck);
         if (result != null)
             return result;
 

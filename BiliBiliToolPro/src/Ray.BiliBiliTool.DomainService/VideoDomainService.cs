@@ -19,7 +19,9 @@ namespace Ray.BiliBiliTool.DomainService;
 public class VideoDomainService(
     ILogger<VideoDomainService> logger,
     IOptionsMonitor<DailyTaskOptions> dailyTaskOptions,
-    IApiApi apiApi
+    IApiApi apiApi,
+    Ray.BiliBiliTool.DomainService.Enhancements.IPlaybackSessionService? playbackSession = null,
+    Ray.BiliBiliTool.DomainService.Enhancements.IFavoriteCollectionService? favoriteCollection = null
 ) : IVideoDomainService
 {
     private readonly DailyTaskOptions _dailyTaskOptions = dailyTaskOptions.CurrentValue;
@@ -105,8 +107,12 @@ public class VideoDomainService(
         return re.Data!.Page.Count;
     }
 
-    public async Task WatchAndShareVideo(DailyTaskInfo dailyTaskStatus, BiliCookie ck)
+    public Task WatchAndShareVideo(DailyTaskInfo dailyTaskStatus, BiliCookie ck) =>
+        WatchAndShareVideo(dailyTaskStatus, ck, CancellationToken.None);
+
+    public async Task WatchAndShareVideo(DailyTaskInfo dailyTaskStatus, BiliCookie ck, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         VideoInfoDto? targetVideo = null;
 
         //至少有一项未完成，获取视频
@@ -120,7 +126,7 @@ public class VideoDomainService(
         //观看
         if (!dailyTaskStatus.Watch && _dailyTaskOptions.IsWatchVideo)
         {
-            await WatchVideo(targetVideo!, ck);
+            await WatchVideo(targetVideo!, ck, cancellationToken);
             watched = true;
         }
         else
@@ -151,8 +157,24 @@ public class VideoDomainService(
     /// <summary>
     /// 观看视频
     /// </summary>
-    public async Task WatchVideo(VideoInfoDto videoInfo, BiliCookie ck)
+    public Task WatchVideo(VideoInfoDto videoInfo, BiliCookie ck) =>
+        WatchVideo(videoInfo, ck, CancellationToken.None);
+
+    public async Task WatchVideo(VideoInfoDto videoInfo, BiliCookie ck, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (_dailyTaskOptions.IsUpFriendlyMode)
+        {
+            if (playbackSession is null) throw new InvalidOperationException("播放增强服务未注册");
+            await playbackSession.WatchAsync(videoInfo, ck, cancellationToken);
+            if (_dailyTaskOptions.SelectFavorite && favoriteCollection is not null)
+            {
+                if (!await favoriteCollection.AddAsync(long.Parse(videoInfo.Aid), ck, cancellationToken))
+                    logger.LogWarning("本次专用收藏未完成，观看结果保留");
+            }
+            return;
+        }
+
         //开始上报一次
         await OpenVideo(videoInfo, ck);
 

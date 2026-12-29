@@ -11,6 +11,8 @@ public interface IDonateCoinDomainService : IDomainService
 {
     Task AddCoinsForVideos(BiliCookie ck);
 
+    Task AddCoinsForVideos(BiliCookie cookie, CancellationToken cancellationToken) => AddCoinsForVideos(cookie);
+
     Task<UpVideoInfo?> TryGetCanDonatedVideo(BiliCookie ck);
 
     Task<bool> DoAddCoinForVideo(UpVideoInfo video, bool select_like, BiliCookie ck);

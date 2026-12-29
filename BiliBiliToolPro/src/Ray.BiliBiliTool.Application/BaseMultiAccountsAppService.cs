@@ -34,6 +34,17 @@ public abstract class BaseMultiAccountsAppService(
         );
         for (int i = 0; i < cookieStrFactory.Count; i++)
         {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (i > 0)
+            {
+                int maximum = Math.Clamp(configuration.GetValue<int>("DailyTaskConfig:AccountIntervalMaxSeconds"), 0, 300);
+                if (maximum > 0)
+                {
+                    int seconds = Random.Shared.Next(Math.Min(15, maximum), maximum + 1);
+                    logger.LogInformation("等待 {seconds} 秒后处理下一个 B 站账号", seconds);
+                    await WaitBetweenAccountsAsync(TimeSpan.FromSeconds(seconds), cancellationToken);
+                }
+            }
             logger.LogInformation("######### 账号 {num} #########" + Environment.NewLine, i);
             var ck = cookieStrFactory.GetCookie(i);
             try
@@ -93,6 +104,9 @@ public abstract class BaseMultiAccountsAppService(
 
         throw new Exception($"未找到 UID 为 {userId} 的账号");
     }
+
+    protected virtual Task WaitBetweenAccountsAsync(TimeSpan duration, CancellationToken cancellationToken) =>
+        Task.Delay(duration, cancellationToken);
 
     protected abstract Task DoTaskAccountAsync(
         BiliCookie ck,

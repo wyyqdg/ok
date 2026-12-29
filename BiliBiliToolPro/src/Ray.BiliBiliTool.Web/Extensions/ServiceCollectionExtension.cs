@@ -27,6 +27,7 @@ public static class ServiceCollectionExtension
         services.AddScoped<ILogsDialogWorkflow, LogsDialogWorkflow>();
         services.AddScoped<IHistoryDialogWorkflow, HistoryDialogWorkflow>();
         services.AddScoped<IBiliAccountPageWorkflow, BiliAccountPageWorkflow>();
+        services.AddScoped<ITvAuthorizationWorkflow, TvAuthorizationWorkflow>();
         services.AddScoped<
             ICookieNotificationSettingsWorkflow,
             CookieNotificationSettingsWorkflow

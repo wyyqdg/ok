@@ -1,3 +1,5 @@
+import hashlib
+import json
 import pathlib
 import sys
 import tarfile
@@ -94,6 +96,23 @@ def is_allowed_addition(path):
     return path in exact or path.startswith(prefixes)
 
 
+manifest = json.loads(pathlib.Path(".github/upstream-enhancements.json").read_text(encoding="utf-8"))
+if manifest.get("upstream_revision") != "b7fa477e547f82fd29ef5671da6ec74ffec3df65":
+    raise SystemExit("Unexpected enhancement upstream revision")
+if manifest.get("reference_revision") != "2f89308eced07b16d0739bf2dc6a2652d11dffa2":
+    raise SystemExit("Unexpected enhancement reference revision")
+enhancements = manifest["files"]
+for relative, entry in enhancements.items():
+    if not relative.startswith(("src/", "test/")) or ".." in pathlib.PurePosixPath(relative).parts:
+        raise SystemExit("Invalid enhancement manifest path")
+    if entry.get("kind") not in {"modified", "addition"} or not entry.get("reason"):
+        raise SystemExit("Missing enhancement change description: " + relative)
+
+
+def digest(content):
+    return hashlib.sha256(content.encode("utf-8") if isinstance(content, str) else content).hexdigest()
+
+
 failures = []
 upstream_paths = set()
 with tarfile.open(sys.argv[1], "r:gz") as archive:
@@ -109,6 +128,14 @@ with tarfile.open(sys.argv[1], "r:gz") as archive:
             failures.append("Missing upstream file: " + path)
             continue
         actual = normalized(current.read_bytes())
+        expected = normalized(archive.extractfile(member).read())
+        if path in enhancements:
+            entry = enhancements[path]
+            if entry["kind"] != "modified" or digest(expected) != entry.get("upstream_sha256"):
+                failures.append("Enhancement upstream base mismatch: " + path)
+            if digest(actual) != entry.get("integrated_sha256"):
+                failures.append("Unreviewed enhancement modification: " + path)
+            continue
         if path in additions:
             addition, replacement = additions[path]
             if actual.count(addition) != 1:
@@ -131,9 +158,19 @@ for directory in (root / "src", root / "test"):
         relative = current.relative_to(root).as_posix()
         if any(part in {"bin", "obj"} for part in current.relative_to(root).parts):
             continue
-        if relative not in upstream_paths and not is_allowed_addition(relative):
+        if relative in enhancements:
+            entry = enhancements[relative]
+            if digest(normalized(current.read_bytes())) != entry.get("integrated_sha256"):
+                failures.append("Enhancement source/test hash mismatch: " + relative)
+            if relative not in upstream_paths and entry["kind"] != "addition":
+                failures.append("Enhancement expected an upstream file: " + relative)
+        elif relative not in upstream_paths and not is_allowed_addition(relative):
             failures.append("Unexpected custom file: " + relative)
+
+for relative in enhancements:
+    if not (root / relative).is_file():
+        failures.append("Missing declared enhancement file: " + relative)
 
 if failures:
     raise SystemExit("\n".join(failures))
-print(f"Verified {len(upstream_paths)} upstream files; only five explicit Tieba integration additions and {len(compatibility_patches)} documented VIP compatibility files allowed.")
+print(f"Verified {len(upstream_paths)} upstream files; five explicit Tieba integrations, {len(compatibility_patches)} exact VIP compatibility files and {len(enhancements)} individually hash-pinned enhancement files checked.")

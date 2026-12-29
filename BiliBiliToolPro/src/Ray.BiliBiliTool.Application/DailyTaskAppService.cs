@@ -98,10 +98,12 @@ public class DailyTaskAppService(
                 UserInfo userInfo = await Login(ck);
 
                 DailyTaskInfo dailyTaskInfo = await GetDailyTaskStatus(ck);
-                await WatchAndShareVideo(dailyTaskInfo, ck);
+                await WatchAndShareVideo(dailyTaskInfo, ck, cancellationToken);
 
-                await AddCoins(userInfo, ck);
+                cancellationToken.ThrowIfCancellationRequested();
+                await AddCoins(userInfo, ck, cancellationToken);
 
+                cancellationToken.ThrowIfCancellationRequested();
                 await ReceiveVipPrivilege(userInfo, ck);
             }
         );
@@ -147,7 +149,7 @@ public class DailyTaskAppService(
     /// <param name="dailyTaskInfo">Current task status used to determine which operations are needed</param>
     /// <param name="ck">BiliBili cookie containing authentication credentials</param>
     [TaskInterceptor("观看、分享视频", rethrowWhenException: false)]
-    private async Task WatchAndShareVideo(DailyTaskInfo dailyTaskInfo, BiliCookie ck)
+    private async Task WatchAndShareVideo(DailyTaskInfo dailyTaskInfo, BiliCookie ck, CancellationToken cancellationToken = default)
     {
         // Configuration-driven conditional: skip if both watch and share are disabled
         if (!_dailyTaskOptions.IsWatchVideo && !_dailyTaskOptions.IsShareVideo)
@@ -156,7 +158,7 @@ public class DailyTaskAppService(
             return;
         }
 
-        await videoDomainService.WatchAndShareVideo(dailyTaskInfo, ck);
+        await videoDomainService.WatchAndShareVideo(dailyTaskInfo, ck, cancellationToken);
     }
 
     /// <summary>
@@ -169,7 +171,7 @@ public class DailyTaskAppService(
     /// <param name="userInfo">User account information including current level</param>
     /// <param name="ck">BiliBili cookie containing authentication credentials</param>
     [TaskInterceptor("投币", rethrowWhenException: false)]
-    private async Task AddCoins(UserInfo userInfo, BiliCookie ck)
+    private async Task AddCoins(UserInfo userInfo, BiliCookie ck, CancellationToken cancellationToken = default)
     {
         // Skip coin donation after reaching the configured account level.
         if (_dailyTaskOptions.ShouldSkipCoinDonation(userInfo.Level_info?.Current_level))
@@ -190,12 +192,12 @@ public class DailyTaskAppService(
             if (!await articleDomainService.AddCoinForArticles(ck))
             {
                 logger.LogInformation("专栏投币结束，转入视频投币");
-                await donateCoinDomainService.AddCoinsForVideos(ck);
+                await donateCoinDomainService.AddCoinsForVideos(ck, cancellationToken);
             }
         }
         else
         {
-            await donateCoinDomainService.AddCoinsForVideos(ck);
+            await donateCoinDomainService.AddCoinsForVideos(ck, cancellationToken);
         }
     }
 

@@ -53,7 +53,7 @@ public class TaskRecoveryExecutor(
             case "Watch":
             {
                 var video = await videoDomainService.GetRandomVideoForWatchAndShare(ck);
-                await videoDomainService.WatchVideo(video, ck);
+                await videoDomainService.WatchVideo(video, ck, cancellationToken);
                 break;
             }
 
@@ -91,7 +91,7 @@ public class TaskRecoveryExecutor(
                     logger.LogInformation("已开启专栏投币，补做走视频投币分支");
                 }
 
-                await donateCoinDomainService.AddCoinsForVideos(ck);
+                await donateCoinDomainService.AddCoinsForVideos(ck, cancellationToken);
                 break;
 
             case "VipPrivilege":

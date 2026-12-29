@@ -1,3 +1,5 @@
+> 本仓库保留官方底座与原网页面板，另接入贴吧及默认关闭的可选增强。按 UID 的 TV 授权、剧集任务、UP 友好会话、专用收藏夹和投币扫描断点，见 [增强与升级说明](../docs/bili-enhancements.md)；预编译 Linux 包与部署见 [仓库首页](../README.md)。不需要在电脑或服务器上编译。
+
 ![BiliTool banner](docs/imgs/2233.png)
 
 <div align="center">

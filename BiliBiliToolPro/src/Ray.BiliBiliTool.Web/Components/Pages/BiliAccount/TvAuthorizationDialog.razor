@@ -1,0 +1,108 @@
+@using Ray.BiliBiliTool.DomainService.Enhancements
+@using Ray.BiliBiliTool.Domain.Exceptions
+@using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount
+@implements IDisposable
+@inject ITvLoginSessionFactory SessionFactory
+@inject ITvAuthorizationWorkflow Authorization
+@inject IEnhancementDelay PollDelay
+
+<MudDialog>
+    <DialogContent>
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
+            请用 B 站 App 中 UID 为 @UserId 的账号扫码确认。这里只保存该账号的 TV 授权，不替换网页登录，不执行任何任务。
+        </MudAlert>
+        @if (_loading)
+        {
+            <div class="d-flex justify-center pa-4"><MudProgressCircular Indeterminate="true" /></div>
+        }
+        else if (_session?.QrImageBase64 is { } image)
+        {
+            <div class="d-flex flex-column align-center">
+                <img src="data:image/png;base64,@image" alt="B 站 TV 授权二维码" width="200" height="200" style="max-width:100%;height:auto" />
+                <MudText Typo="Typo.body2" Class="mt-2">@_message</MudText>
+            </div>
+        }
+        @if (_error is not null)
+        {
+            <MudAlert Severity="Severity.Warning" Class="mt-3">@_error</MudAlert>
+        }
+    </DialogContent>
+    <DialogActions>
+        @if (_finished && !_loading)
+        {
+            <MudButton Color="Color.Primary" OnClick="StartAsync">刷新二维码</MudButton>
+        }
+        <MudButton OnClick="Cancel">取消</MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
+    [Parameter, EditorRequired] public string UserId { get; set; } = "";
+    private readonly CancellationTokenSource _lifetime = new();
+    private TvLoginSession? _session;
+    private string? _error;
+    private string _message = "等待扫描，请在两分钟内确认";
+    private bool _loading;
+    private bool _finished;
+    private bool _disposed;
+
+    protected override Task OnInitializedAsync() => StartAsync();
+
+    private async Task StartAsync()
+    {
+        _session?.Dispose();
+        _session = null;
+        _loading = true;
+        _finished = false;
+        _error = null;
+        _message = "等待扫描，请在两分钟内确认";
+        try
+        {
+            _session = SessionFactory.Create(UserId);
+            await _session.GenerateAsync(_lifetime.Token);
+            _loading = false;
+            await InvokeAsync(StateHasChanged);
+            for (int attempt = 0; attempt < 24; attempt++)
+            {
+                await PollDelay.WaitAsync(TimeSpan.FromSeconds(5), _lifetime.Token);
+                var state = await _session.PollAsync(_lifetime.Token);
+                if (state == TvLoginState.Success && _session.Credential is { } credential)
+                {
+                    _lifetime.Token.ThrowIfCancellationRequested();
+                    await Authorization.SaveAsync(credential);
+                    MudDialog.Close(DialogResult.Ok(true));
+                    return;
+                }
+                if (state == TvLoginState.Expired) break;
+                _message = state == TvLoginState.Scanned ? "已扫描，请在手机上确认授权" : "等待扫描，请在两分钟内确认";
+                await InvokeAsync(StateHasChanged);
+            }
+            _error = "二维码已失效，请刷新后重新扫码";
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (BiliBusinessException error) { _error = error.Message; }
+        catch (Exception) { _error = "TV 授权失败或无法保存，请检查网络和账号后重试"; }
+        finally
+        {
+            _loading = false;
+            _finished = true;
+            _session?.Dispose();
+            if (!_disposed) await InvokeAsync(StateHasChanged);
+        }
+    }
+
+    private void Cancel()
+    {
+        Dispose();
+        MudDialog.Cancel();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _lifetime.Cancel();
+        _session?.Dispose();
+    }
+}

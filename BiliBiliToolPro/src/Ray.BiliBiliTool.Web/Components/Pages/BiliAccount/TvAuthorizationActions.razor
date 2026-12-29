@@ -1,0 +1,51 @@
+@using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount
+@inject ITvAuthorizationWorkflow Authorization
+@inject IDialogService DialogService
+@inject ISnackbar Snackbar
+
+<div class="d-flex flex-wrap align-center gap-1">
+    <MudChip T="string" Size="Size.Small" Color="@(_status.IsExpired ? Color.Warning : _status.IsConfigured ? Color.Success : Color.Default)">
+        @(_status.IsExpired ? "TV 授权过期" : _status.IsConfigured ? "TV 已授权" : "TV 未授权")
+    </MudChip>
+    <MudButton Size="Size.Small" Color="Color.Primary" OnClick="AuthorizeAsync">@(_status.IsConfigured ? "重新授权" : "TV 授权")</MudButton>
+    @if (_status.IsConfigured)
+    {
+        <MudButton Size="Size.Small" Color="Color.Warning" OnClick="RevokeAsync">移除授权</MudButton>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string UserId { get; set; } = "";
+    private TvAuthorizationStatus _status = new(false, false, null);
+
+    protected override void OnParametersSet() => Reload();
+
+    private void Reload()
+    {
+        try { _status = Authorization.GetStatus(UserId); }
+        catch (ArgumentException) { _status = new(false, false, null); }
+    }
+
+    private async Task AuthorizeAsync()
+    {
+        var parameters = new DialogParameters { [nameof(TvAuthorizationDialog.UserId)] = UserId };
+        var dialog = await DialogService.ShowAsync<TvAuthorizationDialog>("B 站 TV 授权", parameters,
+            new DialogOptions { CloseOnEscapeKey = true, FullWidth = true, MaxWidth = MaxWidth.Small });
+        await dialog.Result;
+        Reload();
+    }
+
+    private async Task RevokeAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBox("移除 TV 授权", "只移除本机保存的 TV 凭据，不退出网页登录。平台侧授权请在 B 站设备管理中撤销。",
+            yesText: "移除", cancelText: "取消");
+        if (confirmed != true) return;
+        try
+        {
+            await Authorization.RevokeAsync(UserId);
+            Snackbar.Add("已移除本机 TV 授权", Severity.Success);
+            Reload();
+        }
+        catch (Exception) { Snackbar.Add("移除授权失败，请稍后重试", Severity.Error); }
+    }
+}

@@ -89,7 +89,17 @@ public class BiliAccountPageWorkflow(
             GetSqliteProvider()
             ?? throw new InvalidOperationException("SqliteConfigurationProvider not found");
 
-        provider.Set($"BiliBiliCookies:{index}", cookieStr);
+        var stored = _configurationRoot.GetSection("BiliBiliCookies").Get<List<string>>() ?? [];
+        if (index < 0 || index >= stored.Count) throw new ArgumentOutOfRangeException(nameof(index));
+        var previousUid = ParseUserId(stored[index]);
+        var changes = new Dictionary<string, string> { [$"BiliBiliCookies:{index}"] = cookieStr };
+        if (long.TryParse(previousUid, out var previousId) && previousId > 0 && previousUid != ParseUserId(cookieStr)
+            && !stored.Where((_, accountIndex) => accountIndex != index).Any(cookie => ParseUserId(cookie) == previousUid))
+        {
+            changes[$"VipBigPointConfig:AccessKeys:{previousUid}"] = "";
+            changes[$"VipBigPointConfig:AccessKeyExpiresAt:{previousUid}"] = "0";
+        }
+        provider.BatchSet(changes);
         ReloadConfiguration();
         return CheckSavedCookieAsync(cookieStr);
     }
@@ -112,6 +122,14 @@ public class BiliAccountPageWorkflow(
             rekeyDict[$"BiliBiliCookies:{i - 1}"] = cookieList[i];
         }
 
+        var deletedUserId = ParseUserId(cookieList[index]);
+        if (long.TryParse(deletedUserId, out var numericId) && numericId > 0
+            && !cookieList.Where((_, accountIndex) => accountIndex != index)
+                .Any(cookie => ParseUserId(cookie) == deletedUserId))
+        {
+            rekeyDict[$"VipBigPointConfig:AccessKeys:{deletedUserId}"] = "";
+            rekeyDict[$"VipBigPointConfig:AccessKeyExpiresAt:{deletedUserId}"] = "0";
+        }
         provider.BatchSet(rekeyDict, [$"BiliBiliCookies:{newCount}"]);
         ReloadConfiguration();
         return Task.CompletedTask;

@@ -105,6 +105,8 @@ public static class ServiceCollectionExtension
             policy: BiliResiliencePolicies.MutatingPolicy()
         );
 
+        Ray.BiliBiliTool.Agent.Enhancements.EnhancementClientExtensions.AddBiliEnhancementClients(services);
+
         //qinglong
         var qinglongHost = configuration["QL_URL"] ?? "http://localhost:5600";
         services

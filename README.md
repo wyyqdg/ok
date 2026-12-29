@@ -1,19 +1,30 @@
 # BiliTool + 贴吧
 
-BiliTool 基于 [RayWangQvQ/BiliBiliToolPro](https://github.com/RayWangQvQ/BiliBiliToolPro) 的 [b7fa477](https://github.com/RayWangQvQ/BiliBiliToolPro/commit/b7fa477e547f82fd29ef5671da6ec74ffec3df65)，保留原有页面、账号管理、设置和调度，另有下方明确记录的两个大会员积分兼容文件，不宣称 Bili 源码完全未修改。侧栏单独增加「贴吧」入口，贴吧配置与 B 站账号分开存储。
+BiliTool 基于 [RayWangQvQ/BiliBiliToolPro](https://github.com/RayWangQvQ/BiliBiliToolPro) 的 [b7fa477](https://github.com/RayWangQvQ/BiliBiliToolPro/commit/b7fa477e547f82fd29ef5671da6ec74ffec3df65)，保留原有页面、账号管理、设置和调度，另有明确记录的大会员积分兼容补丁与默认关闭的可选增强，不宣称 Bili 源码完全未修改。侧栏单独增加「贴吧」入口，贴吧配置与 B 站账号分开存储。
 
 所有编译、测试和打包在本仓库的 [GitHub Actions](https://github.com/wyyqdg/ok/actions/workflows/linux-web.yml) 执行。每次 master 的代码更新或手动运行成功后，自动发布到 [Releases](https://github.com/wyyqdg/ok/releases)。两个架构均通过启动验证后才发布，不需要在电脑或服务器上安装 SDK、Node 或执行编译。
 
-贴吧请求恢复跟随接口返回的跳转，不再额外限制目标主机、端口或 HTTPS 降级，保留最多 3 次跳转以防循环。初始接口地址仍使用 HTTPS；若接口跳转到 HTTP，后续 Cookie 和登录参数可能明文传输，请了解这一风险。不同账号仍不会共享自动 Cookie 容器。手动签到与定时签到统一经过 Quartz，执行记录可在「计划与日志」查看。关注列表获取不完整或有账号未完成时会显示失败，不再把部分完成报告为全部成功。贴吧设置在点击保存前仅为草稿；这些修复不修改 BiliTool 的公共配置组件或 B 站任务。
+贴吧请求恢复跟随接口返回的跳转，不再额外限制目标主机、端口或 HTTPS 降级，保留最多 3 次跳转以防循环。初始接口地址仍使用 HTTPS；若接口跳转到 HTTP，后续 Cookie 和登录参数可能明文传输，请了解这一风险。不同账号仍不会共享自动 Cookie 容器。手动签到与定时签到统一经过 Quartz，执行记录可在「计划与日志」查看。关注列表获取不完整或有账号未完成时会显示失败，不再把部分完成报告为全部成功。贴吧设置在点击保存前仅为草稿；本轮也将公共任务配置改为独立草稿，避免未保存的增强开关影响正在运行的任务。
 
 ## Bili 大会员积分兼容补丁
 
-以下两处相对上游的修改仅针对已知接口兼容与完成确认问题。GitHub 工作流对补丁逐段精确核验，而不是放开整个文件；其余上游源码继续逐文件比较。
+以下两处补丁针对已知接口兼容与完成确认问题。工作流继续逐段核验它们；本轮额外增强通过逐文件哈希清单审计，其余上游源码继续精确比较。
 
 - `TaskInfo.cs`：上游已标为废弃的 `sing_task_item` 改为可空、非必填，允许任务总览不再返回旧签到元数据。签到仍走原有的新接口；任务状态、任务标识和积分数据等关键字段没有一并放宽。
 - `VipBigPointDomainService.cs`：完成接口未成功，或者再次查询后的服务端状态不是已完成（`state=3` 且 `complete_times>=1`），均作为真实失败保留，让原有记录与补做机制处理；缺失有效任务总览也不会显示成功。原有已完成任务与失效任务的跳过方式不变。
 - 不再把每个成功子项固定打印成「经验 +10」；日志只确认服务端任务状态，实际到账仍需以 B 站积分明细为准。签到增加 5 分或总余额增加，不能证明所有子项都已得分。
 - 解析兼容修复不代表接口、网络、登录或账号风控问题一定消失，也不会把真实失败强行变成成功。发布包更新并重启后才生效；历史失败记录不会被回写为成功，下次执行或按原有方式补做后重新确认。
+
+## 默认关闭的可选增强
+
+参考 [kizunerwe/BiliBiliToolPro@2f89308](https://github.com/kizunerwe/BiliBiliToolPro/commit/2f89308eced07b16d0739bf2dc6a2652d11dffa2)，按模块适配，而非替换整个上游：
+
+- 账号管理新增按 UID 保存的 **TV 授权**；「会员大积分配置」可选择服务端倒计时与完成复查的剧集任务流程。
+- 「每日任务配置」新增 **UP 友好播放会话、专用收藏夹、配置 UP 投币扫描断点、B 站账号间等待**。
+- 所有新增任务增强默认关闭，授权和设置界面不自动运行任务。原页面、调度、贴吧和真实失败判定保留。
+- 不下载或解码完整视频，不保证有效播放统计或积分到账；未用真实账号执行回归。
+
+开启步骤、备份和参考来源见 [可选增强说明](docs/bili-enhancements.md)。仍然使用云端发布包，停服备份整个 config/ 后升级，不在电脑或服务器上编译。
 
 ## 贴吧扫码登录
 
@@ -130,6 +141,6 @@ location / {
 
 ## 上游边界
 
-GitHub 工作流会下载固定上游源码，核对全部 BiliTool 源码和原测试。仅允许五处明确的贴吧接入增量：侧栏入口、Web 服务注册调用、调度注册、启动启停配置，以及 appsettings 中的独立贴吧配置。B 站任务实现、页面、样式和原测试不作定制修改。稍后再看清理功能属于当前上游，按上游保留。
+GitHub 工作流下载固定官方源码，逐文件核对源码和原测试；五处明确的贴吧接入和两个 VIP 兼容文件保留精确规则。按需移植的增强另外列入 [.github/upstream-enhancements.json](.github/upstream-enhancements.json)，同时校验原文件与集成文件的 SHA-256，不放行整个目录。新增内容及未移植部分见 [增强边界](docs/bili-enhancements.md)。稍后再看清理属于官方上游，按上游保留。
 
 贴吧独立实现参考 Sitoi/dailycheckin；其脚本检查/同步仅更新参考副本，不会执行下载的 Python 代码，也不替换 BiliTool。上游许可见 [BiliTool GPL-3.0](BiliBiliToolPro/LICENSE) 和 [dailycheckin MIT](BiliBiliToolPro/docs/licenses/Sitoi-dailycheckin-MIT.txt)。源码构建和其他上游使用说明见 [BiliBiliToolPro](BiliBiliToolPro/README.md)。

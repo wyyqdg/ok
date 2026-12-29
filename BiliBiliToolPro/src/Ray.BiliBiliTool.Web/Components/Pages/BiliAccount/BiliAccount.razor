@@ -43,6 +43,7 @@ else
             <MudTh>等级</MudTh>
             <MudTh>状态</MudTh>
             <MudTh>Cookie</MudTh>
+            <MudTh>TV 授权</MudTh>
             <MudTh>操作</MudTh>
         </HeaderContent>
         <RowTemplate>
@@ -72,6 +73,9 @@ else
                 <MudText Typo="Typo.caption" Class="mud-text-secondary">
                     @(context.CookieStr.Length > 40 ? context.CookieStr[..40] + "..." : context.CookieStr)
                 </MudText>
+            </MudTd>
+            <MudTd DataLabel="TV 授权">
+                <TvAuthorizationActions @key="context.UserId" UserId="@context.UserId" />
             </MudTd>
             <MudTd DataLabel="操作">
                 <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info"

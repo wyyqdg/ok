@@ -12,6 +12,22 @@ public class DailyTaskOptions : BaseConfigOptions
     /// </summary>
     public bool IsWatchVideo { get; set; }
 
+    public bool IsUpFriendlyMode { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Range(1, 3600)]
+    public int UpFriendlyWatchSeconds { get; set; } = 60;
+
+    public bool SelectFavorite { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Required]
+    [System.ComponentModel.DataAnnotations.StringLength(80)]
+    public string FavoriteFolderName { get; set; } = "BiliBiliToolPro-UP支持";
+
+    public bool EnablePersistentCoinSelection { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Range(0, 300)]
+    public int AccountIntervalMaxSeconds { get; set; }
+
     /// <summary>
     /// 是否分享视频
     /// </summary>
@@ -110,6 +126,12 @@ public class DailyTaskOptions : BaseConfigOptions
             new Dictionary<string, string>
             {
                 { $"{SectionName}:{nameof(IsWatchVideo)}", IsWatchVideo.ToString().ToLower() },
+                { $"{SectionName}:{nameof(IsUpFriendlyMode)}", IsUpFriendlyMode.ToString().ToLowerInvariant() },
+                { $"{SectionName}:{nameof(UpFriendlyWatchSeconds)}", UpFriendlyWatchSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture) },
+                { $"{SectionName}:{nameof(SelectFavorite)}", SelectFavorite.ToString().ToLowerInvariant() },
+                { $"{SectionName}:{nameof(FavoriteFolderName)}", FavoriteFolderName },
+                { $"{SectionName}:{nameof(EnablePersistentCoinSelection)}", EnablePersistentCoinSelection.ToString().ToLowerInvariant() },
+                { $"{SectionName}:{nameof(AccountIntervalMaxSeconds)}", AccountIntervalMaxSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture) },
                 { $"{SectionName}:{nameof(IsShareVideo)}", IsShareVideo.ToString().ToLower() },
                 {
                     $"{SectionName}:{nameof(IsDonateCoinForArticle)}",

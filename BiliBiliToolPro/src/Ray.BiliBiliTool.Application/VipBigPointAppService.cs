@@ -23,7 +23,8 @@ public class VipBigPointAppService(
     ILoginDomainService loginDomainService,
     IConfiguration configuration,
     CookieStrFactory<BiliCookie> cookieFactory,
-    ICookieTaskGuard cookieTaskGuard
+    ICookieTaskGuard cookieTaskGuard,
+    Ray.BiliBiliTool.DomainService.Enhancements.IVipEpisodeWatchService? episodeWatchService = null
 )
     : BaseMultiAccountsAppService(
         logger,
@@ -257,6 +258,14 @@ public class VipBigPointAppService(
         CancellationToken cancellationToken = default
     )
     {
+        if (vipBigPointOptions.CurrentValue.EnableEnhancedOgvWatch)
+        {
+            if (episodeWatchService is null)
+                throw new InvalidOperationException("剧集增强服务未注册，请检查部署版本");
+            await episodeWatchService.CompleteAsync(ck, cancellationToken);
+            return;
+        }
+
         await vipBigPointDomainService.ReceiveAndCompleteAsync(
             combine,
             "日常任务",

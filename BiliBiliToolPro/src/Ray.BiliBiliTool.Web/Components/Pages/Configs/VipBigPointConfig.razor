@@ -53,8 +53,12 @@
                     <MudCardContent>
                         <MudGrid>
                             <MudItem xs="12">
-                                <MudTextField T="string" @bind-Value="_config.ViewBangumis" Label="旧版番剧编号" Disabled="true"
-                                    HelperText="当前观看任务使用积分中心下发的流程，此项保留原值" />
+                                <MudSwitch T="bool" @bind-Value="_config.EnableEnhancedOgvWatch" Label="启用授权剧集观看流程" Color="Color.Primary" />
+                                <MudText Typo="Typo.body2" Class="mud-text-secondary">默认关闭。启用前请在「账号管理」为每个 UID 完成 TV 授权；未授权、授权过期或服务端未确认时会如实记为失败，不回退旧完成接口。</MudText>
+                            </MudItem>
+                            <MudItem xs="12">
+                                <MudTextField T="string" @bind-Value="_config.ViewBangumis" Label="番剧 season_id" Disabled="!_config.EnableEnhancedOgvWatch"
+                                    HelperText="多个编号用英文逗号分隔，例如 33378。跟随服务端倒计时，不下载完整音视频媒体；积分到账以 B 站明细为准。" />
                             </MudItem>
                         </MudGrid>
                     </MudCardContent>

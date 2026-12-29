@@ -4,6 +4,12 @@ public class VipBigPointOptions : BaseConfigOptions
 {
     public override string SectionName => "VipBigPointConfig";
 
+    public bool EnableEnhancedOgvWatch { get; set; }
+
+    public Dictionary<string, string> AccessKeys { get; set; } = [];
+
+    public Dictionary<string, long> AccessKeyExpiresAt { get; set; } = [];
+
     public string? ViewBangumis { get; set; }
 
     public List<long> ViewBangumiList
@@ -32,6 +38,7 @@ public class VipBigPointOptions : BaseConfigOptions
             new Dictionary<string, string>
             {
                 { $"{SectionName}:{nameof(ViewBangumis)}", ViewBangumis ?? "" },
+                { $"{SectionName}:{nameof(EnableEnhancedOgvWatch)}", EnableEnhancedOgvWatch.ToString().ToLowerInvariant() },
             }
         );
     }

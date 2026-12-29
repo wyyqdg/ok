@@ -778,3 +778,7 @@ Old execution records displayed on **Today's Tasks** are cleaned up after this m
 | Configuration key | `AutoRecoverConfig__RecordRetentionDays` |
 | Accepted value | `1`–`90` days |
 | Default | `3` |
+
+## 本仓库的可选增强
+
+新任务增强默认关闭；TV 授权从账号管理单独操作，不放在普通配置表单中，也不在浏览器显示凭据。字段、开启步骤、Console/青龙环境变量及备份边界见 [可选增强文档](../../docs/bili-enhancements.md)。普通任务配置只有保存后生效。
