@@ -20,7 +20,7 @@ public class TiebaApiTests
     [InlineData("forums", "{\"error_code\":\"0\",\"forum_list\":{},\"has_more\":\"0\"}")]
     [InlineData("sign", "{\"error_code\":\"0\"}")]
     [InlineData("user", "{\"userName\":\"fixture\"}")]
-    public async Task Requests_SendCookiesOnlyOverHttps(string operation, string json)
+    public async Task Requests_StartOverHttps(string operation, string json)
     {
         using var handler = new RecordingHandler(_ => Json(json));
         using var client = new HttpClient(handler);
@@ -34,42 +34,63 @@ public class TiebaApiTests
     }
 
     [Theory]
-    [InlineData("https://untrusted.invalid/collect")]
-    [InlineData("http://tieba.baidu.com/collect")]
-    [InlineData("https://c.tieba.baidu.com/collect")]
-    [InlineData("https://tieba.baidu.com:8443/collect")]
-    [InlineData("https://user@tieba.baidu.com/collect")]
-    public async Task Redirects_RejectCrossHostDowngradeNonDefaultPortAndUserInfo(string location)
+    [InlineData("https://example.invalid/after-redirect")]
+    [InlineData("https://passport.baidu.com/after-redirect")]
+    [InlineData("http://tieba.baidu.com/dc/common/tbs")]
+    [InlineData("https://c.tieba.baidu.com/after-redirect")]
+    [InlineData("https://tieba.baidu.com:8443/after-redirect")]
+    [InlineData("https://user@tieba.baidu.com/after-redirect")]
+    public async Task Redirects_FollowWithoutAdditionalHostOrSchemeRestrictions(string location)
+    {
+        using var handler = new RecordingHandler(request => request.RequestUri!.AbsoluteUri == "https://tieba.baidu.com/dc/common/tbs"
+            ? new HttpResponseMessage(HttpStatusCode.MovedPermanently)
+            {
+                Headers = { Location = new Uri(location) },
+            }
+            : Json("{\"is_login\":1,\"tbs\":\"fixture\"}"));
+        using var client = new HttpClient(handler);
+
+        var result = await Create(client).GetTbsAsync(Cookie, CancellationToken.None);
+
+        Assert.True(result.IsLoggedIn);
+        Assert.Equal(2, handler.Requests.Count);
+        Assert.Equal("https://tieba.baidu.com/dc/common/tbs", handler.Requests[0].Uri.AbsoluteUri);
+        Assert.Equal(new Uri(location), handler.Requests[1].Uri);
+        Assert.All(handler.Requests, request => Assert.Equal(Cookie, request.Cookie));
+    }
+
+    [Fact]
+    public async Task RedirectLoop_StopsAfterTheExistingRedirectAndRetryLimits()
     {
         using var handler = new RecordingHandler(_ => new HttpResponseMessage(HttpStatusCode.Found)
         {
-            Headers = { Location = new Uri(location) },
+            Headers = { Location = new Uri("https://tieba.baidu.com/dc/common/tbs") },
         });
         using var client = new HttpClient(handler);
 
         var result = await Create(client).GetTbsAsync(Cookie, CancellationToken.None);
 
         Assert.False(result.IsLoggedIn);
-        Assert.NotEmpty(handler.Requests);
-        Assert.All(handler.Requests, request =>
-        {
-            Assert.Equal("https://tieba.baidu.com/dc/common/tbs", request.Uri.AbsoluteUri);
-            Assert.Equal(Cookie, request.Cookie);
-        });
+        Assert.Equal(12, handler.Requests.Count);
     }
 
     [Theory]
-    [InlineData(301, true)]
-    [InlineData(302, true)]
-    [InlineData(303, true)]
-    [InlineData(307, false)]
-    [InlineData(308, false)]
-    public async Task SameHostHttpsRedirect_UsesCorrectMethod(int status, bool changesToGet)
+    [InlineData(301, true, "/after-redirect")]
+    [InlineData(302, true, "/after-redirect")]
+    [InlineData(303, true, "/after-redirect")]
+    [InlineData(307, false, "/after-redirect")]
+    [InlineData(308, false, "/after-redirect")]
+    [InlineData(301, true, "http://tieba.baidu.com/after-redirect")]
+    [InlineData(302, true, "http://tieba.baidu.com/after-redirect")]
+    [InlineData(303, true, "http://tieba.baidu.com/after-redirect")]
+    [InlineData(307, false, "http://tieba.baidu.com/after-redirect")]
+    [InlineData(308, false, "http://tieba.baidu.com/after-redirect")]
+    public async Task Redirect_UsesCorrectMethod(int status, bool changesToGet, string location)
     {
         using var handler = new RecordingHandler(request => request.RequestUri!.AbsolutePath == "/c/c/forum/sign"
             ? new HttpResponseMessage((HttpStatusCode)status)
             {
-                Headers = { Location = new Uri("/after-redirect", UriKind.Relative) },
+                Headers = { Location = new Uri(location, UriKind.RelativeOrAbsolute) },
             }
             : Json("{\"error_code\":\"0\"}"));
         using var client = new HttpClient(handler);
@@ -81,7 +102,7 @@ public class TiebaApiTests
         Assert.Equal(HttpMethod.Post, handler.Requests[0].Method);
         Assert.Contains("BDUSS=synthetic", handler.Requests[0].Body);
         Assert.Equal(changesToGet ? HttpMethod.Get : HttpMethod.Post, handler.Requests[1].Method);
-        Assert.Equal("https://c.tieba.baidu.com/after-redirect", handler.Requests[1].Uri.AbsoluteUri);
+        Assert.Equal(new Uri(new Uri("https://c.tieba.baidu.com"), location), handler.Requests[1].Uri);
         Assert.Equal(changesToGet, string.IsNullOrEmpty(handler.Requests[1].Body));
     }
 

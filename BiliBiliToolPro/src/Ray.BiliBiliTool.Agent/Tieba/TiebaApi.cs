@@ -237,8 +237,7 @@ public class TiebaApi(IHttpClientFactory httpClientFactory, ILogger<TiebaApi> lo
     )
     {
         var client = httpClientFactory.CreateClient(TiebaClientExtensions.HttpClientName);
-        var original = new Uri(url);
-        var target = original;
+        var target = new Uri(url);
 
         for (var redirect = 0; redirect <= MaxRedirects; redirect++)
         {
@@ -261,17 +260,6 @@ public class TiebaApi(IHttpClientFactory httpClientFactory, ILogger<TiebaApi> lo
                 var location = response.Headers.Location.IsAbsoluteUri
                     ? response.Headers.Location
                     : new Uri(target, response.Headers.Location);
-                if (
-                    location.Scheme != Uri.UriSchemeHttps
-                    || !location.IsDefaultPort
-                    || !string.IsNullOrEmpty(location.UserInfo)
-                    || !string.Equals(location.Host, original.Host, StringComparison.OrdinalIgnoreCase)
-                )
-                {
-                    logger.LogWarning("拒绝贴吧接口的跨主机或不安全跳转");
-                    return null;
-                }
-
                 logger.LogInformation(
                     "贴吧接口 {url} 返回 {status}，跟随跳转到 {location}",
                     target.GetLeftPart(UriPartial.Path),

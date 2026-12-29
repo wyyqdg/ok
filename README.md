@@ -4,7 +4,7 @@ BiliTool 使用 [RayWangQvQ/BiliBiliToolPro](https://github.com/RayWangQvQ/BiliB
 
 所有编译、测试和打包在本仓库的 [GitHub Actions](https://github.com/wyyqdg/ok/actions/workflows/linux-web.yml) 执行。每次 master 的代码更新或手动运行成功后，自动发布到 [Releases](https://github.com/wyyqdg/ok/releases)。两个架构均通过启动验证后才发布，不需要在电脑或服务器上安装 SDK、Node 或执行编译。
 
-贴吧请求仅通过 HTTPS 发送账号 Cookie，只允许同主机的 HTTPS 跳转；不同账号不会共享自动 Cookie 容器。手动签到与定时签到统一经过 Quartz，执行记录可在「计划与日志」查看。关注列表获取不完整或有账号未完成时会显示失败，不再把部分完成报告为全部成功。贴吧设置在点击保存前仅为草稿；这些修复不修改 BiliTool 的公共配置组件或 B 站任务。
+贴吧请求恢复跟随接口返回的跳转，不再额外限制目标主机、端口或 HTTPS 降级，保留最多 3 次跳转以防循环。初始接口地址仍使用 HTTPS；若接口跳转到 HTTP，后续 Cookie 和登录参数可能明文传输，请了解这一风险。不同账号仍不会共享自动 Cookie 容器。手动签到与定时签到统一经过 Quartz，执行记录可在「计划与日志」查看。关注列表获取不完整或有账号未完成时会显示失败，不再把部分完成报告为全部成功。贴吧设置在点击保存前仅为草稿；这些修复不修改 BiliTool 的公共配置组件或 B 站任务。
 
 ## 下载安装包
 
