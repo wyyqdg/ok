@@ -33,10 +33,11 @@ public partial class Tieba : ComponentBase, IDisposable
     private bool _loading = true;
     private bool _saving;
     private bool _running;
+    private bool _qrLoginOpen;
     private string? _loadError;
 
     private bool Running => _running || RunState.IsPending;
-    private bool Busy => Running || _loading || _saving || _probePending.Count > 0;
+    private bool Busy => Running || _loading || _saving || _qrLoginOpen || _probePending.Count > 0;
     private TiebaTaskOptions TaskOptions => TiebaOptions.CurrentValue;
     private string ScheduleText => !TaskOptions.IsEnable
         ? "签到已关闭"
@@ -135,6 +136,36 @@ public partial class Tieba : ComponentBase, IDisposable
         {
             _probePending.Remove(account.Index);
             StateHasChanged();
+        }
+    }
+
+    private async Task OpenQrLoginAsync()
+    {
+        if (Busy)
+            return;
+        _qrLoginOpen = true;
+        try
+        {
+            var dialog = await DialogService.ShowAsync<TiebaQrLoginDialog>(
+                "贴吧扫码登录",
+                new DialogOptions
+                {
+                    BackdropClick = false,
+                    CloseOnEscapeKey = false,
+                    CloseOnNavigation = true,
+                    FullWidth = true,
+                    MaxWidth = MaxWidth.Small,
+                }
+            );
+            if (await dialog.Result is { Canceled: false } && !_lifetime.IsCancellationRequested)
+            {
+                Snackbar.Add("贴吧账号已保存", Severity.Success);
+                await LoadAccounts();
+            }
+        }
+        finally
+        {
+            _qrLoginOpen = false;
         }
     }
 

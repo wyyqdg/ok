@@ -20,6 +20,67 @@ namespace Ray.BiliBiliTool.Host.IntegrationTests;
 [Collection("Host boot")]
 public class TiebaExecutionTests
 {
+    [Fact]
+    public async Task QrLogin_PersistsCredentialsAndUpdatesOnlyTheSameBduss()
+    {
+        using var factory = new WebHostFactory();
+        using var scope = factory.Services.CreateScope();
+        var configuration = (IConfigurationRoot)scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        using var settings = new TemporaryQrSettings(configuration);
+        var workflow = scope.ServiceProvider.GetRequiredService<ITiebaAccountPageWorkflow>();
+
+        await workflow.AddOrUpdateQrLoginAsync("BDUSS=synthetic-first; STOKEN=old-token");
+        await workflow.AddOrUpdateQrLoginAsync("BDUSS=synthetic-first; STOKEN=renewed-token");
+        await workflow.AddOrUpdateQrLoginAsync("BDUSS=synthetic-second; PTOKEN=second-token");
+        configuration.Reload();
+        var accounts = await workflow.GetAllAccountsAsync();
+
+        Assert.Equal(2, accounts.Count);
+        Assert.Equal("BDUSS=synthetic-first; STOKEN=renewed-token", accounts[0].CookieStr);
+        Assert.Equal("BDUSS=synthetic-second; PTOKEN=second-token", accounts[1].CookieStr);
+        Assert.False(scope.ServiceProvider.GetRequiredService<TiebaRunState>().IsPending);
+        using var session = scope.ServiceProvider
+            .GetRequiredService<Ray.BiliBiliTool.Agent.Tieba.ITiebaQrLoginSessionFactory>().Create();
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("BDUSS=; PTOKEN=synthetic")]
+    [InlineData("temporary-ticket=must-not-save")]
+    public async Task QrLogin_RejectsMissingPersistentCredentials(string cookie)
+    {
+        using var factory = new WebHostFactory();
+        using var scope = factory.Services.CreateScope();
+        var configuration = (IConfigurationRoot)scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        using var settings = new TemporaryQrSettings(configuration);
+        var workflow = scope.ServiceProvider.GetRequiredService<ITiebaAccountPageWorkflow>();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => workflow.AddOrUpdateQrLoginAsync(cookie));
+
+        Assert.Empty(await workflow.GetAllAccountsAsync());
+    }
+
+    [Fact]
+    public async Task QrLogin_DoesNotModifyAccountsWhileSigninIsPending()
+    {
+        using var factory = new WebHostFactory();
+        using var scope = factory.Services.CreateScope();
+        var configuration = (IConfigurationRoot)scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        using var settings = new TemporaryQrSettings(configuration);
+        var workflow = scope.ServiceProvider.GetRequiredService<ITiebaAccountPageWorkflow>();
+        var state = scope.ServiceProvider.GetRequiredService<TiebaRunState>();
+        Assert.True(state.TryQueue());
+        try
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => workflow.AddOrUpdateQrLoginAsync("BDUSS=must-not-save"));
+            Assert.Empty(await workflow.GetAllAccountsAsync());
+        }
+        finally
+        {
+            state.CancelQueue();
+        }
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -112,6 +173,36 @@ public class TiebaExecutionTests
         using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
         while (!await condition())
             await Task.Delay(100, timeout.Token);
+    }
+
+    private sealed class TemporaryQrSettings : IDisposable
+    {
+        private readonly IConfigurationRoot _configuration;
+        private readonly SqliteConfigurationProvider _provider;
+        private readonly Dictionary<string, string?> _original;
+
+        public TemporaryQrSettings(IConfigurationRoot configuration)
+        {
+            _configuration = configuration;
+            _provider = configuration.Providers.OfType<SqliteConfigurationProvider>().Single();
+            var cookieKeys = CookieKeys();
+            _original = cookieKeys.Append("TiebaTaskConfig:IsEnable")
+                .ToDictionary(key => key, key => _provider.TryGet(key, out var value) ? value : null);
+            _provider.BatchSet(new() { ["TiebaTaskConfig:IsEnable"] = "false" }, cookieKeys);
+            configuration.Reload();
+        }
+
+        private List<string> CookieKeys() => _provider.GetChildKeys([], "TiebaCookies")
+            .Distinct().Select(key => $"TiebaCookies:{key}").ToList();
+
+        public void Dispose()
+        {
+            var remove = CookieKeys().Where(key => !_original.ContainsKey(key))
+                .Concat(_original.Where(item => item.Value is null).Select(item => item.Key)).ToList();
+            _provider.BatchSet(
+                _original.Where(item => item.Value is not null).ToDictionary(item => item.Key, item => item.Value!), remove);
+            _configuration.Reload();
+        }
     }
 
     private sealed class TemporarySettings : IDisposable

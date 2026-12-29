@@ -24,9 +24,13 @@ else if (_accounts.Count == 0)
     <section class="panel-card panel-empty">
         <MudIcon Icon="@Icons.Material.Outlined.Forum" Class="panel-empty-icon" />
         <h2>添加贴吧账号</h2>
-        <p>请填写包含 BDUSS 的贴吧 Cookie。</p>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-3" StartIcon="@Icons.Material.Filled.Add"
-                   Disabled="Busy" OnClick="@(() => OpenAccountDialog())">添加账号</MudButton>
+        <p>扫码登录自动保存账号，也可以导入包含 BDUSS 的 Cookie。</p>
+        <div class="panel-actions mt-3">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.QrCodeScanner"
+                       Disabled="Busy" OnClick="OpenQrLoginAsync">扫码登录</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
+                       Disabled="Busy" OnClick="@(() => OpenAccountDialog())">导入 Cookie</MudButton>
+        </div>
     </section>
 }
 else
@@ -35,7 +39,8 @@ else
         <div class="panel-section-header mb-4">
             <h2>贴吧账号 <span class="account-status">@_accounts.Count 个</span></h2>
             <div class="panel-actions">
-                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => OpenAccountDialog())" Disabled="Busy">添加账号</MudButton>
+                <MudButton StartIcon="@Icons.Material.Filled.QrCodeScanner" OnClick="OpenQrLoginAsync" Disabled="Busy">扫码登录</MudButton>
+                <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => OpenAccountDialog())" Disabled="Busy">导入 Cookie</MudButton>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow"
                            Disabled="@(Busy || !TaskOptions.IsEnable)" OnClick="RunNowAsync">
                     @(RunState.IsQueued ? "排队中…" : Running ? "签到中…" : "立即签到")

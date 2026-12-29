@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using Quartz;
+using Ray.BiliBiliTool.Agent.Tieba;
 using Ray.BiliBiliTool.Application.Contracts.Tieba;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Config.SQLite;
@@ -70,6 +71,18 @@ public class TiebaAccountPageWorkflow(
         provider.Set($"{CookieSectionName}:{index}", cookieStr);
         ReloadConfiguration();
         return Task.CompletedTask;
+    }
+
+    public Task AddOrUpdateQrLoginAsync(string cookieStr)
+    {
+        if (runState.IsPending)
+            throw new InvalidOperationException("贴吧签到正在排队或运行，请在结束后重试保存");
+        var bduss = TiebaApi.ReadCookieValue(cookieStr, "BDUSS");
+        if (string.IsNullOrWhiteSpace(bduss))
+            throw new InvalidOperationException("扫码结果缺少 BDUSS，请重新扫码");
+        var index = GetCookies().FindIndex(cookie =>
+            string.Equals(TiebaApi.ReadCookieValue(cookie, "BDUSS"), bduss, StringComparison.Ordinal));
+        return index >= 0 ? UpdateAsync(index, cookieStr) : AddAsync(cookieStr);
     }
 
     public Task DeleteAsync(int index)

@@ -1,0 +1,48 @@
+@using Ray.BiliBiliTool.Agent.Tieba
+
+<MudDialog>
+    <DialogContent>
+        <div class="tieba-qr-login" role="status" aria-live="polite">
+            @if (_state == LoginState.Generating)
+            {
+                <MudProgressCircular Indeterminate="true" Color="Color.Primary" aria-label="正在生成二维码" />
+                <MudText>正在获取百度登录二维码…</MudText>
+            }
+            else if (_state is LoginState.Waiting or LoginState.Scanned)
+            {
+                <MudText Align="Align.Center">使用百度 App 或贴吧 App 扫码，并在手机上确认登录。</MudText>
+                <img src="@_imageDataUri" alt="百度贴吧扫码登录二维码" width="220" height="220" />
+                <MudText Color="Color.Primary">@(_state == LoginState.Scanned ? "已扫码，请在手机上确认登录" : "等待扫码")</MudText>
+                @if (_networkMessage is not null)
+                {
+                    <MudText Typo="Typo.caption" Color="Color.Warning">@_networkMessage</MudText>
+                }
+                <MudProgressLinear Indeterminate="true" Color="Color.Primary" aria-label="等待手机确认" />
+                <MudText Typo="Typo.caption" Align="Align.Center">二维码约 5 分钟内有效，请勿转发。确认后自动保存账号，无需复制 Cookie。</MudText>
+            }
+            else if (_state == LoginState.Saving)
+            {
+                <MudProgressCircular Indeterminate="true" Color="Color.Success" aria-label="正在保存账号" />
+                <MudText>登录已确认，正在保存账号…</MudText>
+            }
+            else
+            {
+                <MudAlert Severity="@(_state == LoginState.SaveFailed ? Severity.Warning : Severity.Info)">
+                    @_errorMessage
+                </MudAlert>
+                <MudText Typo="Typo.caption">也可以关闭此窗口，在贴吧页面导入 Cookie。</MudText>
+            }
+        </div>
+    </DialogContent>
+    <DialogActions>
+        @if (_state == LoginState.SaveFailed)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">重试保存</MudButton>
+        }
+        else if (_state is LoginState.Failed or LoginState.Expired or LoginState.Canceled)
+        {
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="StartAsync">刷新二维码</MudButton>
+        }
+        <MudButton OnClick="Cancel" Disabled="@(_state == LoginState.Saving)">取消</MudButton>
+    </DialogActions>
+</MudDialog>

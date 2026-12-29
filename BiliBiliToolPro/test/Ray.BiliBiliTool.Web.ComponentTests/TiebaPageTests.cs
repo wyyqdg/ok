@@ -28,6 +28,8 @@ public class TiebaPageTests : ComponentTestBase
         var page = Render<TiebaPage>();
 
         Assert.Contains("添加贴吧账号", page.Markup);
+        Assert.Contains("扫码登录", page.Markup);
+        Assert.Contains("导入 Cookie", page.Markup);
         Assert.Contains(page.FindAll("a"), anchor => anchor.GetAttribute("href") == "/Configurations/TiebaTaskConfig");
         Assert.Contains(page.FindAll("a"), anchor => anchor.GetAttribute("href") == "/Schedules");
         Assert.DoesNotContain("?panel=", page.Markup);
@@ -56,7 +58,8 @@ public class TiebaPageTests : ComponentTestBase
 
         Assert.Contains("等待调度", page.Markup);
         Assert.True(page.FindAll("button").Single(button => button.TextContent.Contains("排队中")).HasAttribute("disabled"));
-        Assert.True(page.FindAll("button").Single(button => button.TextContent.Contains("添加账号")).HasAttribute("disabled"));
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Contains("导入 Cookie")).HasAttribute("disabled"));
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Contains("扫码登录")).HasAttribute("disabled"));
     }
 
     private sealed class FakeWorkflow : ITiebaAccountPageWorkflow
@@ -64,6 +67,7 @@ public class TiebaPageTests : ComponentTestBase
         public List<TiebaAccountDto> Accounts { get; } = [];
         public Task<List<TiebaAccountDto>> GetAllAccountsAsync() => Task.FromResult(Accounts);
         public Task AddAsync(string cookieStr) => throw new NotSupportedException();
+        public Task AddOrUpdateQrLoginAsync(string cookieStr) => throw new NotSupportedException();
         public Task UpdateAsync(int index, string cookieStr) => throw new NotSupportedException();
         public Task DeleteAsync(int index) => throw new NotSupportedException();
         public Task ReorderAsync(int fromIndex, int toIndex) => throw new NotSupportedException();

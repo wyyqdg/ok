@@ -9,6 +9,8 @@ public interface ITiebaAccountPageWorkflow
 
     Task AddAsync(string cookieStr);
 
+    Task AddOrUpdateQrLoginAsync(string cookieStr);
+
     Task UpdateAsync(int index, string cookieStr);
 
     Task DeleteAsync(int index);

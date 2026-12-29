@@ -8,6 +8,7 @@ namespace Ray.BiliBiliTool.Agent.Tieba;
 public static class TiebaClientExtensions
 {
     public const string HttpClientName = "tieba";
+    public const string QrLoginClientName = "tieba-qr-login";
 
     /// <summary>
     /// 注册贴吧接口客户端与上游脚本客户端。
@@ -38,6 +39,25 @@ public static class TiebaClientExtensions
                 new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }
             );
 
+        services
+            .AddHttpClient(
+                QrLoginClientName,
+                client =>
+                {
+                    client.Timeout = TimeSpan.FromSeconds(40);
+                    client.MaxResponseContentBufferSize = 1024 * 1024;
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                            + "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+                    );
+                    client.DefaultRequestHeaders.Referrer = new Uri("https://passport.baidu.com/");
+                }
+            )
+            .RemoveAllLoggers()
+            .ConfigurePrimaryHttpMessageHandler(() =>
+                new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }
+            );
+        services.AddTransient<ITiebaQrLoginSessionFactory, TiebaQrLoginSessionFactory>();
         services.AddScoped<ITiebaApi, TiebaApi>();
         services.AddScoped<ITiebaUpstreamClient, TiebaUpstreamClient>();
         return services;

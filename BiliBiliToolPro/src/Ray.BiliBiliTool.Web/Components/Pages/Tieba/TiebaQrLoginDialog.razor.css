@@ -1,0 +1,2 @@
+.tieba-qr-login { display: flex; flex-direction: column; align-items: center; gap: 16px; min-width: 0; padding: 8px 0; }
+.tieba-qr-login img { display: block; width: 220px; max-width: 100%; height: auto; background: white; border: 12px solid white; border-radius: 8px; }
