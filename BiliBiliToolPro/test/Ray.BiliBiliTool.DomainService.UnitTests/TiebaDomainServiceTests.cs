@@ -31,7 +31,7 @@ public class TiebaDomainServiceTests
     public async Task CompleteForumList_SignsAllPages()
     {
         var api = new FakeApi(page => new TiebaForumListResult(
-            [new TiebaForum(page.ToString(), $"fixture-{page}")], page == 1, ""));
+            [new TiebaForum(page.ToString(), page.ToString())], page == 1, ""));
         var service = new TiebaDomainService(api, NullLogger<TiebaDomainService>.Instance);
 
         var result = await service.CheckInAsync(0, "fixture", "BDUSS=synthetic", new TiebaCheckInOptions(0, 0, 0, 0, 0), CancellationToken.None);
