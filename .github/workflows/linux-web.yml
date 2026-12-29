@@ -145,8 +145,17 @@ jobs:
         run: |
           sha256sum bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz > SHA256SUMS
           tag="web-v$VERSION"
+          current=$(gh api "repos/$GH_REPO/git/ref/heads/master" --jq .object.sha)
+          if [ "$current" != "$GITHUB_SHA" ]; then
+            echo "::notice::A newer master commit exists; its workflow will publish the release."
+            exit 0
+          fi
           if gh release view "$tag" --json isDraft,targetCommitish > release.json; then
-            jq -e --arg commit "$GITHUB_SHA" '.isDraft and .targetCommitish == $commit' release.json
+            jq -e --arg commit "$GITHUB_SHA" '.targetCommitish == $commit' release.json
+            if ! jq -e .isDraft release.json; then
+              echo "::notice::This release has already been published."
+              exit 0
+            fi
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "BiliTool 与贴吧 · Linux $VERSION" \

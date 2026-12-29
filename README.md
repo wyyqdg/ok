@@ -52,7 +52,9 @@ sudo install -d -o biliweb -g biliweb -m 700 /var/lib/bili-web/config
 sudo install -d /opt/bili-web/releases
 version=$(cat REVISION)
 sudo cp -a . "/opt/bili-web/releases/$version"
-sudo rmdir "/opt/bili-web/releases/$version/config"
+if [ -d "/opt/bili-web/releases/$version/config" ]; then
+    sudo rmdir "/opt/bili-web/releases/$version/config" || exit 1
+fi
 sudo ln -s /var/lib/bili-web/config "/opt/bili-web/releases/$version/config"
 sudo chown -R biliweb:biliweb "/opt/bili-web/releases/$version"
 sudo ln -s "/opt/bili-web/releases/$version" /opt/bili-web/current
