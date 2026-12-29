@@ -5,6 +5,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.NavApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
+using Ray.BiliBiliTool.Domain.Exceptions;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 
 namespace Ray.BiliBiliTool.DomainService;
@@ -58,12 +59,27 @@ public class VipPrivilegeDomainService(
         }
         */
 
-        var suc1 = await ReceiveVipPrivilege(VipPrivilegeType.BCoinCoupon, ck);
-        var suc2 = await ReceiveVipPrivilege(VipPrivilegeType.MembershipBenefits, ck);
-
-        if (suc1 | suc2)
-            return true;
-        return false;
+        var claimed = false;
+        var failed = false;
+        foreach (var type in new[] { VipPrivilegeType.BCoinCoupon, VipPrivilegeType.MembershipBenefits })
+        {
+            try
+            {
+                claimed |= await ReceiveVipPrivilege(type, ck);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                failed = true;
+                logger.LogError("{privilege}领取未完成（{error}）", GetPrivilegeName(type), exception.GetType().Name);
+            }
+        }
+        if (failed)
+            throw new BiliBusinessException("部分大会员福利未能领取，已保留失败结果；已领取部分请以 B 站记录为准");
+        return claimed;
     }
 
     #region private
@@ -80,17 +96,17 @@ public class VipPrivilegeDomainService(
         var name = GetPrivilegeName(type);
         logger.LogInformation("【领取】{name}", name);
 
-        if (response.Code == 0)
+        if (response?.Code == 0)
         {
             logger.LogInformation("【结果】成功");
             return true;
         }
-        else
+        if (response?.Code == 69801)
         {
-            logger.LogInformation("【结果】失败");
-            logger.LogInformation("【原因】 {msg}", response.Message);
+            logger.LogInformation("【结果】本月已领取，跳过");
             return false;
         }
+        throw new BiliBusinessException($"{name}领取未成功（业务码 {response?.Code}）");
     }
 
     /// <summary>

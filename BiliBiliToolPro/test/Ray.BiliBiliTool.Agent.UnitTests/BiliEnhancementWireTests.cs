@@ -8,6 +8,7 @@ using System.Net;
 using System.Text;
 using Ray.BiliBiliTool.Agent.Enhancements;
 using Refit;
+using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Xunit;
 
 namespace Ray.BiliBiliTool.Agent.UnitTests;
@@ -65,6 +66,21 @@ public class BiliEnhancementWireTests
         Assert.Equal("synthetic-csrf", handler.Form["csrf"]);
     }
 
+    [Fact]
+    public async Task Sharing_UsesADynamicVideoRefererWithoutExposingTheCookieInTheUrl()
+    {
+        using var handler = new CaptureHandler("{\"code\":0}");
+        using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.bilibili.com") };
+        var api = RestService.For<IApiApi>(client);
+        await api.ShareVideo(new(123, "synthetic-csrf"), "SESSDATA=synthetic-session",
+            "https://www.bilibili.com/video/BVsynthetic/");
+        Assert.Equal("/x/web-interface/share/add", handler.Uri!.AbsolutePath);
+        Assert.Empty(handler.Uri.Query);
+        Assert.Equal("https://www.bilibili.com/video/BVsynthetic/", handler.Referer);
+        Assert.Equal("123", handler.Form["aid"]);
+        Assert.Equal("SESSDATA=synthetic-session", handler.Cookie);
+    }
+
     private sealed class CaptureHandler(string response) : HttpMessageHandler
     {
         public Uri? Uri { get; private set; }
@@ -73,9 +89,11 @@ public class BiliEnhancementWireTests
         public string? Buvid { get; private set; }
         public string? UserId { get; private set; }
         public string? Cookie { get; private set; }
+        public string? Referer { get; private set; }
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Uri = request.RequestUri;
+            Referer = request.Headers.Referrer?.ToString();
             ContentType = request.Content?.Headers.ContentType?.MediaType;
             Buvid = request.Headers.TryGetValues("buvid", out var buvid) ? buvid.Single() : null;
             UserId = request.Headers.TryGetValues("x-bili-mid", out var userId) ? userId.Single() : null;

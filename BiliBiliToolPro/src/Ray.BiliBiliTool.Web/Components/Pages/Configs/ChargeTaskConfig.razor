@@ -59,22 +59,12 @@
                             </MudItem>
 
                             <MudItem xs="12" md="6">
-                                <MudSwitch T="bool" Value="_isSpecifyUpToggled" ValueChanged="OnSpecifyUpToggled"
-                                           Label="指定充电对象" Color="Color.Primary" />
-                                <Ray.BiliBiliTool.Web.Components.Comps.TaskSettingHelp TaskKey="ChargeTaskAppService" SettingKey="SpecifyUp" />
-                                @if (_isSpecifyUpToggled)
-                                {
-                                    <div>
-                                        <div style="display: flex; align-items: end; gap: 8px;">
-                                            <MudTextField T="string" @bind-Value="_config.AutoChargeUpId" Label="充电 UP 主 UID"
-                                                          HelperText="填写接收充电的 UP 主 UID，留空或 -1 使用项目预设对象" Class="mt-3" style="flex: 1;"/>
-                                            <MudButton Variant="Variant.Outlined" Color="Color.Success" Size="Size.Small"
-                                                       OnClick="() => SetSupportAuthor()" Class="mt-3" style="white-space: nowrap;">
-                                                支持作者
-                                            </MudButton>
-                                        </div>
-                                    </div>
-                                }
+                                <MudTextField T="string" @bind-Value="_config.AutoChargeUpId"
+                                              For="@(() => _config.AutoChargeUpId)" Label="充电 UP 主 UID"
+                                              HelperText="必须明确填写正整数 UID；留空、-1 和当前账号不会执行充电" />
+                                <MudAlert Severity="Severity.Warning" Dense="true" Class="mt-3">
+                                    充电会使用全部可用 B 币券余额。请确认接收对象后再启用；不再使用项目预设对象。
+                                </MudAlert>
                             </MudItem>
                         </MudGrid>
                     </MudCardContent>

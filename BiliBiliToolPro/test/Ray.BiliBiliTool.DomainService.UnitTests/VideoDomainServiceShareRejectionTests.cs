@@ -70,7 +70,7 @@ public sealed class VideoDomainServiceShareRejectionTests
         );
         var service = CreateService(logger, api);
 
-        await service.ShareVideo(CreateVideo(), CreateCookie());
+        await Assert.ThrowsAsync<Ray.BiliBiliTool.Domain.Exceptions.BiliBusinessException>(() => service.ShareVideo(CreateVideo(), CreateCookie()));
 
         Assert.Equal(1, shareCalls);
         Assert.Contains(

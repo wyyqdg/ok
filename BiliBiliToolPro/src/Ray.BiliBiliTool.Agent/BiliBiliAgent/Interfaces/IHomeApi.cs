@@ -8,5 +8,5 @@ namespace Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 public interface IHomeApi
 {
     [Get("")]
-    Task<HttpResponseMessage> GetHomePageAsync([Header("Cookie")] string ck);
+    Task<HttpResponseMessage> GetHomePageAsync([Header("Cookie")] string ck, CancellationToken cancellationToken = default);
 }

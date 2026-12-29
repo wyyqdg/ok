@@ -118,17 +118,28 @@ public abstract class BaseMultiAccountsAppService(
         CancellationToken cancellationToken
     )
     {
-        if (!string.IsNullOrWhiteSpace(biliCookie.Buvid))
+        cancellationToken.ThrowIfCancellationRequested();
+        var requiredKeys = new[] { "buvid3", "buvid4", "b_nut", "_uuid" };
+        var complete = requiredKeys.All(key => biliCookie.CookieItemDictionary.TryGetValue(key, out var value)
+            && !string.IsNullOrWhiteSpace(value));
+        var pinned = new[] { "Buvid3", "Buvid4", "BNut" }
+            .Any(key => !string.IsNullOrWhiteSpace(configuration["DeviceCookie:" + key]));
+        if (complete && !pinned)
         {
-            logger.LogInformation("Cookie完整，不需要Set Cookie");
+            logger.LogInformation("设备 Cookie 齐全，保持现有设备身份");
             return;
         }
 
-        logger.LogInformation("开始Set Cookie");
-        var ck = await loginDomainService.SetCookieAsync(biliCookie, cancellationToken);
-
-        logger.LogInformation("持久化Cookie");
-        await SaveCookieAsync(ck, cancellationToken);
+        var previous = biliCookie.CookieStr;
+        var expectedUserId = biliCookie.UserId;
+        var pending = new BiliCookie(new Dictionary<string, string>(biliCookie.CookieItemDictionary));
+        var refreshed = await loginDomainService.SetCookieAsync(pending, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (refreshed.UserId != expectedUserId)
+            throw new InvalidOperationException("设备 Cookie 刷新返回了不同的 B 站账号，未保存");
+        biliCookie.MergeCurrentCookie(refreshed.CookieStr);
+        if (biliCookie.CookieStr != previous)
+            await SaveCookieAsync(biliCookie, cancellationToken);
     }
 
     protected virtual async Task SaveCookieAsync(

@@ -120,10 +120,22 @@ public class CookieInfo(Dictionary<string, string> cookieDic)
         IEnumerable<string> ckItemList
     )
     {
-        return ckItemList.ToDictionary(
-            k => k[..k.IndexOf("=", StringComparison.Ordinal)].Trim(),
-            v => v[(v.IndexOf("=", StringComparison.Ordinal) + 1)..].Trim().TrimEnd(';')
-        );
+        var cookies = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var item in ckItemList)
+        {
+            var separator = item.IndexOf('=');
+            if (separator <= 0)
+                continue;
+
+            var name = item[..separator].Trim();
+            var value = item[(separator + 1)..].Trim().TrimEnd(';');
+            if (name.Length == 0)
+                continue;
+            if (name.Any(char.IsControl) || value.Any(char.IsControl))
+                throw new BiliValidationException("Cookie 包含不允许的控制字符");
+            cookies[name] = value;
+        }
+        return cookies;
     }
 
     #endregion

@@ -1,7 +1,12 @@
+using System.ComponentModel.DataAnnotations;
+using System.Globalization;
+
 namespace Ray.BiliBiliTool.Config.Options;
 
-public class ChargeTaskOptions : BaseConfigOptions
+public class ChargeTaskOptions : BaseConfigOptions, IValidatableObject
 {
+    public ChargeTaskOptions() => IsEnable = false;
+
     public override string SectionName => "ChargeTaskConfig";
 
     /// <summary>
@@ -46,8 +51,16 @@ public class ChargeTaskOptions : BaseConfigOptions
         "^_~",
     ];
 
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (IsEnable && (!long.TryParse(AutoChargeUpId?.Trim(), NumberStyles.None,
+                CultureInfo.InvariantCulture, out var target) || target <= 0))
+            yield return new ValidationResult("启用充电前必须明确填写接收充电的 UP 主 UID（正整数）", [nameof(AutoChargeUpId)]);
+    }
+
     public override Dictionary<string, string> ToConfigDictionary()
     {
+        Validator.ValidateObject(this, new ValidationContext(this), true);
         return MergeConfigDictionary(
             new Dictionary<string, string>
             {

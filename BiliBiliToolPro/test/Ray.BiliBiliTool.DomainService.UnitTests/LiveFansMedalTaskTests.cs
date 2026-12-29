@@ -317,6 +317,103 @@ public class LiveFansMedalTaskTests
         Assert.Empty(env.Heartbeats);
     }
 
+    [Fact]
+    public async Task Runner_HeartbeatRecoveryRetainsConfirmedProgressAndStableDevice()
+    {
+        var environment = new Environment();
+        environment.Options.HeartBeatNumber = 1;
+        environment.TraceResponse = (method, count) => method == "HeartBeat" && count == 2
+            ? new BiliApiResponse<HeartBeatResponse> { Code = -400 }
+            : HeartbeatState();
+        await environment.Runner.RunAsync(environment.Cookie, "watchLive");
+        Assert.Equal(2, environment.Enters);
+        Assert.Equal(3, environment.Heartbeats.Count);
+        Assert.Equal(90, environment.Delays.Sum(duration => duration.TotalSeconds));
+        Assert.All(environment.Heartbeats, request => Assert.Equal(environment.EntryDevice, request.Device));
+        Assert.Equal(new long[] { 1, 2, 1 }, environment.Heartbeats.Select(request => JsonSerializer.Deserialize<long[]>(request.Id)![2]));
+    }
+
+    [Fact]
+    public async Task Runner_MissingUpdatedIntervalRetainsTheLastValidInterval()
+    {
+        var environment = new Environment();
+        environment.Options.HeartBeatNumber = 1;
+        environment.TraceResponse = (method, _) => HeartbeatState(method == "EnterRoom" ? 30 : 0);
+        await environment.Runner.RunAsync(environment.Cookie, "watchLive");
+        Assert.Equal(1, environment.Enters);
+        Assert.Equal(2, environment.Heartbeats.Count);
+        Assert.All(environment.Heartbeats, request => Assert.Equal(30, request.Time));
+        Assert.Equal(60, environment.Delays.Sum(duration => duration.TotalSeconds));
+    }
+
+    [Fact]
+    public async Task Runner_RepeatedBrokenChainsHaveABoundedNumberOfReentries()
+    {
+        var environment = new Environment();
+        environment.Options.HeartBeatNumber = 1;
+        environment.Options.HeartBeatSendGiveUpThreshold = 10;
+        environment.TraceResponse = (method, _) => method == "EnterRoom"
+            ? HeartbeatState()
+            : new BiliApiResponse<HeartBeatResponse> { Code = -400 };
+        await Assert.ThrowsAsync<BiliBusinessException>(() => environment.Runner.RunAsync(environment.Cookie, "watchLive"));
+        Assert.Equal(3, environment.Enters);
+        Assert.Equal(3, environment.Heartbeats.Count);
+    }
+
+    [Theory]
+    [InlineData("missing-data")]
+    [InlineData("missing-secret")]
+    [InlineData("missing-rules")]
+    [InlineData("missing-timestamp")]
+    [InlineData("negative-interval")]
+    [InlineData("excessive-interval")]
+    public async Task Runner_InvalidEntryStateDoesNotProduceAHeartbeat(string scenario)
+    {
+        var environment = new Environment();
+        environment.Options.HeartBeatNumber = 1;
+        environment.TraceResponse = (_, _) =>
+        {
+            var response = HeartbeatState();
+            switch (scenario)
+            {
+                case "missing-data": response.Data = null; break;
+                case "missing-secret": response.Data!.Secret_key = ""; break;
+                case "missing-rules": response.Data!.Secret_rule = []; break;
+                case "missing-timestamp": response.Data!.Timestamp = 0; break;
+                case "negative-interval": response.Data!.Heartbeat_interval = -1; break;
+                case "excessive-interval": response.Data!.Heartbeat_interval = 301; break;
+            }
+            return response;
+        };
+        await Assert.ThrowsAsync<BiliBusinessException>(() => environment.Runner.RunAsync(environment.Cookie, "watchLive"));
+        Assert.Equal(1, environment.Enters);
+        Assert.Empty(environment.Heartbeats);
+    }
+
+    [Fact]
+    public async Task Runner_CancellingReentryStopsWithoutSendingMoreHeartbeats()
+    {
+        var environment = new Environment();
+        using var cancellation = new CancellationTokenSource();
+        environment.TraceResponse = (method, _) =>
+        {
+            if (method == "HeartBeat")
+                return new BiliApiResponse<HeartBeatResponse> { Code = -400 };
+            if (environment.Enters == 2)
+                cancellation.Cancel();
+            return HeartbeatState();
+        };
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => environment.Runner.RunAsync(environment.Cookie, "watchLive", cancellation.Token));
+        Assert.Equal(2, environment.Enters);
+        Assert.Single(environment.Heartbeats);
+    }
+
+    private static BiliApiResponse<HeartBeatResponse> HeartbeatState(int interval = 30) => new()
+    {
+        Code = 0,
+        Data = new() { Heartbeat_interval = interval, Secret_key = "synthetic-heartbeat", Secret_rule = [0], Timestamp = 1 },
+    };
+
     private static FansMedalPanelItem Medal(int level) =>
         new()
         {
@@ -433,6 +530,7 @@ public class LiveFansMedalTaskTests
         public int Enters { get; set; }
         public int Danmaku { get; set; }
         public string EntryDevice { get; set; } = "";
+        public Func<string, int, BiliApiResponse<HeartBeatResponse>>? TraceResponse { get; set; }
         public Func<int, FansMedalPanelResponse> Panel { get; set; } =
             _ => new() { List = [Medal(60)] };
         public Func<long, int, ActivatedMedalResponse> TaskData { get; set; } =
@@ -517,6 +615,8 @@ public class LiveFansMedalTaskTests
                         Heartbeats.Add((HeartBeatRequest)args[0]!);
                     else
                         throw new InvalidOperationException(method);
+                    if (TraceResponse is not null)
+                        return Task.FromResult(TraceResponse(method, Heartbeats.Count));
                     return Task.FromResult(
                         new BiliApiResponse<HeartBeatResponse>
                         {
@@ -525,6 +625,7 @@ public class LiveFansMedalTaskTests
                             {
                                 Heartbeat_interval = 30,
                                 Secret_key = "synthetic",
+                                Secret_rule = [0],
                                 Timestamp = 1,
                             },
                         }

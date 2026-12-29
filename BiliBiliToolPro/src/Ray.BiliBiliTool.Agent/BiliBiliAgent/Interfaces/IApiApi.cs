@@ -164,7 +164,8 @@ public interface IApiApi
     [Post("/x/ugcpay/web/v2/trade/elec/pay/quick")]
     Task<BiliApiResponse<ChargeV2Response>> ChargeV2Async(
         [Body(BodySerializationMethod.UrlEncoded)] ChargeRequest request,
-        [Header("Cookie")] string ck
+        [Header("Cookie")] string ck,
+        CancellationToken cancellationToken = default
     );
 
     /// <summary>
@@ -178,7 +179,8 @@ public interface IApiApi
     [Post("/x/ugcpay/trade/elec/message")]
     Task<BiliApiResponse<ChargeResponse>> ChargeCommentAsync(
         [Body(BodySerializationMethod.UrlEncoded)] ChargeCommentRequest request,
-        [Header("Cookie")] string ck
+        [Header("Cookie")] string ck,
+        CancellationToken cancellationToken = default
     );
 
     #endregion
@@ -193,7 +195,9 @@ public interface IApiApi
     [Post("/x/web-interface/share/add")]
     Task<BiliApiResponse> ShareVideo(
         [Body(BodySerializationMethod.UrlEncoded)] ShareVideoRequest request,
-        [Header("Cookie")] string ck
+        [Header("Cookie")] string ck,
+        [Header("Referer")] string? referer = null,
+        CancellationToken cancellationToken = default
     );
 
     /// <summary>
@@ -210,7 +214,8 @@ public interface IApiApi
         long aid,
         int playedTime,
         [Body(BodySerializationMethod.UrlEncoded)] UploadVideoHeartbeatRequest request,
-        [Header("Cookie")] string ck
+        [Header("Cookie")] string ck,
+        CancellationToken cancellationToken = default
     );
 
     /// <summary>

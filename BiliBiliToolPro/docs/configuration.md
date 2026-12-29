@@ -390,13 +390,13 @@ These creator IDs are excluded from batch unfollowing.
 <a id="markdown-371-充电对象" name="371-充电对象"></a>
 #### 3.7.1. Charging recipient
 
-Specify a creator ID for automatic charging. Older behavior allowed charging yourself when unspecified; Bilibili no longer permits self-charging. Use another eligible creator or `-1` to leave the recipient unspecified and use the application's fallback.
+Charging is disabled by default. Before enabling it, explicitly specify another eligible creator's positive numeric UID. Empty values, `-1`, invalid IDs and the current account are rejected; this fork no longer chooses a fallback recipient. The task uses the entire available coupon balance when it is at least 2. Only a confirmed successful payment is recorded as success; comment failure does not cause the payment to be repeated. Existing saved settings are preserved on upgrade, so review the recipient before running an already-enabled task.
 
 | Field | Value |
 | --- | --- |
 | Configuration key | `ChargeTaskConfig__AutoChargeUpId` |
-| Accepted value | Creator ID string or `-1` |
-| Default | `-1` in Console `appsettings.json`; empty in Web `appsettings.json` (Console Production overrides it) |
+| Accepted value | Explicit positive creator UID, different from the current account |
+| Default | Empty in Console and Web; `ChargeTaskConfig:IsEnable` defaults to `false` |
 
 <a id="markdown-38-推送相关" name="38-推送相关"></a>
 ### 3.8. Notifications

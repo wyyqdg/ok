@@ -44,8 +44,13 @@ public class TaskInterceptorAttribute(
 
     public override void OnException(MethodContext context)
     {
-        if (context.Exception is not OperationCanceledException)
-            TaskExecutionFailureScope.MarkFailed();
+        if (context.Exception is OperationCanceledException)
+        {
+            base.OnException(context);
+            return;
+        }
+
+        TaskExecutionFailureScope.MarkFailed();
         if (rethrowWhenException)
         {
             _logger.LogError("程序发生异常：{msg}", context.Exception?.Message ?? "");

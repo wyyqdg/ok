@@ -66,6 +66,20 @@ public class ScheduleConfigurationTests : ComponentTestBase
     }
 
     [Fact]
+    public void ChargePage_RequiresAnExplicitRecipientAndDoesNotOfferAnImplicitAuthorFallback()
+    {
+        Services.Configure<ChargeTaskOptions>(options => options.IsEnable = true);
+        var page = Render<ChargeTaskConfig>();
+        Assert.DoesNotContain("支持作者", page.Markup);
+        page.Find("form").Submit();
+        page.WaitForAssertion(() =>
+        {
+            Assert.Contains("启用充电前必须明确填写接收充电的 UP 主 UID", page.Markup);
+            Assert.Null(_configuration["ChargeTaskConfig:IsEnable"]);
+        });
+    }
+
+    [Fact]
     public async Task DailyPage_SavePersistsSelectionAndReschedulesQuartz()
     {
         var scheduler = await PrepareAsync<DailyJob>(DailyJob.Key, "0 0 15 * * ?");

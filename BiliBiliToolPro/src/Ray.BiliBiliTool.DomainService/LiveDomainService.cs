@@ -220,21 +220,29 @@ public class LiveDomainService(
 
     internal static bool IsTianXuanPendant(JsonElement? pendantInfo)
     {
-        // pendant_info 形状偶发异常（[]/标量/null），逐层校验避免整轮反序列化崩溃
-        if (pendantInfo is null || pendantInfo.Value.ValueKind != JsonValueKind.Object)
+        if (pendantInfo is not { ValueKind: JsonValueKind.Object } information)
             return false;
-        if (
-            !pendantInfo.Value.TryGetProperty("2", out var pendant)
-            || pendant.ValueKind != JsonValueKind.Object
-        )
-            return false;
-        if (
-            !pendant.TryGetProperty("pendent_id", out var pid)
-            || pid.ValueKind != JsonValueKind.Number
-            || !pid.TryGetInt64(out var pidVal)
-        )
-            return false;
-        return TianXuanPendantIds.Contains(pidVal);
+        foreach (var property in information.EnumerateObject())
+        {
+            var pendant = property.Value;
+            if (pendant.ValueKind != JsonValueKind.Object)
+                continue;
+            if (pendant.TryGetProperty("pendent_id", out var identifier))
+            {
+                long pendantId = 0;
+                if (identifier.ValueKind == JsonValueKind.Number)
+                    identifier.TryGetInt64(out pendantId);
+                else if (identifier.ValueKind == JsonValueKind.String)
+                    long.TryParse(identifier.GetString(), out pendantId);
+                if (TianXuanPendantIds.Contains(pendantId))
+                    return true;
+            }
+            foreach (var field in new[] { "name", "content" })
+                if (pendant.TryGetProperty(field, out var label) && label.ValueKind == JsonValueKind.String
+                    && label.GetString()?.Contains("天选", StringComparison.Ordinal) == true)
+                    return true;
+        }
+        return false;
     }
 
     public async Task TryJoinTianXuan(ListItemDto target, BiliCookie ck)
@@ -489,7 +497,9 @@ public class LiveDomainService(
     )
     {
         cancellationToken.ThrowIfCancellationRequested();
-        if (!await CheckLiveCookie(ck))
+        if (!LiveFansMedalTaskRunner.ShouldRun(liveFansMedalTaskOptions.CurrentValue, action))
+            return;
+        if (!await CheckLiveCookie(ck, cancellationToken))
             throw new BiliBusinessException("直播 Cookie 配置失败");
         var runner = new LiveFansMedalTaskRunner(
             liveApi,
@@ -507,41 +517,36 @@ public class LiveDomainService(
     /// <returns>
     /// bool 成功配置 or not
     /// </returns>
-    private async Task<bool> CheckLiveCookie(BiliCookie ck)
+    private async Task<bool> CheckLiveCookie(BiliCookie cookie, CancellationToken cancellationToken)
     {
-        // 检测 _biliCookie 是否正确配置
-        if (!string.IsNullOrWhiteSpace(ck.LiveBuvid))
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!string.IsNullOrWhiteSpace(cookie.LiveBuvid))
             return true;
-
         try
         {
-            logger.LogInformation("检测到直播 Cookie 未正确配置，尝试自动配置中...");
-
-            // 请求主播主页来正确配置 cookie
-            var liveHome = await liveApi.GetLiveHome(ck.ToString());
-            var liveHomeContent = JsonSerializer.Deserialize<BiliApiResponse>(
-                await liveHome.Content.ReadAsStringAsync(),
-                JsonSerializerOptionsBuilder.DefaultOptions
-            );
-            if (liveHomeContent?.Code != 0)
-            {
-                throw new BiliBusinessException(
-                    liveHomeContent?.Message ?? "Live API returned failure"
-                );
-            }
-
-            var setHeader = liveHome.Headers.FirstOrDefault(header => header.Key == "Set-Cookie");
-            ck.MergeCurrentCookie(setHeader.Value.ToList());
-
-            logger.LogInformation("直播 Cookie 配置成功！");
+            using var response = await liveApi.GetLiveHome(cookie.ToString(), cancellationToken);
+            response.EnsureSuccessStatusCode();
+            var payload = JsonSerializer.Deserialize<BiliApiResponse>(
+                await response.Content.ReadAsStringAsync(cancellationToken),
+                JsonSerializerOptionsBuilder.DefaultOptions);
+            if (payload?.Code != 0 || !response.Headers.TryGetValues("Set-Cookie", out var headers))
+                throw new BiliBusinessException("直播 Cookie 响应未确认成功");
+            var refreshed = new BiliCookie(new Dictionary<string, string>(cookie.CookieItemDictionary));
+            refreshed.MergeCurrentCookieBySetCookieHeaders(headers);
+            if (string.IsNullOrWhiteSpace(refreshed.LiveBuvid) || refreshed.UserId != cookie.UserId)
+                throw new BiliBusinessException("直播 Cookie 响应缺少有效设备标识或账号不一致");
+            cookie.MergeCurrentCookie(refreshed.CookieStr);
+            logger.LogInformation("直播 Cookie 已配置");
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception exception)
         {
-            logger.LogError("【配置直播Cookie】失败，放弃执行后续任务...");
-            logger.LogError("【原因】{message}", exception.Message);
+            logger.LogWarning("直播 Cookie 配置未完成（{error}），未执行后续互动", exception.GetType().Name);
             return false;
         }
-
-        return true;
     }
 }

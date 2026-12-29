@@ -131,7 +131,8 @@ public class LoginDomainService(
     {
         try
         {
-            var homePage = await homeApi.GetHomePageAsync(biliCookie.ToString());
+            cancellationToken.ThrowIfCancellationRequested();
+            using var homePage = await homeApi.GetHomePageAsync(biliCookie.ToString(), cancellationToken);
             if (homePage.IsSuccessStatusCode)
             {
                 logger.LogInformation("访问主站成功");
@@ -159,12 +160,15 @@ public class LoginDomainService(
 
                 return biliCookie;
             }
-            logger.LogError("访问主站失败：{msg}", homePage.ToJsonStr());
+            logger.LogWarning("访问主站失败（HTTP {status}），保留现有 Cookie", (int)homePage.StatusCode);
         }
-        catch (Exception e)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            //buvid只影响分享和投币，可以吞掉异常
-            logger.LogError(e.ToJsonStr());
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("设备 Cookie 检查失败（{error}），保留现有 Cookie", exception.GetType().Name);
         }
 
         return biliCookie;
@@ -237,7 +241,7 @@ public class LoginDomainService(
         if (!hasBuvid3)
         {
             logger.LogInformation("设备Cookie缺少buvid3，通过finger/spi生成");
-            await RefreshDeviceFingerprintAsync(biliCookie);
+            await RefreshDeviceFingerprintAsync(biliCookie, cancellationToken);
             hasBuvid3 =
                 items.TryGetValue("buvid3", out buvid3) && !string.IsNullOrWhiteSpace(buvid3);
             if (!hasBuvid3)
@@ -253,7 +257,8 @@ public class LoginDomainService(
             var payload = BuildGaiaPayload(deviceUuid);
             var response = await gaiaApi.ReportDeviceFingerprint(
                 BuildDeviceCookieHeader(biliCookie, deviceUuid),
-                new GaiaReportRequest { Payload = payload }
+                new GaiaReportRequest { Payload = payload },
+                cancellationToken
             );
             if (response?.Code == 0)
             {
@@ -269,9 +274,13 @@ public class LoginDomainService(
                 );
             }
         }
-        catch (Exception e)
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning("设备指纹上报异常：{msg}", e.Message);
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("设备指纹上报未完成（{error}）", exception.GetType().Name);
         }
     }
 
@@ -361,9 +370,9 @@ public class LoginDomainService(
         return string.Join("; ", parts);
     }
 
-    private async Task RefreshDeviceFingerprintAsync(BiliCookie biliCookie)
+    private async Task RefreshDeviceFingerprintAsync(BiliCookie biliCookie, CancellationToken cancellationToken)
     {
-        var response = await gaiaApi.GetDeviceFingerprint(biliCookie.ToString());
+        var response = await gaiaApi.GetDeviceFingerprint(biliCookie.ToString(), cancellationToken);
         if (response?.Code != 0 || response.Data is null)
         {
             logger.LogWarning(
@@ -391,88 +400,16 @@ public class LoginDomainService(
     }
 
     public async Task SaveCookieToJsonFileAsync(
-        BiliCookie ckInfo,
+        BiliCookie cookie,
         CancellationToken cancellationToken
     )
     {
-        //读取json
         var path = hostingEnvironment.ContentRootPath;
-        var indexOfBin = path.LastIndexOf("bin");
-        if (indexOfBin != -1)
-        {
-            path = path[..indexOfBin];
-        }
         if (string.Equals(configuration["PlatformType"], "Web", StringComparison.OrdinalIgnoreCase))
-        {
             path = Path.Combine(path, "config");
-        }
-        var fileProvider = new PhysicalFileProvider(path);
-        IFileInfo fileInfo = fileProvider.GetFileInfo("cookies.json");
-        logger.LogInformation("目标json地址：{path}", fileInfo.PhysicalPath);
-
-        if (!fileInfo.Exists)
-        {
-            await using var stream = File.Create(fileInfo.PhysicalPath!);
-            await using var sw = new StreamWriter(stream);
-            await sw.WriteAsync($"{{{Environment.NewLine}}}");
-        }
-
-        string json;
-        await using (var stream = new FileStream(fileInfo.PhysicalPath!, FileMode.Open))
-        {
-            using var reader = new StreamReader(stream);
-            json = await reader.ReadToEndAsync();
-        }
-        var lines = json.Split(Environment.NewLine).ToList();
-
-        var indexOfCkConfigKey = lines.FindIndex(x =>
-            x.TrimStart().StartsWith("\"BiliBiliCookies\"")
-        );
-        if (indexOfCkConfigKey == -1)
-        {
-            logger.LogInformation("未配置过cookie，初始化并新增");
-
-            var indexOfInsert = lines.FindIndex(x => x.TrimStart().StartsWith("{"));
-            lines.InsertRange(
-                indexOfInsert + 1,
-                new List<string>()
-                {
-                    "  \"BiliBiliCookies\":[",
-                    $@"    ""{ckInfo.CookieStr}"",",
-                    "  ],",
-                }
-            );
-
-            await SaveJson(lines, fileInfo);
-            logger.LogInformation("新增成功！");
-            return;
-        }
-
-        ckInfo.CookieItemDictionary.TryGetValue("DedeUserID", out var userId);
-        userId ??= ckInfo.CookieStr;
-        var indexOfCkConfigEnd = lines.FindIndex(
-            indexOfCkConfigKey,
-            x => x.TrimStart().StartsWith("]")
-        );
-        var indexOfTargetCk = lines.FindIndex(
-            indexOfCkConfigKey,
-            indexOfCkConfigEnd - indexOfCkConfigKey,
-            x => x.Contains(userId) && !x.TrimStart().StartsWith("//")
-        );
-
-        if (indexOfTargetCk == -1)
-        {
-            logger.LogInformation("不存在该用户，新增cookie");
-            lines.Insert(indexOfCkConfigEnd, $@"    ""{ckInfo.CookieStr}"",");
-            await SaveJson(lines, fileInfo);
-            logger.LogInformation("新增成功！");
-            return;
-        }
-
-        logger.LogInformation("已存在该用户，更新cookie");
-        lines[indexOfTargetCk] = $@"    ""{ckInfo.CookieStr}"",";
-        await SaveJson(lines, fileInfo);
-        logger.LogInformation("更新成功！");
+        await CookieJsonStore.SaveAsync(Path.Combine(path, "cookies.json"), cookie.CookieStr,
+            cookie.UserId, cancellationToken);
+        logger.LogInformation("B 站账号 Cookie 已保存");
     }
 
     public async Task<bool> SaveCookieToQinLongAsync(

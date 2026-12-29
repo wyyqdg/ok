@@ -16,7 +16,8 @@ public interface IGaiaApi
     [Headers("Referer: https://www.bilibili.com/", "Origin: https://www.bilibili.com")]
     [Get("/x/frontend/finger/spi")]
     Task<BiliApiResponse<DeviceFingerprintResponse>> GetDeviceFingerprint(
-        [Header("Cookie")] string ck
+        [Header("Cookie")] string ck,
+        CancellationToken cancellationToken = default
     );
 
     /// <summary>
@@ -40,6 +41,7 @@ public interface IGaiaApi
     [Post("/x/internal/gaia-gateway/ExClimbWuzhi")]
     Task<BiliApiResponse<object>> ReportDeviceFingerprint(
         [Header("Cookie")] string ck,
-        [Body] GaiaReportRequest request
+        [Body] GaiaReportRequest request,
+        CancellationToken cancellationToken = default
     );
 }

@@ -178,13 +178,13 @@ public interface ILiveApi
     /// <param name="roomId">roomId</param>
     /// <returns></returns>
     [Get("/room/v1/Room/get_info?room_id={roomId}&from=room")]
-    Task<BiliApiResponse<GetLiveRoomInfoResponse>> GetLiveRoomInfo(long roomId);
+    Task<BiliApiResponse<GetLiveRoomInfoResponse>> GetLiveRoomInfo(long roomId, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 请求直播主页用于配置直播相关 Cookie
     /// </summary>
     [Get("/news/v1/notice/recom?product=live")]
-    Task<HttpResponseMessage> GetLiveHome([Header("Cookie")] string ck);
+    Task<HttpResponseMessage> GetLiveHome([Header("Cookie")] string ck, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// 点赞直播间

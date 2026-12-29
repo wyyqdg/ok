@@ -39,7 +39,9 @@ public class VideoDomainService(
             new GetVideoDetailRequest { aid = aid },
             ck.ToString()
         );
-        return re.Data!;
+        if (re?.Code != 0 || re.Data is null)
+            throw new BiliBusinessException($"获取视频详情失败（业务码 {re?.Code}）");
+        return re.Data;
     }
 
     /// <summary>
@@ -49,15 +51,15 @@ public class VideoDomainService(
     public async Task<RankingInfo> GetRandomVideoOfRanking()
     {
         var apiResponse = await apiApi.GetRegionRankingVideosV2();
-        if (apiResponse.Code != 0 || apiResponse.Data is null)
+        if (apiResponse?.Code != 0 || apiResponse.Data?.List is not { Count: > 0 })
         {
             throw new BiliBusinessException(
-                $"获取排行榜失败：{apiResponse.Message}({apiResponse.Code})"
+                $"获取排行榜失败或列表为空（业务码 {apiResponse?.Code}）"
             );
         }
 
         logger.LogDebug("获取排行榜成功");
-        var data = apiResponse.Data.List[new Random().Next(apiResponse.Data.List.Count)];
+        var data = apiResponse.Data.List[Random.Shared.Next(apiResponse.Data.List.Count)];
         return data;
     }
 
@@ -83,7 +85,9 @@ public class VideoDomainService(
             throw new BiliBusinessException(re.Message);
         }
 
-        return re.Data?.List?.Vlist.FirstOrDefault();
+        if (re.Data?.List?.Vlist is null)
+            throw new BiliBusinessException("获取 UP 投稿失败：响应缺少视频列表");
+        return re.Data.List.Vlist.FirstOrDefault();
     }
 
     /// <summary>
@@ -104,59 +108,38 @@ public class VideoDomainService(
             throw new BiliBusinessException(re.Message);
         }
 
-        return re.Data!.Page.Count;
+        if (re.Data?.Page is null || re.Data.Page.Count < 0)
+            throw new BiliBusinessException("获取 UP 投稿数量失败：响应缺少有效分页信息");
+        return re.Data.Page.Count;
     }
 
     public Task WatchAndShareVideo(DailyTaskInfo dailyTaskStatus, BiliCookie ck) =>
         WatchAndShareVideo(dailyTaskStatus, ck, CancellationToken.None);
 
-    public async Task WatchAndShareVideo(DailyTaskInfo dailyTaskStatus, BiliCookie ck, CancellationToken cancellationToken)
+    public async Task WatchAndShareVideo(DailyTaskInfo dailyTaskStatus, BiliCookie cookie, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        VideoInfoDto? targetVideo = null;
-
-        //至少有一项未完成，获取视频
-        if (!dailyTaskStatus.Watch || !dailyTaskStatus.Share)
+        var watch = _dailyTaskOptions.IsWatchVideo && !dailyTaskStatus.Watch;
+        var share = _dailyTaskOptions.IsShareVideo && !dailyTaskStatus.Share;
+        if (!watch && !share)
         {
-            targetVideo = await GetRandomVideoForWatchAndShare(ck);
-            logger.LogInformation("【随机视频】{title}", targetVideo.Title);
+            logger.LogInformation("观看和分享已完成或已关闭，跳过选源和请求");
+            return;
         }
 
-        bool watched = false;
-        //观看
-        if (!dailyTaskStatus.Watch && _dailyTaskOptions.IsWatchVideo)
+        var video = await GetRandomVideoForWatchAndShare(cookie);
+        cancellationToken.ThrowIfCancellationRequested();
+        logger.LogInformation("【随机视频】{title}", video.Title);
+        if (watch)
+            await WatchVideo(video, cookie, cancellationToken);
+        if (share)
         {
-            await WatchVideo(targetVideo!, ck, cancellationToken);
-            watched = true;
+            if (!watch && !await OpenVideo(video, cookie, cancellationToken))
+                throw new BiliBusinessException("打开视频失败，未继续分享");
+            await ShareVideo(video, cookie, cancellationToken);
         }
-        else
-            logger.LogInformation("今天已经观看过了，不需要再看啦");
-
-        //分享
-        if (!dailyTaskStatus.Share && _dailyTaskOptions.IsShareVideo)
-        {
-            //如果没有打开观看过，则分享前先打开视频
-            if (!watched)
-            {
-                try
-                {
-                    await OpenVideo(targetVideo!, ck);
-                }
-                catch (Exception e)
-                {
-                    //ignore
-                    logger.LogError("打开视频异常：{msg}", e.Message);
-                }
-            }
-            await ShareVideo(targetVideo!, ck);
-        }
-        else
-            logger.LogInformation("今天已经分享过了，不用再分享啦");
     }
 
-    /// <summary>
-    /// 观看视频
-    /// </summary>
     public Task WatchVideo(VideoInfoDto videoInfo, BiliCookie ck) =>
         WatchVideo(videoInfo, ck, CancellationToken.None);
 
@@ -176,12 +159,13 @@ public class VideoDomainService(
         }
 
         //开始上报一次
-        await OpenVideo(videoInfo, ck);
+        if (!await OpenVideo(videoInfo, ck, cancellationToken))
+            throw new BiliBusinessException("打开视频失败，未继续上报观看");
 
         //结束上报一次
         videoInfo.Duration = videoInfo.Duration ?? 15;
-        int max = videoInfo.Duration < 15 ? videoInfo.Duration.Value : 15;
-        int playedTime = new Random().Next(1, max);
+        int max = Math.Clamp(videoInfo.Duration.Value, 1, 15);
+        int playedTime = Random.Shared.Next(1, max + 1);
 
         var request = new UploadVideoHeartbeatRequest
         {
@@ -199,10 +183,11 @@ public class VideoDomainService(
             request.Aid,
             request.Played_time,
             request,
-            ck.ToString()
+            ck.ToString(),
+            cancellationToken
         );
 
-        if (apiResponse.Code == 0)
+        if (apiResponse?.Code == 0)
         {
             _expDic.TryGetValue("每日观看视频", out int exp);
             logger.LogInformation(
@@ -213,7 +198,7 @@ public class VideoDomainService(
         }
         else
         {
-            logger.LogError("视频播放失败，原因：{msg}", apiResponse.Message);
+            throw new BiliBusinessException($"视频播放失败（业务码 {apiResponse?.Code}），未继续分享或投币");
         }
     }
 
@@ -221,41 +206,40 @@ public class VideoDomainService(
     /// 分享视频
     /// </summary>
     /// <param name="videoInfo">视频</param>
-    public async Task ShareVideo(VideoInfoDto videoInfo, BiliCookie ck)
-    {
-        var request = new ShareVideoRequest(long.Parse(videoInfo.Aid), ck.BiliJct);
-        BiliApiResponse apiResponse = await apiApi.ShareVideo(request, ck.ToString());
+    public Task ShareVideo(VideoInfoDto videoInfo, BiliCookie cookie) =>
+        ShareVideo(videoInfo, cookie, CancellationToken.None);
 
-        // -403 is an account-level risk-control marker: retrying, refreshing the device
-        // profile or switching devices does not help and only makes the marker worse,
-        // so skip today's share without retrying.
-        if (apiResponse.Code == -403)
+    private async Task ShareVideo(VideoInfoDto videoInfo, BiliCookie cookie, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!long.TryParse(videoInfo.Aid, out var aid) || aid <= 0)
+            throw new BiliBusinessException("视频编号无效，未执行分享");
+        var bvid = videoInfo.Bvid;
+        var referer = !string.IsNullOrWhiteSpace(bvid) && bvid.Length <= 64
+            && bvid.StartsWith("BV", StringComparison.Ordinal) && bvid.All(char.IsAsciiLetterOrDigit)
+                ? $"https://www.bilibili.com/video/{bvid}/"
+                : $"https://www.bilibili.com/video/av{aid}/";
+        var response = await apiApi.ShareVideo(new ShareVideoRequest(aid, cookie.BiliJct),
+            cookie.ToString(), referer, cancellationToken);
+        if (response?.Code == -403)
         {
-            logger.LogWarning(
-                "视频分享被-403拒绝（账号级风控标记），跳过当日分享，aid：{aid}",
-                videoInfo.Aid
-            );
+            logger.LogWarning("视频分享被-403拒绝（账号级风控标记），跳过当日分享，aid：{aid}", aid);
             return;
         }
-
-        if (apiResponse.Code == 0)
+        if (response?.Code != 0)
         {
-            _expDic.TryGetValue("每日观看视频", out int exp);
-            logger.LogInformation("视频分享成功，经验+{exp} √", exp);
+            logger.LogError("视频分享失败，aid：{aid}，业务码：{code}", aid, response?.Code);
+            throw new BiliBusinessException($"视频分享失败（业务码 {response?.Code}），本次不重试");
         }
-        else
-        {
-            logger.LogError("视频分享失败，原因: {msg}", apiResponse.Message);
-        }
+        logger.LogInformation("视频分享成功（接口已确认），实际经验以 B 站记录为准");
     }
 
-    /// <summary>
-    /// 模拟打开视频播放（初始上报一次进度）
-    /// </summary>
-    /// <param name="videoInfo"></param>
-    /// <returns></returns>
-    public async Task<bool> OpenVideo(VideoInfoDto videoInfo, BiliCookie ck)
+    public Task<bool> OpenVideo(VideoInfoDto videoInfo, BiliCookie cookie) =>
+        OpenVideo(videoInfo, cookie, CancellationToken.None);
+
+    private async Task<bool> OpenVideo(VideoInfoDto videoInfo, BiliCookie ck, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var request = new UploadVideoHeartbeatRequest
         {
             Aid = long.Parse(videoInfo.Aid),
@@ -271,17 +255,18 @@ public class VideoDomainService(
             request.Aid,
             request.Played_time,
             request,
-            ck.ToString()
+            ck.ToString(),
+            cancellationToken
         );
 
-        if (apiResponse.Code == 0)
+        if (apiResponse?.Code == 0)
         {
             logger.LogDebug("打开视频成功");
             return true;
         }
         else
         {
-            logger.LogError("视频打开失败，原因：{msg}", apiResponse.Message);
+            logger.LogError("视频打开失败，业务码：{code}", apiResponse?.Code);
             return false;
         }
     }
@@ -328,7 +313,9 @@ public class VideoDomainService(
             request,
             ck.ToString()
         );
-        if (result.Code == 0 && result.Data is not null && result.Data.Total > 0)
+        if (result?.Code != 0 || result.Data is null || result.Data.List is null)
+            throw new BiliBusinessException($"获取关注列表失败（业务码 {result?.Code}）");
+        if (result.Data.Total > 0 && result.Data.List.Count > 0)
         {
             var video = await GetRandomVideoOfUps(result.Data.List.Select(x => x.Mid).ToList(), ck);
             if (video != null)

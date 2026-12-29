@@ -1,4 +1,5 @@
 using System.Reflection;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ray.BiliBiliTool.Agent;
 
@@ -50,5 +51,17 @@ internal sealed class EnhancementTestDelay : Ray.BiliBiliTool.DomainService.Enha
         OnWait?.Invoke();
         cancellationToken.ThrowIfCancellationRequested();
         return Task.CompletedTask;
+    }
+}
+
+internal sealed class EnhancementLogger<T> : ILogger<T>
+{
+    public List<string> Messages { get; } = [];
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(LogLevel level) => true;
+    public void Log<TState>(LogLevel level, EventId eventId, TState state, Exception? exception,
+        Func<TState, Exception?, string> formatter)
+    {
+        Messages.Add(formatter(state, exception) + (exception is null ? "" : exception.ToString()));
     }
 }

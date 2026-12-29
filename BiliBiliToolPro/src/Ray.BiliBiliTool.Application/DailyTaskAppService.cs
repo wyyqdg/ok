@@ -97,8 +97,11 @@ public class DailyTaskAppService(
                 //每日任务赚经验：
                 UserInfo userInfo = await Login(ck);
 
-                DailyTaskInfo dailyTaskInfo = await GetDailyTaskStatus(ck);
-                await WatchAndShareVideo(dailyTaskInfo, ck, cancellationToken);
+                DailyTaskInfo? dailyTaskInfo = await GetDailyTaskStatus(ck);
+                if (dailyTaskInfo is not null)
+                    await WatchAndShareVideo(dailyTaskInfo, ck, cancellationToken);
+                else
+                    logger.LogWarning("每日任务状态未知，跳过观看和分享，继续其他独立步骤");
 
                 cancellationToken.ThrowIfCancellationRequested();
                 await AddCoins(userInfo, ck, cancellationToken);
@@ -189,7 +192,22 @@ public class DailyTaskAppService(
             logger.LogInformation("专栏投币已开启");
 
             // Fallback pattern: article donation returns false if no suitable articles found, triggering video donation
-            if (!await articleDomainService.AddCoinForArticles(ck))
+            var complete = false;
+            try
+            {
+                complete = await articleDomainService.AddCoinForArticles(ck);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                TaskExecutionFailureScope.MarkFailed();
+                logger.LogWarning("专栏投币未完成（{error}），转入视频投币并保留失败记录", exception.GetType().Name);
+            }
+            cancellationToken.ThrowIfCancellationRequested();
+            if (!complete)
             {
                 logger.LogInformation("专栏投币结束，转入视频投币");
                 await donateCoinDomainService.AddCoinsForVideos(ck, cancellationToken);

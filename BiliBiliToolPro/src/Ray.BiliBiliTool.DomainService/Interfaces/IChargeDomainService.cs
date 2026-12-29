@@ -16,6 +16,8 @@ public interface IChargeDomainService : IDomainService
     /// <param name="userInfo"></param>
     Task Charge(UserInfo userInfo, BiliCookie ck);
 
+    Task Charge(UserInfo userInfo, BiliCookie cookie, CancellationToken cancellationToken) => Charge(userInfo, cookie);
+
     /// <summary>
     /// 充电后留言
     /// </summary>

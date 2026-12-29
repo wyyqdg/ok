@@ -10,6 +10,36 @@
       "integrated_sha256": "79197198769e59710c2299674ee48215f6bf8387d835edd499aefe6aafdb7bba",
       "upstream_sha256": "5ce8a305f32982659b58684275fc52041a3431aae2650ee52ec7f5f7ab822361"
     },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/IApiApi.cs": {
+      "kind": "modified",
+      "reason": "Add a per-video share Referer and optional cancellation parameters for video heartbeat and charge requests.",
+      "integrated_sha256": "4d2e5b4ac7a4a8de51b2f626ef54b71fe882a76978f5520d8472da56b31dd400",
+      "upstream_sha256": "ce318bd90dc5e1688991030d080b1118a62c6adb04834e46ff67755127898144"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/IGaiaApi.cs": {
+      "kind": "modified",
+      "reason": "Propagate cancellation through the existing official fingerprint refresh and enrollment endpoints.",
+      "integrated_sha256": "2b670d79a33aaa21ea955a6239cfd571ae277575002839419031f2e4fba3342e",
+      "upstream_sha256": "3f60158c9b26a632fde91746fe9f51b890cd1ffc4fd99cbb9c3e58a994983bba"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/IHomeApi.cs": {
+      "kind": "modified",
+      "reason": "Propagate cancellation through device-cookie homepage requests.",
+      "integrated_sha256": "bf43d4a9482dd5453605d4142dac0f9b199fb14adc2a7f07dee4838c01762f8d",
+      "upstream_sha256": "4869387dc3432ce88673f714475952e36631526e69e6e961298ca67ef9c3182c"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/ILiveApi.cs": {
+      "kind": "modified",
+      "reason": "Allow cancellation of live cookie preflight and room-state requests.",
+      "integrated_sha256": "72c559d826fc9e238acb8450fa74c4c68208790d3ef0b1a8b8604479d9d4cafa",
+      "upstream_sha256": "6abefda8a523476783259772a858160aeec1f9616359cda8fcb1bbd8394f086e"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/ILiveTraceApi.cs": {
+      "kind": "modified",
+      "reason": "Propagate cancellation through existing live entry and heartbeat requests.",
+      "integrated_sha256": "e7cb2c90ad7339fc474cec18d4d0011ad12b68c83e5ac895f74e00bc8b7e349a",
+      "upstream_sha256": "6fb224b2ad8d21035da92e10b13f1aaea37cf2ea779502887f15a19a4a7794c0"
+    },
     "src/Ray.BiliBiliTool.Agent/Enhancements/CompleteOgvWatchRequest.cs": {
       "kind": "addition",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
@@ -106,16 +136,28 @@
       "integrated_sha256": "aa106d50be1096a3371f63ae754889f30a4647ff29725cdf21b91495c0bad7f6",
       "upstream_sha256": "daf286ab72cb13427c973281d7500b48d8427e78cae47c06316a658184ec6113"
     },
+    "src/Ray.BiliBiliTool.Application/Attributes/TaskInterceptorAttribute.cs": {
+      "kind": "modified",
+      "reason": "Never swallow cancellation in best-effort task steps; retain the existing per-flow failure scope.",
+      "integrated_sha256": "54bc9487a447138cf772db058111de9b2299feb515faef4a60ffe9021bfc2697",
+      "upstream_sha256": "ae19c81fdf3d294f8edaa403ba7ad5a435acd3c63351f12d0f8d90c90c87fc19"
+    },
     "src/Ray.BiliBiliTool.Application/BaseMultiAccountsAppService.cs": {
       "kind": "modified",
-      "reason": "Optional, bounded and cancellable account interval; defaults remain unchanged.",
-      "integrated_sha256": "5f610197307d94eda0033f7f839195d36e4ad3b7a896ccdf536ffad96ece2a2b",
+      "reason": "Keep optional bounded account delays and stage missing device-cookie updates on an isolated UID-checked copy before persisting.",
+      "integrated_sha256": "513d293287a1c999918a7c96d69c651b6c9b2363beb2d34bede2994684f87892",
       "upstream_sha256": "44c2445e8f7a6ea846d13f718b0eba773fc5721faa24df1b86aa4f2f4783a36a"
+    },
+    "src/Ray.BiliBiliTool.Application/ChargeTaskAppService.cs": {
+      "kind": "modified",
+      "reason": "Pass cancellation to the explicit-recipient charge workflow without altering task scheduling.",
+      "integrated_sha256": "5fc23743ed7c77302df74d03ae08939604e94cb7dfcbba0b00b95b9f9ddb228c",
+      "upstream_sha256": "62e23b2bf5c382538d6fd2e740db83f6329693ab9ad61633418329ebfa723b10"
     },
     "src/Ray.BiliBiliTool.Application/DailyTaskAppService.cs": {
       "kind": "modified",
-      "reason": "Propagate task cancellation to optional playback and coin enhancements.",
-      "integrated_sha256": "99ada696cbad900a4ce72812b5f9c879d88c3c06fba93bff2e446fe878b13bbb",
+      "reason": "Propagate cancellation; continue independent steps after unknown task status or article failure without concealing the failure.",
+      "integrated_sha256": "73898091ab9b4d998fc940a3b3fb83419d77f6d2dd2f3ed40a6ae5c376d9a526",
       "upstream_sha256": "0d2fc0e1681f7550bd3dc07aee2d64fa7a122595934bf641cae440bd3d711297"
     },
     "src/Ray.BiliBiliTool.Application/VipBigPointAppService.cs": {
@@ -123,6 +165,12 @@
       "reason": "Opt-in episode watch route; preserve original task interceptors and authoritative failure handling.",
       "integrated_sha256": "b8b808ec938e53bde53acd2f8ce3c38253d4c3e34e1c3ddd00aa11fd4a1ea106",
       "upstream_sha256": "895a6cbb8aff8ac0c6493654e43769880a033e6eda86105f060f7440f814d616"
+    },
+    "src/Ray.BiliBiliTool.Config/Options/ChargeTaskOptions.cs": {
+      "kind": "modified",
+      "reason": "Disable fresh charging by default and validate an explicit positive recipient before enabling or saving.",
+      "integrated_sha256": "8f3c55f25f95a6c8b8eaf9bb9bb54217a0ba3ea51088af94e6b81ae01ea5f63b",
+      "upstream_sha256": "a8a4d459cc113d54bddab64109674f0296e92d12ad85a639ba7c340a90b2f6b2"
     },
     "src/Ray.BiliBiliTool.Config/Options/DailyTaskOptions.cs": {
       "kind": "modified",
@@ -135,6 +183,18 @@
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
       "integrated_sha256": "0ca4d1a377cf430b5d5eda3295b110b94a8c294a2ae822a2863db1a9d83b6110",
       "upstream_sha256": "1dd20a3fb236e60758af9b5e06f27c33818094d883eafb8fa3da485b2e05ec99"
+    },
+    "src/Ray.BiliBiliTool.Console/appsettings.json": {
+      "kind": "modified",
+      "reason": "Disable charging and remove implicit recipient selection in fresh Console configuration.",
+      "integrated_sha256": "6d24e1c38a259c2c470a1d201c735d06c56d055c3f2616beec9a624557fd36cd",
+      "upstream_sha256": "adbb47c71929cc6994571cf27bb7f5f4ccf449b072ee3b3e44d96844b70522df"
+    },
+    "src/Ray.BiliBiliTool.DomainService/ChargeDomainService.cs": {
+      "kind": "modified",
+      "reason": "Require an explicit non-self UID and confirmed payment outcome; comment errors never cause an already successful charge to fail.",
+      "integrated_sha256": "270b5774a51db0ffe391168ba741d1725cd39b42a465ccc88836a1aa97b377e7",
+      "upstream_sha256": "078640cb7155e22c40f845ebc2fa05797105dbce8005d87f9758622936bf4fe3"
     },
     "src/Ray.BiliBiliTool.DomainService/DonateCoinDomainService.cs": {
       "kind": "modified",
@@ -183,6 +243,12 @@
       "integrated_sha256": "cc246062df643862f3742a252f06624da5b0532309b49f197e04d54bebc7244b",
       "upstream_sha256": "764a7889e2806a75e6d6f6124d65c4476609d51d318ffa19f7e3e85f4b5675a6"
     },
+    "src/Ray.BiliBiliTool.DomainService/Interfaces/IChargeDomainService.cs": {
+      "kind": "modified",
+      "reason": "Expose a cancellation-aware charge overload while preserving the original service contract.",
+      "integrated_sha256": "62134517bf097e61efee372ee8ae7e341dfdffc3e149e35b88015e408c1af279",
+      "upstream_sha256": "4922e7e0d094f493110b64d6c22a9815d92be4e6ea41e9c6c596f1d1309d73f9"
+    },
     "src/Ray.BiliBiliTool.DomainService/Interfaces/IDonateCoinDomainService.cs": {
       "kind": "modified",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
@@ -195,11 +261,46 @@
       "integrated_sha256": "1a1e314761e253177aee6d0cf7aca3a45035a8ac0c204e667054d146e6919334",
       "upstream_sha256": "5d84d4cb7806dd6b43bba9d0bda9a00f4b02fd47b7f8767da9846fa28c5ca51f"
     },
+    "src/Ray.BiliBiliTool.DomainService/LiveDomainService.cs": {
+      "kind": "modified",
+      "reason": "Correctly parse live Set-Cookie headers, require valid account-specific device cookies, skip disabled preflight and recognize variable lottery pendants.",
+      "integrated_sha256": "35f7a4a6602ac41a0096c00feb03f75ddb2a0874a52abc3095d332520c3e30da",
+      "upstream_sha256": "37334b5eaf0cf85b1b2f54f69d0898f67c155dbc63eb8a6d08a125d567f7a1a9"
+    },
+    "src/Ray.BiliBiliTool.DomainService/LiveFansMedalTaskRunner.cs": {
+      "kind": "modified",
+      "reason": "Bound heartbeat-chain recovery, preserve confirmed watch duration and stable session identity, and propagate cancellation.",
+      "integrated_sha256": "a8aa0f41956497d031d24293a35c896fc2b60f1ebb2135b878e7bb47837244a9",
+      "upstream_sha256": "264bb32fc223264969dd25337f44a6a7ed9398c54bce7726205d5af12bdb5134"
+    },
+    "src/Ray.BiliBiliTool.DomainService/LoginDomainService.cs": {
+      "kind": "modified",
+      "reason": "Preserve official device enrollment and pinned identities; propagate cancellation, avoid credential logging and atomically persist by exact UID.",
+      "integrated_sha256": "c348e39ca53fa54e845265cf3b0893cbed3f1da9b5521a72cd84518ee2902d12",
+      "upstream_sha256": "8090084140f7188cc32e23d24ed491bff70f2a27520345a5806a8f1037702f60"
+    },
     "src/Ray.BiliBiliTool.DomainService/VideoDomainService.cs": {
       "kind": "modified",
-      "reason": "Route opt-in playback and favorite actions through isolated cancellable services; keep legacy path when disabled.",
-      "integrated_sha256": "284cc6b1e87dd2c30d621f8a06b6c6086cdf22fdeceaa5cd7d170dd34155b9c3",
+      "reason": "Keep opt-in playback routing; validate source and heartbeat responses, avoid disabled requests, and attach the current video share Referer.",
+      "integrated_sha256": "0cc2205250a5591453f17be29462a272f5aba3cd3cbeaec653b96bc92de4e1f2",
       "upstream_sha256": "5d34f59458a1ffbb6e4e504f167bb669cd83e324129eed3e555020c8fa509c68"
+    },
+    "src/Ray.BiliBiliTool.DomainService/VipPrivilegeDomainService.cs": {
+      "kind": "modified",
+      "reason": "Attempt both membership benefits and distinguish already claimed, confirmed success and true failure.",
+      "integrated_sha256": "11a0df41a996980f3b1b10294eb38342198d08ccb21f58298a4af89a41d80d4b",
+      "upstream_sha256": "d7618d1b2da21c9b0abd2843e8f1722242418391b3c17e904ed876498da1791a"
+    },
+    "src/Ray.BiliBiliTool.Infrastructure/Cookie/CookieInfo.cs": {
+      "kind": "modified",
+      "reason": "Tolerate empty and duplicate cookie fragments, preserve embedded equals signs and reject control characters before merging.",
+      "integrated_sha256": "1f9fba24cbb1f27571174af998fec6e862dcd18891f31bc739da3e41214d8e88",
+      "upstream_sha256": "3b74e11704957ec6cdfef0cb7098dea29142a498f3c849cb53914561eefd34ed"
+    },
+    "src/Ray.BiliBiliTool.Infrastructure/Cookie/CookieJsonStore.cs": {
+      "kind": "addition",
+      "reason": "Serialize in-process refreshes and atomically update exact-UID cookies while retaining unrelated JSON settings and accounts.",
+      "integrated_sha256": "c8bd6f638cb4f4dc806702a2169dd6dd8ed65c7976671f49a72910169f3c383c"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/BiliAccount/BiliAccount.razor": {
       "kind": "modified",
@@ -222,6 +323,18 @@
       "reason": "Clone settings drafts so unsaved enhancement switches cannot activate running tasks.",
       "integrated_sha256": "d0423ee865b28e9752e6cc54654e5e9087f6090ac21f2db4e028510cada05399",
       "upstream_sha256": "ff376f173f559705fc8bfcabf3a54638f492be220f13ff41e35c7eb40740d927"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/ChargeTaskConfig.razor": {
+      "kind": "modified",
+      "reason": "Require an explicit recipient and clearly disclose full-coupon charging without an implicit author fallback.",
+      "integrated_sha256": "42f23210135e5ac17c42fa2536186ce6ef84090001d2c8ae6e3fbcf899578282",
+      "upstream_sha256": "4d460ed3a7640175e092082af3a70e5785e71acca0eea2e90b12ceae77930231"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/ChargeTaskConfig.razor.cs": {
+      "kind": "modified",
+      "reason": "Remove the old implicit recipient toggle and preset author action; retain upstream schedule integration.",
+      "integrated_sha256": "722643242370d8bdfe600fb273b45649ed4ab6418d5748fcfeca391e1bf7697e",
+      "upstream_sha256": "03ba2dbcd5b0984e9bb23f7f43442cce593895bbe5a4ef180212165e8316a9c7"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/DailyJobConfig.razor": {
       "kind": "modified",
@@ -252,85 +365,161 @@
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
       "integrated_sha256": "cb42ca6ee55c7d906892de4d9fb00b9cfbc336472af1a449fdd8105662baaf4c"
     },
+    "src/Ray.BiliBiliTool.Web/Services/TaskHelpCatalog.cs": {
+      "kind": "modified",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
+      "integrated_sha256": "77678dc4e2f40ff1fd91651abc84e5860af366d82a5eb4d5e10cc497a59de1ef",
+      "upstream_sha256": "25d04ab6152bde7159439fc8d283e90701df5bb28d0725905764df7d837ad0dc"
+    },
     "src/Ray.BiliBiliTool.Web/Services/TaskRecoveryExecutor.cs": {
       "kind": "modified",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
       "integrated_sha256": "1d915e7dd9c11e1dbd6b7ed405f26cbce742038647b2c4fd16e9e447652edd55",
       "upstream_sha256": "b331afcf11419e1b05006a3a08e7c72c465cc99c373437f66f96b87e2a70e0f4"
     },
+    "src/Ray.BiliBiliTool.Web/appsettings.json": {
+      "kind": "modified",
+      "reason": "Keep the explicit Tieba configuration addition; disable charging in fresh Web configuration.",
+      "integrated_sha256": "648462b069a10b11951a345ee8fe8225e2d882bd7153882583a40e293e5dd9e9",
+      "upstream_sha256": "1d465c812b93fd33a9276b00803839f402d9151c1af53c9d3fedaabef12a87ed"
+    },
     "test/Ray.BiliBiliTool.Agent.UnitTests/BiliEnhancementWireTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "e7278094d2b5ffa8e59bd1575cc5bd181f519b8c3fc31d207b707677caf8e2c8"
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "480ceca4cf391c72ca32265762e8c134b406cd0bbb94f141224dc0d2e61c7b25"
     },
     "test/Ray.BiliBiliTool.Agent.UnitTests/OgvEnhancementContextTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "32f891f8b279370addabf658b799646459c03d85610714ca44ead7f2da3bd539"
     },
     "test/Ray.BiliBiliTool.Agent.UnitTests/TvEnhancementSignerTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "56cb25cf4cb4612646c7029f2246a8478816aa8f3682311ff1a2a1c0160f0c60"
     },
     "test/Ray.BiliBiliTool.Agent.UnitTests/VipEnhancementSignerTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "2365ad125030fba4307017535c4db10c27d3ec9114f993a598dbd7d6d02c33ab"
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/AccountIntervalEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "762a074fcde6283a3097669f8a9e1a72df7248a143a57e48e4ab2ac4327d8298"
+    },
+    "test/Ray.BiliBiliTool.Application.UnitTests/TaskOutcomeEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "0e1374cff4bc65568283480235bd6d46800d8dd8d5d954d916aa36799d738858"
     },
     "test/Ray.BiliBiliTool.Config.UnitTests/BiliEnhancementOptionsTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "69aa2d3328020968e04aa4895d7ff820d65e46f63376de7c58489dfd0b1797c9"
+    },
+    "test/Ray.BiliBiliTool.Config.UnitTests/ChargeConfigurationEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "4190353c9d9884aff44bfdc4915ee01ab35e4d20bd2673857646fc8edb7123ad"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/ChargeOutcomeEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "3acb2d03879daf31a16b4e33c6746d36de8930df129afd0d660a500a975589b0"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CoinSelectionEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "b40a5149f45ba84a6fc242b87dd639e97b7522174a7c99f9bb8a219629959aa8"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/CookiePersistenceEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "50547ed368ea759cccd323867d480f2f007640e511dce465cae263f4616a55f2"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/DeviceCookieEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "8c5cea918799edfa3450218e4b01d07c1cb200de33c3c9ed8c051b80d3bc0607"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/EnhancementTestSupport.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "dc4ab1ed599021b329ea87cd4d0e9d19747e83d974bb26d491e4fab71120dc30"
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "e8ee92c7f442bd1ca0d671e867be1ab57968600e32cbdb53c0264493714727c0"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/FavoriteEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "a2a081d40d0c24b95b5aa1b99cd01c35d2dfb9b8edfbfaf8eec6f8059b45742d"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveCookieEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "e037bbe51f6f663904cd3c85f50da7d3620adf50415fbada859a96989648454c"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveFansMedalTaskTests.cs": {
+      "kind": "modified",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "c3d647a8dbeaa74090ce66020e8ae6d29e8eb1c388933bc0312f07eba63c3697",
+      "upstream_sha256": "f1a16a361513ddc47a54ba9c42471cc1e681c5b3383e2ea46ec4a7a04602c9bb"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveLotteryPendantTests.cs": {
+      "kind": "modified",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "07b56fcb5de40a6b664cb9e8b3192c65c3b65a670f9616a338f39f2cdc4be2e7",
+      "upstream_sha256": "fa6c59042dab761289020f07a3652a283acee161ee45a807ef0aed6bde2960cb"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/PlaybackEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "d3316f3b25d1e25c0179573041fe3f66e2e8a645bd0dfe4ff9aa79cb4888111f"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/TvEnhancementLoginTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "3e36952a9a35c68a90dd25573adeea3f4c0b7f728ba85361c4938e31d9c291fc"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/VideoDomainServiceShareRejectionTests.cs": {
+      "kind": "modified",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "356990ace981aa2e1a21c06ec96dd48b0d6487cddd3748ae5b7c5918852eb3e7",
+      "upstream_sha256": "a59ee059ee845a4437ced7fc99f9e99182694d3b9ca68fd550b1d0b8623454f9"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/VideoOutcomeEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "d52e8d9503e79360b0baa198288c005b42b31564aa00bd41ed67c621b35e78fc"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/VipEpisodeEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "414a6bc6051d1fc39f746b0697f8f5a9d45802967a282b7f026746974b6e8572"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/VipPrivilegeOutcomeEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "4af40c5f6eaae5635799094e286c412028c9d5d15e2cabca43f0cb3101557391"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/EnhancementSettingsDraftTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "2629178395d09998f271e82dddc260d31298a24720b70b65b9d83ff8ce4c065d"
+    },
+    "test/Ray.BiliBiliTool.Web.ComponentTests/ScheduleConfigurationTests.cs": {
+      "kind": "modified",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
+      "integrated_sha256": "cfe5c995a6bfb80044112d749f44e8bae7fcd147427bacac252bf84ccdc75a40",
+      "upstream_sha256": "3b4723b0f0914ebac2d6b3237f05a996195ac27a7a7c54e7fe26c63ff658e112"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/TvEnhancementDialogTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "8853ef3fc2d78b290f0cbc1ab2ddaef0eac31cfa52c1453425eb50d4dd2ee3be"
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TvEnhancementAuthorizationTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements.",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "95240f3ae13772341de1e04e476fd4bcc8b476ec43c8f70e07edfa754c8765e7"
     }
   }

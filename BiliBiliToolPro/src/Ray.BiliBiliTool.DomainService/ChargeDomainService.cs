@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using System.Globalization;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ray.BiliBiliTool.Agent;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos;
@@ -6,13 +7,11 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.Charge;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.NavApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
+using Ray.BiliBiliTool.Domain.Exceptions;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 
 namespace Ray.BiliBiliTool.DomainService;
 
-/// <summary>
-/// 充电
-/// </summary>
 public class ChargeDomainService(
     ILogger<ChargeDomainService> logger,
     IOptionsMonitor<DailyTaskOptions> dailyTaskOptions,
@@ -20,86 +19,73 @@ public class ChargeDomainService(
     IApiApi apiApi
 ) : IChargeDomainService
 {
-    private readonly DailyTaskOptions _dailyTaskOptions = dailyTaskOptions.CurrentValue;
     private readonly ChargeTaskOptions _chargeTaskOptions = chargeTaskOptions.CurrentValue;
 
-    /// <summary>
-    /// 月底自动己充电
-    /// 仅充会到期的B币券，低于2的时候不会充
-    /// </summary>
-    public async Task Charge(UserInfo userInfo, BiliCookie ck)
+    public Task Charge(UserInfo userInfo, BiliCookie cookie) =>
+        Charge(userInfo, cookie, CancellationToken.None);
+
+    public async Task Charge(UserInfo userInfo, BiliCookie cookie, CancellationToken cancellationToken)
     {
-        //大会员类型
-        VipType vipType = userInfo.GetVipType();
-        if (vipType != VipType.Annual)
+        cancellationToken.ThrowIfCancellationRequested();
+        if (userInfo.GetVipType() != VipType.Annual)
         {
             logger.LogInformation("不是年度大会员，跳过");
             return;
         }
 
-        logger.LogInformation("【今天】{today}号", DateTime.Today.Day);
-
-        //B币券余额
-        decimal couponBalance = userInfo.Wallet?.Coupon_balance ?? 0;
-        logger.LogInformation("【B币券】{couponBalance}", couponBalance);
-        if (couponBalance < 2)
+        if (userInfo.Wallet is null)
+            throw new BiliBusinessException("未取得 B 币券余额，未执行充电");
+        var balance = userInfo.Wallet.Coupon_balance;
+        logger.LogInformation("【B币券】{balance}", balance);
+        if (balance < 2)
         {
-            logger.LogInformation("余额小于2，无法充电");
+            logger.LogInformation("余额小于2，跳过充电");
             return;
         }
 
-        //如果没有配置或配了-1，则使用fallback值（B站最新策略已不允许为自己充电）
-        string targetUpId =
-            string.IsNullOrWhiteSpace(_chargeTaskOptions.AutoChargeUpId)
-            || _chargeTaskOptions.AutoChargeUpId == "-1"
-                ? Config.Constants.FallbackAutoChargeUpId
-                : _chargeTaskOptions.AutoChargeUpId!;
+        if (!long.TryParse(_chargeTaskOptions.AutoChargeUpId?.Trim(), NumberStyles.None,
+                CultureInfo.InvariantCulture, out var target) || target <= 0)
+            throw new BiliBusinessException("请明确填写接收充电的 UP 主 UID；留空、-1 或无效 UID 不会执行充电");
+        if (target == userInfo.Mid || target.ToString(CultureInfo.InvariantCulture) == cookie.UserId)
+            throw new BiliBusinessException("充电目标 UID 不能是当前 B 站账号");
 
-        logger.LogDebug("【目标Up】{up}", targetUpId);
+        var response = await apiApi.ChargeV2Async(new ChargeRequest(balance, target, cookie.BiliJct),
+            cookie.ToString(), cancellationToken);
+        if (response?.Code != 0 || response.Data?.Status != 4)
+            throw new BiliBusinessException($"B 币券充电未确认成功（业务码 {response?.Code}，状态 {response?.Data?.Status}），请先核对 B 站订单记录");
 
-        var request = new ChargeRequest(couponBalance, long.Parse(targetUpId), ck.BiliJct);
-
-        //BiliApiResponse<ChargeResponse> response = await _chargeApi.Charge(decimal.ToInt32(couponBalance * 10), _dailyTaskOptions.AutoChargeUpId, _cookieOptions.UserId, _cookieOptions.BiliJct);
-        BiliApiResponse<ChargeV2Response> response = await apiApi.ChargeV2Async(
-            request,
-            ck.ToString()
-        );
-
-        if (response.Code == 0)
+        logger.LogInformation("【充电结果】成功，使用 {balance} B 币券；具体到账与经验以 B 站记录为准", balance);
+        if (string.IsNullOrWhiteSpace(response.Data.Order_no))
         {
-            if (response.Data?.Status == 4)
-            {
-                logger.LogInformation("【充电结果】成功");
-                logger.LogInformation("【充值个数】 {num}个B币", couponBalance);
-                logger.LogInformation("经验+{exp} √", couponBalance);
-                logger.LogInformation("在过期前使用成功，赠送的B币券没有浪费哦~");
-
-                //充电留言
-                await ChargeComments(response.Data.Order_no, ck);
-            }
-            else
-            {
-                logger.LogInformation("【充电结果】失败");
-                logger.LogError("【原因】{reason}", response.ToJsonStr());
-            }
+            logger.LogWarning("充电已成功，但响应缺少订单号，未发送留言");
+            return;
         }
-        else
+
+        try
         {
-            logger.LogInformation("【充电结果】失败");
-            logger.LogError("【原因】{reason}", response.Message);
+            await ChargeComments(response.Data.Order_no, cookie, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logger.LogWarning("充电已成功，留言未完成（{error}），不会因此重复充电", exception.GetType().Name);
         }
     }
 
-    /// <summary>
-    /// 充电后留言
-    /// </summary>
-    /// <param name="token"></param>
-    public async Task ChargeComments(string orderNum, BiliCookie ck)
-    {
-        var comment = _chargeTaskOptions.ChargeComment ?? "";
-        var request = new ChargeCommentRequest(orderNum, comment, ck.BiliJct);
-        await apiApi.ChargeCommentAsync(request, ck.ToString());
+    public Task ChargeComments(string orderNumber, BiliCookie cookie) =>
+        ChargeComments(orderNumber, cookie, CancellationToken.None);
 
-        logger.LogInformation("【留言】{comment}", comment);
+    public async Task ChargeComments(string orderNumber, BiliCookie cookie, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var response = await apiApi.ChargeCommentAsync(
+            new ChargeCommentRequest(orderNumber, _chargeTaskOptions.ChargeComment, cookie.BiliJct),
+            cookie.ToString(), cancellationToken);
+        if (response?.Code != 0)
+            throw new BiliBusinessException($"充电留言未成功（业务码 {response?.Code}）");
+        logger.LogInformation("充电留言已发送");
     }
 }

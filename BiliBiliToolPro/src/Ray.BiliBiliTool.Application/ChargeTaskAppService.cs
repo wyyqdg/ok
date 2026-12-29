@@ -52,7 +52,7 @@ public class ChargeTaskAppService(
 
                 await SetCookiesAsync(ck, cancellationToken);
                 UserInfo userInfo = await Login(ck);
-                await Charge(userInfo, ck);
+                await Charge(userInfo, ck, cancellationToken);
             }
         );
     }
@@ -72,8 +72,8 @@ public class ChargeTaskAppService(
     /// 每月为自己充电
     /// </summary>
     [TaskInterceptor("B币券充电", rethrowWhenException: false)]
-    private async Task Charge(UserInfo userInfo, BiliCookie ck)
+    private async Task Charge(UserInfo userInfo, BiliCookie ck, CancellationToken cancellationToken)
     {
-        await chargeDomainService.Charge(userInfo, ck);
+        await chargeDomainService.Charge(userInfo, ck, cancellationToken);
     }
 }

@@ -60,7 +60,7 @@ jobs:
             --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests|FullyQualifiedName~Tieba' || failed=1
           dotnet test test/Ray.BiliBiliTool.Application.UnitTests -c Release --nologo --filter 'FullyQualifiedName~TiebaTaskAppServiceTests|FullyQualifiedName~Enhancement|FullyQualifiedName~CookieTaskGuardTests' || failed=1
           dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompatibilityTests|FullyQualifiedName~Enhancement' || failed=1
-          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompletionTests|FullyQualifiedName~Enhancement' || failed=1
+          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompletionTests|FullyQualifiedName~Enhancement|FullyQualifiedName~LiveFansMedalTaskTests|FullyQualifiedName~LiveLotteryPendantTests|FullyQualifiedName~VideoDomainServiceShareRejectionTests' || failed=1
           for project in Config.UnitTests Web.ComponentTests Web.UnitTests Web.IntegrationTests; do
             dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo || failed=1
           done
@@ -165,7 +165,7 @@ jobs:
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "BiliTool 与贴吧 · Linux $VERSION" \
-              --notes "BiliTool 基于官方 b7fa477，保留原有网页面板与贴吧；按模块参考 kizunerwe@2f89308，增加默认关闭的 TV 授权剧集流程、UP 友好播放会话、专用收藏夹、配置 UP 扫描断点及多账号等待。凭据按 UID 隔离，服务端未确认时如实失败；不宣称保证播放统计或积分到账。所有有意修改与新增源文件逐个哈希审计，其余上游逐文件校验。程序包自带 .NET，无需服务器编译。x86_64 选 x64，aarch64 选 arm64。升级前停服备份 config/，旧 Node 网关请停用。[补丁说明、部署与升级](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
+              --notes "本版补齐任务失败与取消传播、分享页面 Referer、设备 Cookie 精确保存、直播心跳链恢复及天选挂件兼容。B 币券充电默认关闭，必须明确填写接收 UID，不再隐式使用预设对象；留言失败不会触发重复充电。升级后先核对充电设置，已有配置不会被擅自覆盖。BiliTool 基于官方 b7fa477，保留原有网页面板与贴吧；按模块参考 kizunerwe@2f89308，增加默认关闭的 TV 授权剧集流程、UP 友好播放会话、专用收藏夹、配置 UP 扫描断点及多账号等待。凭据按 UID 隔离，服务端未确认时如实失败；不宣称保证播放统计或积分到账。所有有意修改与新增源文件逐个哈希审计，其余上游逐文件校验。程序包自带 .NET，无需服务器编译。x86_64 选 x64，aarch64 选 arm64。升级前停服备份 config/，旧 Node 网关请停用。[补丁说明、部署与升级](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
           fi
           gh release upload "$tag" --clobber bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz SHA256SUMS
           gh release edit "$tag" --draft=false --latest
