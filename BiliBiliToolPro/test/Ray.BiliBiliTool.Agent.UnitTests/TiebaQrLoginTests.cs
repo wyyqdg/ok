@@ -41,7 +41,7 @@ public class TiebaQrLoginTests
     [InlineData("({\"errno\":\"1\"})", TiebaQrLoginStatus.Waiting)]
     [InlineData("{\"errno\":0,\"channel_v\":\"{\\\"status\\\":1,\\\"v\\\":\\\"not-yet-confirmed\\\"}\"}", TiebaQrLoginStatus.Scanned)]
     [InlineData("{\"errno\":0,\"channel_v\":{\"status\":1}}", TiebaQrLoginStatus.Scanned)]
-    [InlineData("{\"errno\":0,\"channel_v\":{\"status\":2}}", TiebaQrLoginStatus.Canceled)]
+    [InlineData("{\"errno\":0,\"channel_v\":{\"status\":2}}", TiebaQrLoginStatus.Waiting)]
     [InlineData("{\"errno\":0,\"channel_v\":{\"status\":0}}", TiebaQrLoginStatus.Failed)]
     [InlineData("{\"errno\":0,\"channel_v\":{\"status\":9}}", TiebaQrLoginStatus.Failed)]
     [InlineData("{\"errno\":9}", TiebaQrLoginStatus.Failed)]

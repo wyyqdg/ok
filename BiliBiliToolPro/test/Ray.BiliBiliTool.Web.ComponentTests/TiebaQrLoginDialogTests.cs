@@ -88,7 +88,6 @@ public class TiebaQrLoginDialogTests : ComponentTestBase
     [Theory]
     [InlineData(TiebaQrLoginStatus.Scanned, "已扫码，请在手机上确认登录")]
     [InlineData(TiebaQrLoginStatus.Expired, "二维码已过期")]
-    [InlineData(TiebaQrLoginStatus.Canceled, "手机端已取消登录")]
     [InlineData(TiebaQrLoginStatus.Failed, "百度未完成登录")]
     public async Task ScanStates_DoNotSaveBeforeLoginSucceeds(TiebaQrLoginStatus state, string text)
     {

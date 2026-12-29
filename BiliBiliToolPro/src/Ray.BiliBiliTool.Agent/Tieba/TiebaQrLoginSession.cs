@@ -9,7 +9,6 @@ public enum TiebaQrLoginStatus
     Scanned,
     Success,
     Expired,
-    Canceled,
     Failed,
 }
 
@@ -141,7 +140,7 @@ public sealed class TiebaQrLoginSession(HttpClient client, TimeProvider? timePro
             case "1":
                 return new(TiebaQrLoginStatus.Scanned);
             case "2":
-                return new(TiebaQrLoginStatus.Canceled);
+                return new(TiebaQrLoginStatus.Waiting);
             case "0":
                 var ticket = Read(scan, "v");
                 if (!string.IsNullOrWhiteSpace(ticket))

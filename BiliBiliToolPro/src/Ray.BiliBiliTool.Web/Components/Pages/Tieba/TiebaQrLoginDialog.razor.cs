@@ -11,7 +11,7 @@ public partial class TiebaQrLoginDialog : ComponentBase, IDisposable
     [Inject] private ITiebaAccountPageWorkflow Workflow { get; set; } = null!;
     [CascadingParameter] private IMudDialogInstance MudDialog { get; set; } = null!;
 
-    private enum LoginState { Generating, Waiting, Scanned, Saving, SaveFailed, Failed, Expired, Canceled }
+    private enum LoginState { Generating, Waiting, Scanned, Saving, SaveFailed, Failed, Expired }
 
     private readonly CancellationTokenSource _lifetime = new();
     private LoginState _state = LoginState.Generating;
@@ -89,10 +89,6 @@ public partial class TiebaQrLoginDialog : ComponentBase, IDisposable
                     case TiebaQrLoginStatus.Expired:
                         _state = LoginState.Expired;
                         _errorMessage = "二维码已过期，请刷新后重新扫码";
-                        return;
-                    case TiebaQrLoginStatus.Canceled:
-                        _state = LoginState.Canceled;
-                        _errorMessage = "手机端已取消登录，可以刷新二维码重试";
                         return;
                     default:
                         _state = LoginState.Failed;

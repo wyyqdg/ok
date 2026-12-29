@@ -39,7 +39,7 @@
         {
             <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="SaveAsync">重试保存</MudButton>
         }
-        else if (_state is LoginState.Failed or LoginState.Expired or LoginState.Canceled)
+        else if (_state is LoginState.Failed or LoginState.Expired)
         {
             <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="StartAsync">刷新二维码</MudButton>
         }
