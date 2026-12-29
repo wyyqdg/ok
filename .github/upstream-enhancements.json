@@ -210,7 +210,7 @@
     "src/Ray.BiliBiliTool.Web/Components/Pages/BiliAccount/TvAuthorizationActions.razor": {
       "kind": "addition",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "6a01da7c073ad81e23d0df23a16b5ab5b7e7fc48c5b3e1576490b93a04fa6a03"
+      "integrated_sha256": "b46206f4982bef058238e5ebe2ebed3e995a5cf3926d62f96896eb0eebf43242"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/BiliAccount/TvAuthorizationDialog.razor": {
       "kind": "addition",

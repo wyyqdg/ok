@@ -37,7 +37,7 @@
 
     private async Task RevokeAsync()
     {
-        var confirmed = await DialogService.ShowMessageBox("移除 TV 授权", "只移除本机保存的 TV 凭据，不退出网页登录。平台侧授权请在 B 站设备管理中撤销。",
+        var confirmed = await DialogService.ShowMessageBoxAsync("移除 TV 授权", "只移除本机保存的 TV 凭据，不退出网页登录。平台侧授权请在 B 站设备管理中撤销。",
             yesText: "移除", cancelText: "取消");
         if (confirmed != true) return;
         try
