@@ -1,3 +1,4 @@
+using BlazingQuartz.Jobs.Abstractions;
 using Quartz;
 using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Web.Services;
@@ -13,6 +14,11 @@ public class TiebaJob(
 {
     public static readonly JobKey Key = new(nameof(TiebaJob), Constants.BiliJobGroup);
 
-    protected override async Task DoExecuteAsync(IJobExecutionContext context) =>
-        await appService.DoTaskAsync();
+    protected override async Task DoExecuteAsync(IJobExecutionContext context)
+    {
+        context.SetIsSuccess(false);
+        var summary = await appService.RunAsync();
+        context.SetIsSuccess(summary.Success);
+        context.SetExecutionDetails(summary.Message);
+    }
 }

@@ -18,10 +18,12 @@ namespace Ray.BiliBiliTool.Host.IntegrationTests;
 [Collection("Host boot")]
 public class TiebaExecutionTests
 {
-    [Fact]
-    public async Task ManualRun_UsesQuartzRejectsDuplicatesAndPersistsExecutionHistory()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ManualRun_UsesQuartzRejectsDuplicatesAndPersistsExecutionHistory(bool succeeds)
     {
-        var domain = new ControlledDomain();
+        var domain = new ControlledDomain { Succeeds = succeeds };
         using var factory = new WebHostFactory().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
             services.RemoveAll<ITiebaDomainService>();
@@ -43,14 +45,14 @@ public class TiebaExecutionTests
             Assert.True(state.IsRunning);
             domain.Release.TrySetResult();
             await WaitForAsync(() => !state.IsPending && state.Summary is not null);
-            Assert.True(state.Summary!.Success);
+            Assert.Equal(succeeds, state.Summary!.Success);
             Assert.Equal(1, domain.Calls);
 
             await WaitForAsync(async () =>
             {
                 await using var database = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<BiliDbContext>>().CreateDbContextAsync();
                 return await database.ExecutionLogs.AnyAsync(log =>
-                    log.JobName == TiebaJob.Key.Name && log.RunInstanceId != null && !existing.Contains(log.RunInstanceId));
+                    log.JobName == TiebaJob.Key.Name && log.RunInstanceId != null && !existing.Contains(log.RunInstanceId) && log.IsSuccess == succeeds);
             });
         }
         finally
@@ -127,6 +129,7 @@ public class TiebaExecutionTests
         public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public int Calls { get; private set; }
+        public bool Succeeds { get; init; }
 
         public Task<TiebaAccountProbe> ProbeAsync(string cookie, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
@@ -137,7 +140,7 @@ public class TiebaExecutionTests
             Calls++;
             Started.TrySetResult();
             await Release.Task.WaitAsync(cancellationToken);
-            return new TiebaAccountCheckInResult(accountIndex, accountName, true, "fixture", 1, 1, 0, 0, 0, []);
+            return new TiebaAccountCheckInResult(accountIndex, accountName, true, "fixture", 1, Succeeds ? 1 : 0, 0, 0, Succeeds ? 0 : 1, []);
         }
     }
 }
