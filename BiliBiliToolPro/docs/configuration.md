@@ -403,9 +403,9 @@ Specify a creator ID for automatic charging. Older behavior allowed charging you
 
 #### Account checks and scheduled-task failure summaries
 
-In the Web panel, open **Task configuration → Checks and reminders** to configure automatic account checks, Cookie expiry reminders, and per-task failure reminders.
+In the Web panel, open **B 站 → 任务设置 → 检查与提醒** to configure automatic account checks, Cookie expiry reminders, and per-task failure reminders.
 
-Automatic checking validates each account before its first activity each host-local calendar day. An expired account skips activities. Saving a new login triggers an immediate check. Manual mode uses the account page's **Check** button. Expiry reminders are limited to one delivery per account per day. An unconfirmed API or transport error is retried on a later activity.
+Automatic checking validates each account before its first activity each host-local calendar day. An expired account skips activities. Saving a new login triggers an immediate check. In manual mode, use **B 站 → 账号管理 → 检测**. Expiry reminders are limited to one delivery per account per day. An unconfirmed API or transport error is retried on a later activity.
 
 Failure summaries include enabled background scheduled tasks. After the last running task ends and no new failure arrives for two minutes, their failures are sent in one message. Run-now actions and manual or automatic recovery retain execution records without entering these summaries.
 
@@ -721,7 +721,7 @@ Set a Serilog output template to change which timestamps, levels, and messages a
 <a id="markdown-393-定时任务相关" name="393-定时任务相关"></a>
 #### 3.9.3. Scheduled jobs
 
-The [Docker/Web deployment](../platforms/docker/README.md) uses Quartz schedules for task jobs. Use Quartz-compatible cron expressions (including a seconds field), not five-field Unix cron. Schedule settings are available in the Web configuration UI as well.
+The [Docker/Web deployment](../platforms/docker/README.md) uses Quartz schedules for task jobs. Use Quartz-compatible cron expressions (including a seconds field), not five-field Unix cron. Set a schedule under **B 站 → 任务设置** or **贴吧 → 签到设置**, then choose **保存配置**. Check the next run under **计划与日志** on the same page.
 
 <a id="markdown-394-定时任务" name="394-定时任务"></a>
 #### 3.9.4. Cron settings
@@ -740,22 +740,13 @@ Each configured `Cron` controls its corresponding job. The original four setting
 | `ChargeTaskConfig__Cron` | Charging |
 | `VipPrivilegeConfig__Cron` | VIP privileges |
 | `LiveFansMedalTaskConfig__Cron` | Live fan medals |
-
-<a id="markdown-395-全局定时调度开关" name="395-全局定时调度开关"></a>
-#### 3.9.5. Global scheduling kill switch
-
-In `Ray.BiliBiliTool.Web`, pauses registered cron and interval triggers at startup, including automatic recovery. New manual triggers remain available (for example, from **Today's Tasks** or the **Run now** action on the Schedules page). Per-task cron settings stay unchanged, and saving a task's configuration preserves its paused state while this switch is off. Requires a restart to take effect.
-
-| Field | Value |
-| --- | --- |
-| Configuration key | `SchedulerConfig__EnableCronJobs` |
-| Accepted value | `true` or `false` |
-| Default | `true` |
+| `WatchLaterCleanupTaskConfig__Cron` | Watch Later cleanup |
+| `TiebaTaskConfig__Cron` | Tieba check-in |
 
 <a id="markdown-310-自动补做相关" name="310-自动补做相关"></a>
 ### 3.10. Automatic recovery
 
-In `Ray.BiliBiliTool.Web` (for example, the [Docker/Web deployment](../platforms/docker/README.md)), the **Today's Tasks** page records daily results. If a task is due but was missed or failed and is still eligible for retry, recovery attempts it automatically. Recovery runs at a fixed interval, not on cron; there is no `AutoRecoverConfig__Cron`.
+In `Ray.BiliBiliTool.Web` (for example, the [Docker/Web deployment](../platforms/docker/README.md)), the **B 站** home screen shows daily results. Configure recovery under **任务设置 → 自动补做**. If a task is due but was missed or failed and is still eligible for retry, recovery attempts it automatically. Recovery runs at a fixed interval, not on cron; there is no `AutoRecoverConfig__Cron`.
 
 <a id="markdown-3101-是否开启自动补做" name="3101-是否开启自动补做"></a>
 #### 3.10.1. Enable automatic recovery
@@ -782,7 +773,7 @@ How often to check for missed tasks.
 <a id="markdown-3103-执行记录保留天数" name="3103-执行记录保留天数"></a>
 #### 3.10.3. Execution record retention
 
-Old execution records displayed on **Today's Tasks** are cleaned up after this many days.
+Old execution records for Bilibili tasks are cleaned up after this many days.
 
 | Field | Value |
 | --- | --- |

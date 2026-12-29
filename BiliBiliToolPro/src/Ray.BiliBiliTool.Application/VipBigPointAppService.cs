@@ -173,8 +173,7 @@ public class VipBigPointAppService(
         await DailyVipMallBuyMissionAsync(cancellationToken);
         await DailyAnimateTabMissionAsync(combine, ck, cancellationToken);
         await DailyFilmTabMissionAsync(combine, ck, cancellationToken);
-        // 观看剧集（ogvwatchnew）任务：需 access_key（TV 扫码），用户决定不做该任务，2026-10-24 关闭
-        // await DailyOgvWatchMissionAsync(combine, ck, cancellationToken);
+        await DailyOgvWatchMissionAsync(combine, ck, cancellationToken);
         await DailyTvOdBuyMissionAsync(cancellationToken);
         await DailyDressBuyAmountMissionAsync(cancellationToken);
     }
@@ -263,7 +262,7 @@ public class VipBigPointAppService(
             "日常任务",
             "ogvwatchnew",
             ck,
-            async (_, _) => await vipBigPointDomainService.CompleteOgvWatchAsync("ogvwatchnew", ck)
+            async (_, _) => await vipBigPointDomainService.CompleteV2Async("ogvwatchnew", ck)
         );
     }
 

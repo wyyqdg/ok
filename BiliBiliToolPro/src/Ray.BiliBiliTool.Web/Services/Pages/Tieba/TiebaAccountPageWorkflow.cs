@@ -4,6 +4,7 @@ using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Tieba;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Config.SQLite;
+using Ray.BiliBiliTool.DomainService.Dtos.Tieba;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 
 namespace Ray.BiliBiliTool.Web.Services.Pages.Tieba;
@@ -143,7 +144,7 @@ public class TiebaAccountPageWorkflow(
     )
     {
         var options = tiebaTaskOptions.CurrentValue;
-        var snapshot = await tiebaUpstreamDomainService.FetchAsync(
+        var snapshot = await FetchSnapshotAsync(
             options.UpstreamRepo,
             options.UpstreamBranch,
             options.UpstreamFile,
@@ -155,21 +156,7 @@ public class TiebaAccountPageWorkflow(
             snapshot.ScriptContent
         );
 
-        var provider = GetSqliteProvider();
-        provider.BatchSet(
-            new Dictionary<string, string>
-            {
-                [UpstreamShaKey] = snapshot.ScriptSha256,
-                [LocalShaKey] = snapshot.ScriptSha256,
-                [CommitShaKey] = snapshot.CommitSha ?? "",
-                [CommitTitleKey] = snapshot.CommitTitle ?? "",
-                [CommitDateKey] = snapshot.CommitDate ?? "",
-                [CheckedAtKey] = snapshot.CheckedAt.ToString("O"),
-                [LocalPathKey] = localPath,
-                [ScriptContentKey] = snapshot.ScriptContent,
-            }
-        );
-        ReloadConfiguration();
+        PersistSnapshot(snapshot, localPath, syncLocalCopy: true);
 
         logger?.LogInformation(
             "已同步上游脚本 {repo}/{branch}/{file}，SHA256={sha}",
@@ -180,6 +167,94 @@ public class TiebaAccountPageWorkflow(
         );
 
         return await GetUpstreamStateAsync();
+    }
+
+    public async Task<TiebaUpstreamState> CheckUpstreamAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        var options = tiebaTaskOptions.CurrentValue;
+        var snapshot = await FetchSnapshotAsync(
+            options.UpstreamRepo,
+            options.UpstreamBranch,
+            options.UpstreamFile,
+            cancellationToken
+        );
+
+        PersistSnapshot(snapshot, localPath: null, syncLocalCopy: false);
+
+        logger?.LogInformation(
+            "已检查上游脚本 {repo}/{branch}/{file}，SHA256={sha}",
+            snapshot.Repo,
+            snapshot.Branch,
+            snapshot.File,
+            snapshot.ScriptSha256
+        );
+
+        return await GetUpstreamStateAsync();
+    }
+
+    private async Task<TiebaUpstreamSnapshot> FetchSnapshotAsync(
+        string repo,
+        string branch,
+        string file,
+        CancellationToken cancellationToken
+    )
+    {
+        Exception? lastError = null;
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            try
+            {
+                return await tiebaUpstreamDomainService.FetchAsync(
+                    repo,
+                    branch,
+                    file,
+                    cancellationToken
+                );
+            }
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+            {
+                lastError = ex;
+                logger?.LogWarning(
+                    ex,
+                    "拉取贴吧上游脚本失败（第 {attempt}/3 次）",
+                    attempt
+                );
+                if (attempt < 3)
+                    await Task.Delay(TimeSpan.FromMilliseconds(400 * attempt), cancellationToken);
+            }
+        }
+
+        throw new InvalidOperationException(
+            $"拉取贴吧上游脚本失败，请稍后重试：{lastError?.Message ?? "未知错误"}",
+            lastError
+        );
+    }
+
+    private void PersistSnapshot(
+        TiebaUpstreamSnapshot snapshot,
+        string? localPath,
+        bool syncLocalCopy
+    )
+    {
+        var values = new Dictionary<string, string>
+        {
+            [UpstreamShaKey] = snapshot.ScriptSha256,
+            [CommitShaKey] = snapshot.CommitSha ?? "",
+            [CommitTitleKey] = snapshot.CommitTitle ?? "",
+            [CommitDateKey] = snapshot.CommitDate ?? "",
+            [CheckedAtKey] = snapshot.CheckedAt.ToString("O"),
+            [ScriptContentKey] = snapshot.ScriptContent,
+        };
+        if (syncLocalCopy)
+        {
+            values[LocalShaKey] = snapshot.ScriptSha256;
+            values[LocalPathKey] = localPath ?? "";
+        }
+
+        GetSqliteProvider().BatchSet(values);
+        ReloadConfiguration();
     }
 
     private string SaveLocalScript(string fileName, string content)

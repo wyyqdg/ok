@@ -8,15 +8,20 @@ using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Quartz;
 using Ray.BiliBiliTool.Web.Extensions;
+using Ray.BiliBiliTool.Web.Jobs;
+using Ray.BiliBiliTool.Web.Services;
 using Ray.BiliBiliTool.Web.Services.Pages.Schedules;
 
 namespace Ray.BiliBiliTool.Web.Components.Pages.Schedules;
 
 public partial class Schedules : ComponentBase, IDisposable
 {
-    private ScheduleJobFilter _filter = new();
-    private readonly Func<ScheduleModel, object> _groupDefinition = x => x.JobGroup;
-    private MudDataGrid<ScheduleModel> _scheduleDataGrid = new();
+    [Parameter]
+    public bool IsTieba { get; set; }
+
+    private readonly ScheduleJobFilter _filter = new();
+    private bool _loading = true;
+    private string? _loadError;
 
     [Inject]
     private ILogger<Schedules> Logger { get; set; } = null!;
@@ -35,19 +40,56 @@ public partial class Schedules : ComponentBase, IDisposable
 
     private ObservableCollection<ScheduleModel> ScheduledJobs { get; } = [];
 
-    private static Func<ScheduleModel, int, string> ScheduleRowStyleFunc =>
-        (model, i) =>
-        {
-            if (model.JobStatus == JobStatus.NoSchedule || model.JobStatus == JobStatus.Error)
-                return "background-color:var(--mud-palette-background-grey)";
+    private bool IsVisible(string? jobName) => (jobName == TiebaJob.Key.Name) == IsTieba;
 
-            return "";
-        };
+    private static string JobLabel(ScheduleModel model) => model.JobName switch
+    {
+        nameof(TiebaJob) => "贴吧签到",
+        nameof(LoginJob) => "登录",
+        nameof(TestBiliJob) => "账号测试",
+        nameof(VipPrivilegeJob) => "大会员福利",
+        nameof(AutoRecoverJob) => "自动补做",
+        _ => TaskCatalog.All.FirstOrDefault(task => task.JobName == model.JobName)?.DisplayName
+            ?? model.JobName ?? "未知任务",
+    };
+
+    private static string TimeLabel(DateTimeOffset? time) => time?.LocalDateTime.ToString("MM-dd HH:mm:ss") ?? "—";
+
+    private static string StatusLabel(JobStatus status) => status switch
+    {
+        JobStatus.Running => "运行中",
+        JobStatus.Idle => "待执行",
+        JobStatus.Paused => "已暂停",
+        JobStatus.NoSchedule => "已结束",
+        JobStatus.NoTrigger => "无计划",
+        _ => "异常",
+    };
+
+    private static Color StatusColor(JobStatus status) => status switch
+    {
+        JobStatus.Running => Color.Info,
+        JobStatus.Idle => Color.Success,
+        JobStatus.Error => Color.Error,
+        _ => Color.Default,
+    };
 
     protected override async Task OnInitializedAsync()
     {
         RegisterEventListeners();
-        await RefreshJobs();
+        try
+        {
+            await RefreshJobs();
+        }
+        catch (Exception error)
+        {
+            Logger.LogError(error, "Failed to load schedules");
+            _loadError = "计划任务加载失败，请稍后重试";
+            Snackbar.Add(_loadError, Severity.Error);
+        }
+        finally
+        {
+            _loading = false;
+        }
     }
 
     public void Dispose() => UnRegisterEventListeners();
@@ -89,13 +131,11 @@ public partial class Schedules : ComponentBase, IDisposable
         IAsyncEnumerable<ScheduleModel> jobs = SchedulerWorkflow.GetAllJobsAsync(_filter);
         await foreach (ScheduleModel job in jobs)
         {
-            ScheduledJobs.Add(job);
+            if (IsVisible(job.JobName))
+                ScheduledJobs.Add(job);
         }
 
-        if (ScheduledJobs.Any())
-            await _scheduleDataGrid.ExpandAllGroupsAsync();
-
-        await SchedulerWorkflow.EnrichWithLastExecutionAsync(ScheduledJobs);
+        await SchedulerWorkflow.EnrichWithLastExecutionAsync(ScheduledJobs.ToArray());
     }
 
     private void UnRegisterEventListeners()
@@ -197,6 +237,7 @@ public partial class Schedules : ComponentBase, IDisposable
                 .Where(s => s.JobName == jobKey.Name && s.JobGroup == jobKey.Group)
                 .ToList();
             modelList.ForEach(s => ScheduledJobs.Remove(s));
+            StateHasChanged();
         });
     }
 
@@ -292,6 +333,7 @@ public partial class Schedules : ComponentBase, IDisposable
                 model.NextTriggerTime = e.JobExecutionContext.NextFireTimeUtc;
                 model.JobStatus = JobStatus.Idle;
                 bool? isSuccess = e.JobExecutionContext.GetIsSuccess();
+                model.ExceptionMessage = null;
                 if (e.JobException != null)
                     model.ExceptionMessage = e.JobException.Message;
                 else if (isSuccess.HasValue && !isSuccess.Value)
@@ -304,6 +346,9 @@ public partial class Schedules : ComponentBase, IDisposable
 
     private async void SchedulerListenerSvc_OnJobScheduled(object? sender, EventArgs<ITrigger> e)
     {
+        if (!IsVisible(e.Args.JobKey.Name))
+            return;
+
         if (
             !_filter.IncludeSystemJobs
             && (
@@ -320,6 +365,7 @@ public partial class Schedules : ComponentBase, IDisposable
         {
             ScheduleModel model = await SchedulerWorkflow.GetScheduleModelAsync(e.Args);
             ScheduledJobs.Add(model);
+            StateHasChanged();
         });
     }
 
@@ -384,6 +430,7 @@ public partial class Schedules : ComponentBase, IDisposable
         var options = new DialogOptions
         {
             CloseOnEscapeKey = true,
+            CloseOnNavigation = true,
             FullWidth = true,
             MaxWidth = MaxWidth.Medium,
         };
@@ -399,7 +446,7 @@ public partial class Schedules : ComponentBase, IDisposable
                     )
                     : null,
         };
-        DialogSvc.ShowAsync<HistoryDialog>("Execution History", parameters, options);
+        DialogSvc.ShowAsync<HistoryDialog>("执行历史", parameters, options);
     }
 
     private void OnLogs(ScheduleModel model)
@@ -412,6 +459,7 @@ public partial class Schedules : ComponentBase, IDisposable
         var options = new DialogOptions
         {
             CloseOnEscapeKey = true,
+            CloseOnNavigation = true,
             FullWidth = true,
             MaxWidth = MaxWidth.Large,
         };
@@ -427,16 +475,17 @@ public partial class Schedules : ComponentBase, IDisposable
                     )
                     : null,
         };
-        DialogSvc.ShowAsync<LogsDialog>("Logs", parameters, options);
+        DialogSvc.ShowAsync<LogsDialog>("日志", parameters, options);
     }
 
     private async Task OnTriggerNow(ScheduleModel model)
     {
         bool? confirmed = await DialogSvc.ShowMessageBoxAsync(
-            title: "Confirm",
-            markupMessage: (MarkupString)"Do you want to trigger this job now?",
-            yesText: "Trigger",
-            cancelText: "Cancel"
+            title: "立即运行",
+            message: $"确认现在运行「{JobLabel(model)}」吗？",
+            yesText: "运行",
+            cancelText: "取消",
+            options: new DialogOptions { CloseOnNavigation = true, CloseOnEscapeKey = true }
         );
 
         if (confirmed != true)

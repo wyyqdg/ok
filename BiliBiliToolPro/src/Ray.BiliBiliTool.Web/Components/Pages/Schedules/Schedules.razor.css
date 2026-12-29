@@ -1,0 +1,9 @@
+.schedule-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.schedule-actions ::deep .mud-button-root {
+    min-width: 36px;
+}

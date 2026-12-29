@@ -1,35 +1,36 @@
-@rendermode InteractiveServer
-@attribute [StreamRendering]
 @using Ray.BiliBiliTool.Domain
 @using Ray.BiliBiliTool.Web.Extensions
 
 <MudDialog>
     <TitleContent>
-        <div class="d-flex">
-            <MudText Typo="Typo.h5">执行历史</MudText>
+        <div class="d-flex align-center">
+            <h2>执行历史</h2>
             <MudIconButton Icon="@Icons.Material.Filled.Refresh"
-                           OnClick="OnRefreshHistory" />
+                           aria-label="刷新执行历史" OnClick="OnRefreshHistory" />
         </div>
     </TitleContent>
     <DialogContent>
-        <MudContainer Style="max-height: 300px; overflow-y: scroll">
+        <MudContainer Style="max-height: 55dvh; overflow-y: auto; min-height: 0">
+            @if (ExecutionLogs.Count == 0)
+            {
+                <MudText Class="py-6" Align="Align.Center" Color="Color.Secondary">暂无执行记录</MudText>
+            }
             <MudTimeline TimelinePosition="TimelinePosition.Start" TimelineAlign="TimelineAlign.Start">
                 @{
-                    DateTimeOffset? lastDate = null;
+                    DateTime? lastDate = null;
 
                     foreach (var log in ExecutionLogs)
                     {
-                        if (lastDate == null ||
-                            lastDate.Value.Date != (log.FireTimeUtc?.Date ?? log.DateAddedUtc.Date))
+                        var localDate = (log.FireTimeUtc ?? log.DateAddedUtc).LocalDateTime.Date;
+                        if (lastDate != localDate)
                         {
-                            lastDate = log.FireTimeUtc.HasValue ? log.FireTimeUtc.Value.Date : log.DateAddedUtc.Date;
+                            lastDate = localDate;
                             <MudTimelineItem Color="Color.Primary" Size="Size.Medium">
                                 <MudText Typo="Typo.button">
-                                    @lastDate.Value.Date.ToLongDateString()
+                                    @localDate.ToString("yyyy 年 M 月 d 日")
                                 </MudText>
                             </MudTimelineItem>
                         }
-                        var finishTimeUtc = log.GetFinishTimeUtc();
                         @if (log.IsException ?? false)
                         {
                             <MudTimelineItem Color="Color.Transparent"
@@ -48,11 +49,11 @@
                                         }
                                     </MudText>
                                     <MudText Typo="Typo.body2" Class="mud-text-secondary">@log.GetShortExceptionMessage()</MudText>
-                                    <MudButton Variant="Variant.Text"
-                                            Class="pa-0 ma-0"
-                                            Style="text-transform:none;"
-                                            OnClick="@(() => OnMoreDetails(log, "Error Details"))"
-                                            Color="Color.Primary">错误详情</MudButton>
+                                    <details class="run-details">
+                                        <summary>错误详情</summary>
+                                        <pre>@log.ErrorMessage</pre>
+                                        <pre>@log.ExecutionLogDetail?.ErrorStackTrace</pre>
+                                    </details>
                                 </ItemContent>
                             </MudTimelineItem>
                         }
@@ -74,11 +75,11 @@
                                 </MudText>
                                 @if (log.ShowExecutionDetailButton())
                                 {
-                                    <MudButton Variant="Variant.Text"
-                                            Class="pa-0 ma-0"
-                                            Style="text-transform:none;"
-                                            OnClick="@(() => OnMoreDetails(log, "Execution Details"))"
-                                            Color="Color.Primary">执行详情</MudButton>
+                                    <details class="run-details">
+                                        <summary>执行详情</summary>
+                                        <pre>@log.Result</pre>
+                                        <pre>@log.ExecutionLogDetail?.ExecutionDetails</pre>
+                                    </details>
                                 }
                             </MudTimelineItem>
                         }

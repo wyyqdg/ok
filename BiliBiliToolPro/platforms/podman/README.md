@@ -1,6 +1,8 @@
 # Podman deployment
 
-Run the Web container with Podman instead of Docker.
+Run the Web container with Podman instead of Docker. The panel has **B 站** (`/`) and **贴吧** (`/Tieba`) pages; account management, task settings, schedules, logs, and the administrator account open in place. Only this one container is required; the old `app/` gateway is no longer part of the deployment.
+
+> **Image note:** The published images used in the examples below come from the upstream project and do not include this repository's rebuilt panel or Tieba integration. Build the image from this checkout and use `bili_tool_web:local` in the commands below.
 
 ## Prerequisites
 
@@ -21,6 +23,16 @@ podman info
 
 Podman can coexist with Docker and uses similar commands. Create host directories before mounting them; do not assume Podman will create missing bind-mount directories.
 
+## Build from this repository
+
+Run this from the application root, the directory that contains `Dockerfile` and `Directory.Packages.props`:
+
+```bash
+podman build -t bili_tool_web:local .
+```
+
+The build needs network access to restore NuGet packages and pull the .NET 10 base images.
+
 ## Run the container
 
 ### Minimal example
@@ -28,7 +40,7 @@ Podman can coexist with Docker and uses similar commands. Create host directorie
 This starts the container without publishing the Web port or persisting its data. Use the full example below for Web access and persistent account storage.
 
 ```bash
-podman run -itd --name="bili_tool_web" docker.io/zai7lou/bili_tool_web
+podman run -itd --name="bili_tool_web" bili_tool_web:local
 podman logs -f bili_tool_web
 ```
 
@@ -46,7 +58,7 @@ podman run -itd --name="bili_tool_web" \
     -e UnfollowBatchedTaskConfig__Cron="0 0 6 1 * ?" \
     -e VipBigPointConfig__Cron="0 7 1 * * *" \
     -e DailyTaskConfig__NumberOfCoins="5" \
-    docker.io/zai7lou/bili_tool_web
+    bili_tool_web:local
 podman logs -f bili_tool_web
 ```
 
@@ -59,18 +71,12 @@ podman exec -it bili_tool_web /bin/bash
 
 ## Sign in and add an account
 
-For the full example, open the Web panel on port `22330`. Images built from this source require `USER_WEB_INITIAL_ADMIN_PASSWORD` to be supplied through the container environment before creating the first `admin` account. Choose your own password; existing accounts retain their credentials. For prebuilt upstream images, follow that image's initialization instructions. Scan the QR code to add your account.
+For the full example, open the Web panel on port `22330`. The initial username is `admin` and the initial password is `BiliTool@2233`; change the password under **账户菜单 → 管理员账户** after your first sign-in.
 
-![Trigger account sign-in](../../docs/imgs/web-trigger-login.png)
+On **B 站**, choose **扫码登录** and scan the QR code with the Bilibili app. If an account is already configured, open **账号管理** first. Use **任务设置** for schedules and **计划与日志** to see upcoming runs and execution logs.
 
-![Scan the login QR code](../../docs/imgs/docker-login.png)
+For Tieba, switch to **贴吧** and choose **添加账号**. Use **签到设置** to set the time and intervals. The two pages do not share account cookies.
 
-## Build your own image (optional)
+## Upstream image
 
-The example pulls the [published Docker Hub image (`zai7lou/bili_tool_web`)](https://hub.docker.com/repository/docker/zai7lou/bili_tool_web). To build from source, run this at the repository root (which contains `Dockerfile`):
-
-```bash
-podman build -t TARGET_NAME .
-```
-
-Replace `TARGET_NAME` with your chosen image name and tag. Podman uses the same Dockerfile as the Docker deployment.
+The [published Docker Hub image (`zai7lou/bili_tool_web`)](https://hub.docker.com/repository/docker/zai7lou/bili_tool_web) belongs to the upstream project. It does not contain this repository's B 站 and 贴吧 pages. Use the local build described above, or publish your own image if the same build must run on multiple hosts.

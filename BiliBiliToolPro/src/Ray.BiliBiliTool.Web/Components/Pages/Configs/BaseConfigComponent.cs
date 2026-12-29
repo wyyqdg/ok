@@ -1,3 +1,4 @@
+using System.Text.Json;
 using BlazingQuartz.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Options;
@@ -22,9 +23,12 @@ public abstract class BaseConfigComponent<T> : ComponentBase
     [Inject]
     protected ILogger<BaseConfigComponent<T>> Logger { get; set; } = null!;
 
+    [CascadingParameter(Name = "PanelSaved")]
+    public EventCallback PanelSaved { get; set; }
+
     protected T _config = new();
     protected bool _isLoading = true;
-    protected MarkupString? _saveMessage;
+    protected string? _saveMessage;
     protected bool _saveSuccess;
 
     protected abstract IOptionsMonitor<T> OptionsMonitor { get; }
@@ -51,11 +55,14 @@ public abstract class BaseConfigComponent<T> : ComponentBase
 
         try
         {
-            _config = OptionsMonitor.CurrentValue;
+            _config = JsonSerializer.Deserialize<T>(
+                JsonSerializer.SerializeToUtf8Bytes(OptionsMonitor.CurrentValue)
+            )!;
         }
         catch (Exception ex)
         {
-            _saveMessage = new MarkupString($"Failed to load configuration: {ex.Message}");
+            Logger.LogError(ex, "Failed to load {ConfigType}", typeof(T).Name);
+            _saveMessage = "读取配置失败，请重新加载。";
             _saveSuccess = false;
         }
         finally
@@ -102,12 +109,14 @@ public abstract class BaseConfigComponent<T> : ComponentBase
                 await ControlScheduledJobAsyc(jobKey, _config.IsEnable);
             }
 
-            _saveMessage = GetSaveSuccessMessage();
+            _saveMessage = "配置已保存。";
             _saveSuccess = true;
+            await PanelSaved.InvokeAsync();
         }
         catch (Exception ex)
         {
-            _saveMessage = new MarkupString($"Failed to save configuration: {ex.Message}");
+            Logger.LogError(ex, "Failed to save {ConfigType}", typeof(T).Name);
+            _saveMessage = $"保存配置失败：{ex.Message}";
             _saveSuccess = false;
         }
         finally
@@ -117,15 +126,8 @@ public abstract class BaseConfigComponent<T> : ComponentBase
         }
     }
 
-    // Global kill switch: when cron scheduling is off, saving config must not
-    // resume triggers or reschedule crons, otherwise tasks would fire automatically again.
-    private bool CronJobsEnabled => Configuration.GetValue("SchedulerConfig:EnableCronJobs", true);
-
     private async Task ControlScheduledJobAsyc(JobKey jobKey, bool isEnable)
     {
-        if (!CronJobsEnabled)
-            return;
-
         var triggerName = GetTriggerName(jobKey);
         var triggerGroup = Constants.BiliJobGroup;
 
@@ -143,9 +145,6 @@ public abstract class BaseConfigComponent<T> : ComponentBase
 
     private async Task UpdateJobCronAsync(JobKey jobKey, string? cronExpression)
     {
-        if (!CronJobsEnabled)
-            return;
-
         if (string.IsNullOrWhiteSpace(cronExpression) || SchedulerFactory == null)
             return;
 
@@ -171,20 +170,6 @@ public abstract class BaseConfigComponent<T> : ComponentBase
         {
             Logger.LogError(ex, "Failed to update cron expression for job {JobKey}", jobKey);
         }
-    }
-
-    private MarkupString GetSaveSuccessMessage()
-    {
-        var jobKey = GetJobKey();
-        if (jobKey == null)
-        {
-            return new MarkupString("Configuration saved successfully!");
-        }
-
-        var status = _config.IsEnable ? "enabled" : "disabled";
-        return new MarkupString(
-            $"Configuration saved successfully!<br/>{jobKey} has been {status}."
-        );
     }
 
     private SqliteConfigurationProvider? GetSqliteConfigurationProvider()

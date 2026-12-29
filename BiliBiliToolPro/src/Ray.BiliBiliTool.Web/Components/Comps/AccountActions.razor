@@ -1,0 +1,47 @@
+@inject IDialogService DialogService
+
+<div class="account-actions">
+    <MudButton Size="Size.Small" Color="Color.Primary" Disabled="Disabled" OnClick="Probe">@(Probing ? "检测中…" : "检测")</MudButton>
+    <MudButton Size="Size.Small" Disabled="Disabled" OnClick="Edit">编辑</MudButton>
+    <MudMenu Icon="@Icons.Material.Filled.MoreHoriz" Size="Size.Small" AriaLabel="更多账号操作" Disabled="Disabled"
+             AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+        @if (Count > 1)
+        {
+            <MudMenuItem Icon="@Icons.Material.Filled.ArrowUpward" Disabled="@(Index == 0)" OnClick="MoveUp">上移</MudMenuItem>
+            <MudMenuItem Icon="@Icons.Material.Filled.ArrowDownward" Disabled="@(Index == Count - 1)" OnClick="MoveDown">下移</MudMenuItem>
+            <MudDivider />
+        }
+        <MudMenuItem Icon="@Icons.Material.Outlined.Delete" IconColor="Color.Error" OnClick="ConfirmDeleteAsync">删除账号</MudMenuItem>
+    </MudMenu>
+</div>
+
+@code {
+    public static readonly DialogOptions Options = new()
+    {
+        CloseOnEscapeKey = true,
+        CloseOnNavigation = true,
+        FullWidth = true,
+        MaxWidth = MaxWidth.Small,
+    };
+
+    [Parameter, EditorRequired] public string AccountName { get; set; } = string.Empty;
+    [Parameter] public int Index { get; set; }
+    [Parameter] public int Count { get; set; }
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool Probing { get; set; }
+    [Parameter] public EventCallback Probe { get; set; }
+    [Parameter] public EventCallback Edit { get; set; }
+    [Parameter] public EventCallback MoveUp { get; set; }
+    [Parameter] public EventCallback MoveDown { get; set; }
+    [Parameter] public EventCallback Delete { get; set; }
+
+    private async Task ConfirmDeleteAsync()
+    {
+        var confirmed = await DialogService.ShowMessageBoxAsync(
+            "删除账号", $"确定删除「{AccountName}」吗？此操作不可撤销。",
+            yesText: "删除", cancelText: "取消", options: Options
+        );
+        if (confirmed == true && !Disabled)
+            await Delete.InvokeAsync();
+    }
+}

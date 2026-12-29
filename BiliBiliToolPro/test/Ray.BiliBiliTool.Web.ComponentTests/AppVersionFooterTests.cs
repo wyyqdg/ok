@@ -9,9 +9,6 @@ using Xunit;
 
 namespace Ray.BiliBiliTool.Web.ComponentTests;
 
-/// <summary>
-/// 侧边栏底部常驻的「应用版本」。
-/// </summary>
 public class AppVersionFooterTests : ComponentTestBase
 {
     private const string TestVersion = "4.0.8-alpha.3";
@@ -29,6 +26,7 @@ public class AppVersionFooterTests : ComponentTestBase
         var cut = Render<AppVersionFooter>();
 
         cut.Markup.Should().Contain($"版本号：{TestVersion}");
+        cut.Find("a").GetAttribute("href").Should().Be(Config.Constants.SourceCodeUrl);
     }
 
     [Fact]

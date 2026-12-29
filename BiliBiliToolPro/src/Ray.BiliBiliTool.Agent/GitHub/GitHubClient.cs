@@ -15,9 +15,6 @@ public interface IGitHubClient
         string branch,
         CancellationToken cancellationToken
     );
-
-    /// <summary>读取仓库的最新 Release</summary>
-    Task<GitHubRelease?> GetLatestReleaseAsync(string repo, CancellationToken cancellationToken);
 }
 
 /// <inheritdoc cref="IGitHubClient" />
@@ -40,25 +37,6 @@ public class GitHubClient(IHttpClientFactory httpClientFactory, ILogger<GitHubCl
             return null;
 
         return new GitHubCommit(
-            LastSegment(EntryId(entry)),
-            entry.Element(Atom + "title")?.Value?.Trim() ?? string.Empty,
-            entry.Element(Atom + "updated")?.Value ?? string.Empty
-        );
-    }
-
-    public async Task<GitHubRelease?> GetLatestReleaseAsync(
-        string repo,
-        CancellationToken cancellationToken
-    )
-    {
-        var entry = await ReadFirstEntryAsync(
-            $"https://github.com/{repo}/releases.atom",
-            cancellationToken
-        );
-        if (entry is null)
-            return null;
-
-        return new GitHubRelease(
             LastSegment(EntryId(entry)),
             entry.Element(Atom + "title")?.Value?.Trim() ?? string.Empty,
             entry.Element(Atom + "updated")?.Value ?? string.Empty

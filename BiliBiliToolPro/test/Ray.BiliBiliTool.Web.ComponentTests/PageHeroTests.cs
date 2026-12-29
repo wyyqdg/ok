@@ -1,7 +1,6 @@
 using Bunit;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
-using MudBlazor;
 using MudBlazor.Services;
 using Ray.BiliBiliTool.Web.Components.Comps;
 using Xunit;
@@ -17,39 +16,22 @@ public class PageHeroTests : ComponentTestBase
     }
 
     [Theory]
-    [InlineData(Size.Large, "app-hero-large")]
-    [InlineData(Size.Medium, "app-hero-medium")]
-    [InlineData(Size.Small, "app-hero-small")]
-    public void RenderComponent_SelectedSize_RendersAccessibleHeadingAndTier(
-        Size size,
-        string cssClass
+    [InlineData(false, "B 站任务", "/", "任务设置")]
+    [InlineData(true, "贴吧签到", "/Tieba", "签到设置")]
+    public void Header_HasOneHeadingAndActionsForTheCurrentPlatform(
+        bool isTieba, string title, string path, string settings
     )
     {
-        var cut = Render<PageHero>(parameters =>
-            parameters
-                .Add(p => p.Size, size)
-                .Add(p => p.Title, "页面标题")
-                .Add(p => p.Description, "页面说明")
+        var header = Render<PageHero>(parameters => parameters
+            .Add(hero => hero.IsTieba, isTieba)
+            .Add(hero => hero.Title, title)
+            .Add(hero => hero.Description, "页面说明")
         );
 
-        cut.Find("h1").TextContent.Should().Be("页面标题");
-        cut.Find(".app-hero-description").TextContent.Should().Be("页面说明");
-        cut.Find(".app-hero").ClassList.Should().Contain(cssClass);
-    }
-
-    [Fact]
-    public void RenderComponent_ProvidedActions_RendersActionContent()
-    {
-        var cut = Render<PageHero>(parameters =>
-            parameters
-                .Add(p => p.Title, "账号管理")
-                .Add(p => p.Description, "管理账号")
-                .Add(
-                    p => p.Actions,
-                    builder => builder.AddMarkupContent(0, "<button>添加账号</button>")
-                )
-        );
-
-        cut.Find(".app-hero-actions button").TextContent.Should().Be("添加账号");
+        header.FindAll("h1").Single().TextContent.Should().Be(title);
+        header.Find(".panel-header p").TextContent.Should().Be("页面说明");
+        header.FindAll("a").Should().HaveCount(2);
+        header.Find($"a[href='{path}?panel=settings']").TextContent.Should().Contain(settings);
+        header.Find($"a[href='{path}?panel=schedules']").TextContent.Should().Contain("计划与日志");
     }
 }

@@ -411,22 +411,20 @@ public interface IApiApi
     );
 
     /// <summary>
-    /// 开始观看剧集任务，返回 watch_count_down_cfg（task_id/token）
+    /// 开始观看剧集任务
+    /// NOTE: HTTP verb unknown — stub method without Refit verb attribute
     /// </summary>
-    [Headers("Referer: https://big.bilibili.com/mobile/bigPoint/task")]
-    [Post("/pgc/activity/deliver/material/receive")]
     Task<BiliApiResponse<StartOgvWatchResponse>> StartOgvWatchAsync(
-        [Body(BodySerializationMethod.UrlEncoded)] StartOgvWatchRequest request,
+        StartOgvWatchRequest request,
         [Header("Cookie")] string ck
     );
 
     /// <summary>
-    /// 上报完成观看剧集任务（需 access_key + task_sign + sign）
+    /// 完成观看剧集任务
+    /// NOTE: HTTP verb unknown — stub method without Refit verb attribute
     /// </summary>
-    [Headers("Referer: https://big.bilibili.com/mobile/bigPoint/task")]
-    [Post("/pgc/activity/deliver/task/complete")]
     Task<BiliApiResponse> CompleteOgvWatchAsync(
-        [Body(BodySerializationMethod.UrlEncoded)] CompleteOgvWatchRequest request,
+        CompleteOgvWatchRequest request,
         [Header("Cookie")] string ck
     );
 

@@ -9,7 +9,7 @@ using Ray.BiliBiliTool.Agent.Tieba.Dtos;
 namespace Ray.BiliBiliTool.Agent.Tieba;
 
 /// <summary>
-/// 百度贴吧开放接口客户端。请求参数与签名规则对齐上游脚本（agluo/ql-script-hub）。
+/// 百度贴吧开放接口客户端。请求参数与签名规则对齐上游脚本（Sitoi/dailycheckin）。
 /// </summary>
 public interface ITiebaApi
 {

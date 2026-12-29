@@ -21,6 +21,7 @@ public static class TaskTypeFactory
         typeof(IVipBigPointAppService),
         typeof(IUnfollowBatchedTaskAppService),
         typeof(ITiebaTaskAppService),
+        typeof(IWatchLaterCleanupAppService),
     ];
 
     private static readonly List<TaskTypeItem> All = [];

@@ -8,7 +8,7 @@ namespace Ray.BiliBiliTool.DomainService;
 
 /// <summary>
 /// 贴吧签到编排：校验登录状态 → 拉取关注的贴吧 → 逐个签到。
-/// 请求参数与节奏控制对齐上游脚本（agluo/ql-script-hub）。
+/// 请求参数与节奏控制对齐上游脚本（Sitoi/dailycheckin）。
 /// </summary>
 public class TiebaDomainService(ITiebaApi tiebaApi, ILogger<TiebaDomainService> logger)
     : ITiebaDomainService

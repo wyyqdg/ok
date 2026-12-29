@@ -8,7 +8,6 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.VipBigPoint;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.VipBigPoint.ThreeDaysSign;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ShowApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
-using Ray.BiliBiliTool.Agent.BiliBiliAgent.Utils;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
 using Ray.BiliBiliTool.DomainService.Dtos;
@@ -115,30 +114,7 @@ public class VipBigPointDomainService(
             ck.ToString()
         );
         if (re.Code != 0 || re.Data is null)
-        {
-            // The sign endpoint may answer with a transient error (e.g. 6007000) after
-            // the score has already been granted, and the status endpoint can lag behind.
-            for (var attempt = 0; attempt < 3; attempt++)
-            {
-                await Task.Delay(3 * 1000);
-                var signedInfo = await apiApi.GetThreeDaySignAsync(
-                    new ThreeDaySignRequest { csrf = ck.BiliJct },
-                    ck.ToString()
-                );
-                if (signedInfo.Data?.three_day_sign.signed == true)
-                {
-                    logger.LogWarning(
-                        "签到接口返回失败但状态已为已签到，按成功处理：{re}",
-                        re.ToJsonStr()
-                    );
-                    logger.LogInformation("签到成功");
-                    signedInfo.Data?.LogPointInfo(logger);
-                    return;
-                }
-            }
-
             throw new BiliBusinessException(re.ToJsonStr());
-        }
 
         logger.LogInformation("签到成功");
         logger.LogInformation(re.Data.ToString());
@@ -209,27 +185,11 @@ public class VipBigPointDomainService(
         //确认
         if (re)
         {
-            // The task state can lag behind the score grant, so re-check a few times.
-            var success = false;
-            for (var attempt = 0; attempt < 3; attempt++)
-            {
-                var combine = await GetCombineAsync(ck);
-                module = combine.Task_info.Modules.FirstOrDefault(x => x.module_title == moduleCode);
-                bonusTask = module?.common_task_item.FirstOrDefault(x => x.task_code == taskCode);
-                success = bonusTask is { state: 3, complete_times: >= 1 };
-                if (success)
-                    break;
-                await Task.Delay(3 * 1000);
-            }
-
-            if (success)
-                logger.LogInformation("确认：成功，经验 +10");
-            else
-                logger.LogWarning(
-                    "确认：任务状态未更新 state={state} complete_times={times}",
-                    bonusTask?.state,
-                    bonusTask?.complete_times
-                );
+            var combine = await GetCombineAsync(ck);
+            module = combine.Task_info.Modules.FirstOrDefault(x => x.module_title == moduleCode);
+            bonusTask = module?.common_task_item.FirstOrDefault(x => x.task_code == taskCode);
+            var success = bonusTask is { state: 3, complete_times: >= 1 };
+            logger.LogInformation("确认：{re}", success ? "成功，经验 +10" : "失败");
         }
     }
 
@@ -299,90 +259,13 @@ public class VipBigPointDomainService(
         return false;
     }
 
-    /// <summary>
-    /// 观看剧集任务（ogvwatchnew）完整流程：
-    /// 开始观看（deliver/material/receive）获取 task_id/token，
-    /// 再上报完成（deliver/task/complete，需 access_key + task_sign + sign）。
-    /// 参考 bruno/api.bilibili.com/pgc/activity 与上游 issue #1195。
-    /// </summary>
-    public async Task<bool> CompleteOgvWatchAsync(string taskCode, BiliCookie ck)
-    {
-        var accessKey = BiliAccessKeyProvider.GetAccessKey();
-        if (string.IsNullOrWhiteSpace(accessKey))
-        {
-            logger.LogInformation(
-                "未配置 access_key，无法完成观看剧集任务（需 TV 扫码获取 access_key 后写入 config/bili_access_key.json）"
-            );
-            return true; // 返回 true 让外层重新查询任务状态并如实汇报
-        }
-
-        // 开始观看，获取本次观看任务的 task_id 和 token
-        var startRequest = new StartOgvWatchRequest { access_key = accessKey };
-        var start = await apiApi.StartOgvWatchAsync(startRequest, ck.ToString());
-        var cfg = start.Data?.watch_count_down_cfg;
-        if (start.Code != 0 || cfg is null || cfg.task_id == 0 || string.IsNullOrEmpty(cfg.token))
-        {
-            logger.LogInformation("开始观看失败：{msg}", start.ToJsonStr());
-            return true;
-        }
-        logger.LogInformation("开始观看成功，task_id={task_id}", cfg.task_id);
-
-        // 上报完成。APP 签名：先排除 sign/task_sign 算出 task_sign，再带上 task_sign 算出 sign
-        var timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var parameters = new Dictionary<string, string>
-        {
-            ["access_key"] = accessKey,
-            ["appkey"] = AppSignHelper.AppKey,
-            ["build"] = startRequest.build,
-            ["c_locale"] = startRequest.c_locale,
-            ["channel"] = startRequest.channel,
-            ["disable_rcmd"] = "0",
-            ["mobi_app"] = "android",
-            ["platform"] = "android",
-            ["s_locale"] = startRequest.s_locale,
-            ["task_id"] = cfg.task_id.ToString(),
-            ["timestamp"] = timestamp.ToString(),
-            ["token"] = cfg.token,
-            ["ts"] = (timestamp / 1000).ToString(),
-        };
-        var taskSign = AppSignHelper.Sign(parameters);
-        parameters["task_sign"] = taskSign;
-        var sign = AppSignHelper.Sign(parameters);
-
-        var completeRequest = new CompleteOgvWatchRequest
-        {
-            access_key = accessKey,
-            appkey = AppSignHelper.AppKey,
-            task_id = cfg.task_id,
-            token = cfg.token,
-            task_sign = taskSign,
-            timestamp = timestamp,
-            ts = timestamp / 1000,
-            sign = sign,
-        };
-        var re = await apiApi.CompleteOgvWatchAsync(completeRequest, ck.ToString());
-        if (re.Code == 0)
-            logger.LogInformation("上报完成成功");
-        else
-            // 上游 issue #1195：上报即使返回错误码，任务也可能实际完成，以状态确认为准
-            logger.LogInformation("上报完成返回：{msg}（以任务状态确认为准）", re.ToJsonStr());
-
-        return true;
-    }
-
     #region private
 
     /// <summary>
     /// 领取任务
     /// </summary>
-    private async Task TryReceive(string? taskCode, BiliCookie ck)
+    private async Task TryReceive(string taskCode, BiliCookie ck)
     {
-        if (string.IsNullOrEmpty(taskCode))
-        {
-            logger.LogInformation("任务编码缺失，跳过领取");
-            return;
-        }
-
         BiliApiResponse? re = null;
         try
         {

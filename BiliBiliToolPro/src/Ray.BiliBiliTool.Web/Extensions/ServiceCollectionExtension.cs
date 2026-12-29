@@ -8,7 +8,6 @@ using Ray.BiliBiliTool.DomainService.Extensions;
 using Ray.BiliBiliTool.Infrastructure.Extensions;
 using Ray.BiliBiliTool.Web.Auth;
 using Ray.BiliBiliTool.Web.Services;
-using Ray.BiliBiliTool.Web.Services.ControlCenter;
 using Ray.BiliBiliTool.Web.Services.Pages.Admin;
 using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount;
 using Ray.BiliBiliTool.Web.Services.Pages.Configs;
@@ -52,11 +51,6 @@ public static class ServiceCollectionExtension
         services.AddSingleton<IBiliAccountProbe, BiliAccountProbe>();
         services.AddScoped<TaskRecoveryExecutor>();
         services.AddScoped<ITodayTaskService, TodayTaskService>();
-
-        // 签到总控：手动触发、一次性执行所有已开启任务
-        services.AddSingleton<ControlCenterState>();
-        services.AddScoped<SignInControlCenter>();
-        services.AddSingleton<ControlCenterService>();
 
         return services;
     }

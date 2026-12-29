@@ -11,7 +11,7 @@ public class TaskInfo
     [Obsolete(
         "The sign result comes from combine API is not correct, use IVipBigPointApi.GetThreeDaySignAsync instead."
     )]
-    public SingTaskItem? Sing_task_item { get; set; }
+    public required SingTaskItem Sing_task_item { get; set; }
 }
 
 public class SingTaskItem
@@ -29,20 +29,20 @@ public class SingTaskItem
 
 public class ModuleItem
 {
-    public string? module_title { get; set; }
+    public required string module_title { get; set; }
 
     public List<CommonTaskItem> common_task_item { get; set; } = [];
 }
 
 public class CommonTaskItem
 {
-    public string? title { get; set; }
+    public required string title { get; set; }
 
     public string? subtitle { get; set; }
 
     public string? explain { get; set; }
 
-    public string? task_code { get; set; }
+    public required string task_code { get; set; }
 
     /// <summary>
     /// 状态 0-未领取 3-已完成

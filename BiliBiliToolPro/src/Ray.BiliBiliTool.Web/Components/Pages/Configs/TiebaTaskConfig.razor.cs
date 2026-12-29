@@ -8,10 +8,24 @@ namespace Ray.BiliBiliTool.Web.Components.Pages.Configs;
 
 public partial class TiebaTaskConfig : BaseConfigComponent<TiebaTaskOptions>
 {
+    private bool _referenceExpanded;
+
     [Inject]
     private IOptionsMonitor<TiebaTaskOptions> TiebaTaskOptionsMonitor { get; set; } = null!;
 
     protected override IOptionsMonitor<TiebaTaskOptions> OptionsMonitor => TiebaTaskOptionsMonitor;
 
     protected override JobKey GetJobKey() => TiebaJob.Key;
+
+    protected override Task HandleValidSubmitAsync()
+    {
+        if (_config.SignIntervalMinMs > _config.SignIntervalMaxMs || _config.RestMinMs > _config.RestMaxMs)
+        {
+            _saveMessage = "签到间隔和休息时间的下限不能大于上限。";
+            _saveSuccess = false;
+            return Task.CompletedTask;
+        }
+
+        return base.HandleValidSubmitAsync();
+    }
 }

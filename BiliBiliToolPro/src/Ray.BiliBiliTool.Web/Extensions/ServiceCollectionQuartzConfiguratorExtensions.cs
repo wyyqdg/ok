@@ -111,6 +111,13 @@ public static class ServiceCollectionQuartzConfiguratorExtensions
 
         // 贴吧签到 job
         AddBiliJob<TiebaJob>(quartz, TiebaJob.Key, "TiebaTaskConfig:Cron", configuration);
+        // Watch later cleanup job
+        AddBiliJob<WatchLaterCleanupJob>(
+            quartz,
+            WatchLaterCleanupJob.Key,
+            "WatchLaterCleanupTaskConfig:Cron",
+            configuration
+        );
 
         // 自动补做 job：固定间隔触发（不是 Cron），用于补跑今天漏做的任务
         var autoRecoverInterval = Math.Clamp(

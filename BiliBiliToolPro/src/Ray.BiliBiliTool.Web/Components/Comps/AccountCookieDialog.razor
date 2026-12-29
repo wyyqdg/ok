@@ -1,0 +1,58 @@
+@using Ray.BiliBiliTool.Agent
+@using Ray.BiliBiliTool.Agent.Tieba
+@using Ray.BiliBiliTool.Domain.Exceptions
+@using Ray.BiliBiliTool.Infrastructure.Cookie
+
+<MudDialog>
+    <DialogContent>
+        <MudTextField @bind-Value="_value" Label="Cookie" Lines="5" Variant="Variant.Outlined"
+                      Immediate="true" autocomplete="off" spellcheck="false" autocapitalize="off"
+                      @bind-Value:after="ClearError" Error="_invalid" ErrorText="@Requirements" HelperText="@Requirements" />
+    </DialogContent>
+    <DialogActions>
+        <MudButton OnClick="Dialog.Cancel">取消</MudButton>
+        <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="Save" Disabled="@string.IsNullOrWhiteSpace(_value)">
+            @(CookieStr is null ? "添加" : "保存")
+        </MudButton>
+    </DialogActions>
+</MudDialog>
+
+@code {
+    [CascadingParameter] private IMudDialogInstance Dialog { get; set; } = null!;
+    [Parameter] public string? CookieStr { get; set; }
+    [Parameter] public bool IsTieba { get; set; }
+
+    private string _value = "";
+    private bool _invalid;
+    private string Requirements => IsTieba
+        ? "请填写包含 BDUSS 的贴吧 Cookie。"
+        : "请填写包含有效 DedeUserID、SESSDATA 和 bili_jct 的 B 站 Cookie。";
+
+    protected override void OnInitialized() => _value = CookieStr ?? "";
+
+    private void ClearError() => _invalid = false;
+
+    private void Save()
+    {
+        var value = _value.Trim();
+        _invalid = IsTieba
+            ? string.IsNullOrWhiteSpace(TiebaApi.ReadCookieValue(value, "BDUSS"))
+            : !ValidBiliCookie(value);
+        if (!_invalid)
+            Dialog.Close(DialogResult.Ok(value));
+    }
+
+    private static bool ValidBiliCookie(string value)
+    {
+        var cookie = CookieStrFactory<BiliCookie>.CreateNew(value);
+        try
+        {
+            cookie.Check();
+            return long.TryParse(cookie.UserId, out var userId) && userId > 0;
+        }
+        catch (BiliValidationException)
+        {
+            return false;
+        }
+    }
+}

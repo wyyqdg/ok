@@ -6,13 +6,10 @@ using Ray.BiliBiliTool.Web.Services.Pages.Schedules;
 
 namespace Ray.BiliBiliTool.Web.Components.Pages.Schedules;
 
-public partial class LogsDialog : ComponentBase
+public partial class LogsDialog : ComponentBase, IDisposable
 {
     [CascadingParameter]
     private IMudDialogInstance MudDialog { get; set; } = null!;
-
-    [Inject]
-    private IDialogService DialogSvc { get; set; } = null!;
 
     [Inject]
     private ILogsDialogWorkflow LogsWorkflow { get; set; } = null!;
@@ -27,68 +24,62 @@ public partial class LogsDialog : ComponentBase
 
     void Close() => MudDialog.Cancel();
 
-    private List<BiliLogs> _logs = new();
-    private bool _loading = true;
-    private Timer? _timer;
-    private CancellationTokenSource _cancellationTokenSource = new();
-    private ElementReference _logContainerReference;
+    private List<BiliLogs> _logs = [];
+    private readonly CancellationTokenSource _lifetime = new();
+    private bool _loading;
+    private bool _loadError;
     private string? _fireInstanceId;
+    private PeriodicTimer? _timer;
 
-    protected override async Task OnInitializedAsync()
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private async Task RefreshAsync()
     {
-        _fireInstanceId = await LogsWorkflow.GetLatestRunInstanceIdAsync(
-            JobKey.Name,
-            TriggerKey!.Name
-        );
-
-        if (_fireInstanceId == null)
-        {
+        if (_loading || TriggerKey is null || _lifetime.IsCancellationRequested)
             return;
-        }
 
-        await OnRefreshLogs();
-        _timer = new Timer(
-            async _ =>
-            {
-                await InvokeAsync(async () =>
-                {
-                    await OnRefreshLogs();
-                    StateHasChanged();
-                });
-            },
-            null,
-            TimeSpan.Zero,
-            TimeSpan.FromSeconds(3)
-        );
-
-        await base.OnInitializedAsync();
-    }
-
-    private async Task OnRefreshLogs()
-    {
         _loading = true;
-
+        _loadError = false;
+        var token = _lifetime.Token;
         try
         {
-            _logs = await LogsWorkflow.GetLogsForRunAsync(
-                _fireInstanceId!,
-                300,
-                _cancellationTokenSource.Token
-            );
+            _fireInstanceId ??= await LogsWorkflow.GetLatestRunInstanceIdAsync(JobKey.Name, TriggerKey.Name);
+            if (_fireInstanceId is null || token.IsCancellationRequested)
+                return;
+
+            _logs = await LogsWorkflow.GetLogsForRunAsync(_fireInstanceId, 300, token);
+            if (_timer is null && !token.IsCancellationRequested)
+            {
+                _timer = new PeriodicTimer(TimeSpan.FromSeconds(3));
+                _ = MonitorAsync(_timer, token);
+            }
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception)
         {
-            // 在生产环境中应该使用日志系统记录异常
-            Console.WriteLine($"加载日志失败: {ex.Message}");
+            _loadError = true;
         }
         finally
         {
             _loading = false;
-            StateHasChanged();
         }
     }
 
-    private string GetLogLevelClass(string logLevel)
+    private async Task MonitorAsync(PeriodicTimer timer, CancellationToken token)
+    {
+        try
+        {
+            while (await timer.WaitForNextTickAsync(token))
+            {
+                await RefreshAsync();
+                if (!token.IsCancellationRequested)
+                    StateHasChanged();
+            }
+        }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+    }
+
+    private static string GetLogLevelClass(string logLevel)
     {
         return logLevel.ToLower() switch
         {
@@ -99,16 +90,10 @@ public partial class LogsDialog : ComponentBase
         };
     }
 
-    private void ClearDisplay()
-    {
-        _logs.Clear();
-        StateHasChanged();
-    }
-
     public void Dispose()
     {
+        _lifetime.Cancel();
         _timer?.Dispose();
-        _cancellationTokenSource.Cancel();
-        _cancellationTokenSource.Dispose();
+        _lifetime.Dispose();
     }
 }

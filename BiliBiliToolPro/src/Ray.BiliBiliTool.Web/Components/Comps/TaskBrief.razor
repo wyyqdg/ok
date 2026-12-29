@@ -2,14 +2,22 @@
 
 @if (TaskHelpCatalog.Introduction(TaskKey, ItemKey) is { } introduction)
 {
-    <p class="today-task-introduction">@introduction</p>
-    @if (TaskHelpCatalog.ConfigurationUrl(TaskKey, ItemKey) is { } url)
-    {
-        <MudLink Href="@url" Class="today-task-help-link">功能说明与设置</MudLink>
-    }
+    <details class="task-brief">
+        <summary>@Label</summary>
+        <p>@introduction</p>
+        @if (TaskHelpCatalog.ConfigurationUrl(TaskKey, ItemKey) is { } url)
+        {
+            <MudLink Href="@url" Typo="Typo.body2">任务设置</MudLink>
+        }
+    </details>
+}
+else
+{
+    <span>@Label</span>
 }
 
 @code {
     [Parameter, EditorRequired] public string TaskKey { get; set; } = "";
     [Parameter] public string? ItemKey { get; set; }
+    [Parameter] public string Label { get; set; } = "任务说明";
 }

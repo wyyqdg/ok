@@ -1,14 +1,51 @@
-# Run the Console application locally or on a server
+# Run the application locally or on a server
 
-Download a package from the [BiliBiliToolPro releases page](https://github.com/RayWangQvQ/BiliBiliToolPro/releases), extract it, and run the executable for your operating system. For a source checkout, install the .NET SDK specified in [`global.json`](../global.json) (`10.0.300` with compatible feature-band roll-forward), open `Ray.BiliBiliTool.sln` in your IDE, or run the Console project with `dotnet run --project src/Ray.BiliBiliTool.Console -- --runTasks=Login`. The Console `RunTasks` setting in `src/Ray.BiliBiliTool.Console/appsettings.json` selects which tasks to run; `--runTasks=Login` starts QR-code login.
+This repository has two hosts. The **Web panel** (`Ray.BiliBiliTool.Web`) is the primary deployment and provides the B 站 and 贴吧 pages. The **Console host** (`Ray.BiliBiliTool.Console`) runs tasks from a release package or an external scheduler.
+
+Source commands below are relative to the application root, the directory containing `Ray.BiliBiliTool.sln` and `Dockerfile`.
 
 ## Contents
 
-- [1. Framework-dependent package (.NET 10)](#1-framework-dependent-package-net-10)
-- [2. Windows](#2-windows)
-- [3. Linux](#3-linux)
-- [4. macOS](#4-macos)
-- [5. Configuration](#5-configuration)
+- [Web panel](#web-panel)
+- [Console application](#console-application)
+  - [1. Framework-dependent package (.NET 10)](#1-framework-dependent-package-net-10)
+  - [2. Windows](#2-windows)
+  - [3. Linux](#3-linux)
+  - [4. macOS](#4-macos)
+  - [5. Configuration](#5-configuration)
+
+## Web panel
+
+Install the .NET SDK pinned in [`global.json`](../global.json) (`10.0.300` with compatible feature-band roll-forward). For containers, use the [Docker](../platforms/docker/README.md) or [Podman](../platforms/podman/README.md) guide instead.
+
+Run from the Web project directory so the relative `config/` path stays inside the project:
+
+```bash
+cd src/Ray.BiliBiliTool.Web
+mkdir -p config
+dotnet run --launch-profile http
+```
+
+Open `http://localhost:5080`. The initial username is `admin` and the initial password is `BiliTool@2233`; change it under **账户菜单 → 管理员账户**. The SQLite database is created at `config/BiliBiliTool.db` under the working directory.
+
+- Add B 站 accounts and run or redo daily tasks on `/`.
+- Add Tieba accounts and check in on `/Tieba`; set its schedule under **签到设置**.
+- Open **计划与日志** on either page to inspect jobs, execution history, and logs.
+
+For a server without a container, publish and run the Web host from the repository root:
+
+```bash
+dotnet publish src/Ray.BiliBiliTool.Web/Ray.BiliBiliTool.Web.csproj -c Release -o ./publish
+cd publish
+mkdir -p config
+ASPNETCORE_URLS=http://0.0.0.0:8080 dotnet Ray.BiliBiliTool.Web.dll
+```
+
+Put the panel behind a reverse proxy with HTTPS before exposing it to the internet; administrator credentials and account cookies must not travel over plain HTTP. Back up `config/` regularly.
+
+## Console application
+
+Download a package from the [BiliBiliToolPro releases page](https://github.com/RayWangQvQ/BiliBiliToolPro/releases), extract it, and run the executable for your operating system. For a source checkout, install the .NET SDK specified in [`global.json`](../global.json), open `Ray.BiliBiliTool.sln` in your IDE, or run the Console project with `dotnet run --project src/Ray.BiliBiliTool.Console -- --runTasks=Login`. The Console `RunTasks` setting in `src/Ray.BiliBiliTool.Console/appsettings.json` selects which tasks to run; `--runTasks=Login` starts QR-code login.
 
 <a id="1-任意系统但已安装net-100"></a>
 ## 1. Framework-dependent package (.NET 10)

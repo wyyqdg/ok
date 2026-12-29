@@ -37,23 +37,15 @@ public class TiebaController(
     public async Task<IActionResult> SyncUpstream()
     {
         var state = await accountPageWorkflow.SyncUpstreamAsync();
-        return Ok(
-            new
-            {
-                ok = true,
-                repo = state.Repo,
-                branch = state.Branch,
-                file = state.File,
-                upstreamSha256 = state.UpstreamSha256,
-                localSha256 = state.LocalSha256,
-                commitSha = state.CommitSha,
-                commitTitle = state.CommitTitle,
-                commitDate = state.CommitDate,
-                lastCheckedAt = state.LastCheckedAt,
-                localScriptPath = state.LocalScriptPath,
-                hasUpdate = state.HasUpdate,
-            }
-        );
+        return Ok(ToUpstreamResponse(state));
+    }
+
+    /// <summary>检查上游脚本更新，只记录远端状态，不覆盖本地参考副本。</summary>
+    [HttpPost("check-upstream")]
+    public async Task<IActionResult> CheckUpstream()
+    {
+        var state = await accountPageWorkflow.CheckUpstreamAsync();
+        return Ok(ToUpstreamResponse(state));
     }
 
     /// <summary>返回贴吧签到的当前配置，供网关总控页读取真实配置。</summary>
@@ -84,7 +76,30 @@ public class TiebaController(
                 upstreamCommitDate = upstream.CommitDate,
                 upstreamLocalSha = upstream.LocalSha256,
                 upstreamLastCheckedAt = upstream.LastCheckedAt,
+                hasLocalVersion = upstream.HasLocalVersion,
+                hasUpdate = upstream.HasUpdate,
+                needsSync = upstream.NeedsSync,
             }
         );
     }
+
+    private static object ToUpstreamResponse(TiebaUpstreamState state) =>
+        new
+        {
+            ok = true,
+            repo = state.Repo,
+            branch = state.Branch,
+            file = state.File,
+            upstreamSha256 = state.UpstreamSha256,
+            localSha256 = state.LocalSha256,
+            commitSha = state.CommitSha,
+            commitTitle = state.CommitTitle,
+            commitDate = state.CommitDate,
+            lastCheckedAt = state.LastCheckedAt,
+            localScriptPath = state.LocalScriptPath,
+            hasLocalVersion = state.HasLocalVersion,
+            hasCheckedUpstream = state.HasCheckedUpstream,
+            needsSync = state.NeedsSync,
+            hasUpdate = state.HasUpdate,
+        };
 }

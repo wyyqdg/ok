@@ -1,0 +1,45 @@
+@using Ray.BiliBiliTool.Config.Options
+
+<MudContainer Class="app-config-page">
+    <TaskGuide TaskKey="@TaskKey" Enabled="@(Loading ? (bool?)null : Model.IsEnable)" />
+    @if (Loading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" aria-label="正在载入设置" />
+    }
+    else
+    {
+        <EditForm Model="Model" OnValidSubmit="Submit">
+            <DataAnnotationsValidator />
+            @BeforeSchedule
+            <MudCard Class="mb-4">
+                <MudCardContent>
+                    <MudGrid Spacing="3">
+                        <MudItem xs="12" md="4">
+                            <MudSwitch @bind-Value="Model.IsEnable" Label="启用任务" Color="Color.Primary" />
+                        </MudItem>
+                        <MudItem xs="12" md="8">
+                            <ScheduleTimePicker @bind-Value="Model.Cron" For="@(() => Model.Cron)" Disabled="!Model.IsEnable" />
+                        </MudItem>
+                    </MudGrid>
+                </MudCardContent>
+            </MudCard>
+            @if (Model.IsEnable)
+            {
+                @ChildContent
+            }
+            <ConfigActions Reload="Reload" Message="@Message" Success="Success" />
+        </EditForm>
+    }
+</MudContainer>
+
+@code {
+    [Parameter, EditorRequired] public string TaskKey { get; set; } = string.Empty;
+    [Parameter, EditorRequired] public BaseConfigOptions Model { get; set; } = null!;
+    [Parameter, EditorRequired] public EventCallback<EditContext> Submit { get; set; }
+    [Parameter, EditorRequired] public EventCallback Reload { get; set; }
+    [Parameter] public bool Loading { get; set; }
+    [Parameter] public string? Message { get; set; }
+    [Parameter] public bool Success { get; set; }
+    [Parameter] public RenderFragment? BeforeSchedule { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

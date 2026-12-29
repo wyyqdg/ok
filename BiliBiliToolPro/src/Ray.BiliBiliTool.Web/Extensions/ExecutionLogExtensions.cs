@@ -13,7 +13,7 @@ public static class ExecutionLogExtensions
 
         if (log.ReturnCode != null)
         {
-            strBldr.Append("Return " + log.ReturnCode + ". ");
+            strBldr.Append($"返回码 {log.ReturnCode}：");
         }
 
         if (log.Result != null)
@@ -22,21 +22,31 @@ public static class ExecutionLogExtensions
                 0,
                 Math.Min(log.Result.Length, RESULT_DISPLAY_LENGTH)
             );
-            strBldr.Append(shortResult);
+            strBldr.Append(shortResult switch
+            {
+                "Job scheduled" => "已安排计划",
+                "Trigger ended" => "计划已结束",
+                "Trigger resumed" => "计划已恢复",
+                "Trigger paused" => "计划已暂停",
+                "Trigger misfired" => "错过计划时间",
+                "Job interrupted" => "任务已中断",
+                "Job deleted" => "任务已删除",
+                _ => shortResult,
+            });
         }
         else if (log.LogType == LogType.ScheduleJob)
         {
             if (log.IsSuccess is null)
             {
-                strBldr.Append("Executing...");
+                strBldr.Append("执行中…");
             }
             else if (log.IsSuccess.Value)
             {
-                strBldr.Append("Job executed successfully.");
+                strBldr.Append("执行成功");
             }
             else
             {
-                strBldr.Append("Failed to execute job.");
+                strBldr.Append("执行失败");
             }
         }
 
@@ -49,7 +59,7 @@ public static class ExecutionLogExtensions
 
         if (log.ReturnCode != null)
         {
-            strBldr.Append("Return " + log.ReturnCode + ". ");
+            strBldr.Append($"返回码 {log.ReturnCode}：");
         }
 
         if (log.ErrorMessage != null)

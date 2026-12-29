@@ -22,30 +22,13 @@ public sealed class SchedulerConfigurationStartup(
             [LiveFansMedalJob.Key] = "LiveFansMedalTaskConfig",
             [UnfollowBatchedJob.Key] = "UnfollowBatchedTaskConfig",
             [TiebaJob.Key] = "TiebaTaskConfig",
+            [WatchLaterCleanupJob.Key] = "WatchLaterCleanupTaskConfig",
         };
 
     // All lifecycle StartingAsync hooks finish before Quartz starts firing jobs.
     public async Task StartingAsync(CancellationToken cancellationToken)
     {
         var scheduler = await factory.GetScheduler(cancellationToken);
-        // Clear persisted group pauses before applying the startup policy.
-        await scheduler.ResumeAll(cancellationToken);
-        if (!configuration.GetValue("SchedulerConfig:EnableCronJobs", true))
-        {
-            foreach (var group in await scheduler.GetTriggerGroupNames(cancellationToken))
-            {
-                var matcher = GroupMatcher<TriggerKey>.GroupEquals(group);
-                // Keep Quartz's DEFAULT group open for new manual one-shot triggers.
-                if (group == TriggerKey.DefaultGroup)
-                    await scheduler.PauseTriggers(
-                        await scheduler.GetTriggerKeys(matcher, cancellationToken),
-                        cancellationToken
-                    );
-                else
-                    await scheduler.PauseTriggerGroups(matcher, cancellationToken);
-            }
-            return;
-        }
         foreach (var (jobKey, section) in ConfiguredJobs)
         {
             var triggerKey = new TriggerKey($"{jobKey}.Cron.Trigger", Constants.BiliJobGroup);

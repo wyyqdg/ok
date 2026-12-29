@@ -1,6 +1,8 @@
 # Docker deployment
 
-The current container runs the Web panel. Choose the installer, Docker Compose, or a direct `docker run` command.
+The current container runs the Web panel. The panel has two main pages: **B 站** at `/` for Bilibili accounts and daily tasks, and **贴吧** at `/Tieba` for Tieba check-in. Account management, task settings, schedules, logs, and the administrator account open in place; there are no separate configuration pages. Only this one container is required; the old `app/` gateway is no longer part of the deployment.
+
+> **Image note:** `ghcr.io/raywangqvq/bili_tool_web`, `zai7lou/bili_tool_web`, and the installer below belong to the upstream project. They do not include this repository's rebuilt panel or Tieba integration. To deploy this repository, build the image from its `Dockerfile` and substitute `bili_tool_web:local` for the image name in the examples.
 
 ## Prerequisites
 
@@ -11,9 +13,19 @@ apt-get update
 apt-get install curl
 ```
 
-## Option 1: installer script
+## Build the image from this repository
 
-The script attempts to install Docker if missing, downloads the Compose sample into `bili_tool_web/`, and starts the container (falling back to `docker run` if Compose is unavailable). Review a remote script before running it:
+Run this from the application root, the directory that contains `Dockerfile` and `Directory.Packages.props`:
+
+```bash
+docker build -t bili_tool_web:local .
+```
+
+The build needs network access to restore NuGet packages and pull the .NET 10 base images. Use `bili_tool_web:local` in the Docker Compose and `docker run` examples below.
+
+## Option 1: installer script (upstream image)
+
+The script attempts to install Docker if missing, downloads the upstream Compose sample into `bili_tool_web/`, and starts the upstream container (falling back to `docker run` if Compose is unavailable). It does not build this repository. Review a remote script before running it:
 
 ```bash
 bash <(curl -sSL https://raw.githubusercontent.com/RayWangQvQ/BiliBiliToolPro/main/platforms/docker/install.sh)
@@ -26,6 +38,7 @@ bash <(curl -sSL https://raw.githubusercontent.com/RayWangQvQ/BiliBiliToolPro/ma
 ```bash
 mkdir bili_tool_web && cd bili_tool_web
 wget https://raw.githubusercontent.com/RayWangQvQ/BiliBiliToolPro/main/platforms/docker/sample/docker-compose.yml
+# Change the image line to bili_tool_web:local when using the image built above.
 docker compose up -d
 docker logs -f bili_tool_web
 ```
@@ -42,6 +55,8 @@ bili_tool_web/
 
 ### Other commands
 
+`docker compose pull` only refreshes registry images; for `bili_tool_web:local`, rebuild the image instead.
+
 ```bash
 docker compose up -d
 docker compose stop
@@ -56,17 +71,30 @@ docker compose pull && docker compose up -d
 
 ```bash
 mkdir bili_tool_web && cd bili_tool_web
-docker pull ghcr.io/raywangqvq/bili_tool_web
 docker run -d --name="bili_tool_web" \
     -p 22330:8080 \
     -e TZ=Asia/Shanghai \
     -v "$(pwd)/Logs:/app/Logs" \
     -v "$(pwd)/config:/app/config" \
-    ghcr.io/raywangqvq/bili_tool_web
+    bili_tool_web:local
 docker logs -f bili_tool_web
 ```
 
-Add Bilibili accounts by scanning a QR code in the Web panel. Accounts are stored in `config/BiliBiliTool.db`; the Web panel no longer reads `config/cookies.json`. If an older installation has accounts only in that JSON file, add them again in the panel. The old file is not migrated or removed automatically.
+To use the upstream image instead, pull `ghcr.io/raywangqvq/bili_tool_web` and replace `bili_tool_web:local` with that image name.
+
+### Data and upgrades
+
+Bilibili and Tieba accounts are stored in `config/BiliBiliTool.db`; the Web panel does not read `config/cookies.json`. If an older installation has accounts only in that JSON file, add them again in the panel. The old file is not migrated or removed automatically.
+
+Back up `config/` before upgrading. To update a source build, pull the repository, rebuild `bili_tool_web:local`, then recreate the container with the same volumes:
+
+```bash
+cd /path/to/BiliBiliToolPro
+git pull
+docker build -t bili_tool_web:local .
+docker rm -f bili_tool_web
+# Start a new container with the same -p and -v options as before.
+```
 
 ### Container management
 
@@ -80,6 +108,8 @@ docker exec -it bili_tool_web /bin/bash
 
 ### One-time update with Watchtower
 
+Watchtower updates registry images; it does not rebuild `bili_tool_web:local`. For a source build, rebuild the image and recreate the container as described under **Data and upgrades**.
+
 ```bash
 docker run --rm \
     -v /var/run/docker.sock:/var/run/docker.sock \
@@ -90,20 +120,14 @@ docker run --rm \
 
 ## Sign in and add an account
 
-Open the Web panel on port `22330`. Images built from this source require `USER_WEB_INITIAL_ADMIN_PASSWORD` to be supplied through the container environment before creating the first `admin` account. Choose your own password; existing accounts retain their credentials. For prebuilt upstream images, follow that image's initialization instructions. Scan the QR code to add a Bilibili account:
+Open the Web panel on port `22330`. The initial username is `admin` and the initial password is `BiliTool@2233`. Change the password under **账户菜单 → 管理员账户** after your first sign-in.
 
-![Trigger account sign-in](../../docs/imgs/web-trigger-login.png)
+On **B 站**, choose **扫码登录** and scan the QR code with the Bilibili app. If an account is already configured, open **账号管理** first. Use **任务设置** for schedules and **计划与日志** to see upcoming runs and execution logs.
 
-![Scan the login QR code](../../docs/imgs/docker-login.png)
+For Tieba, switch to **贴吧** and choose **添加账号**. Use **签到设置** to set the time and intervals. The two pages do not share account cookies.
 
-## Build your own image (optional)
+## Upstream images
 
-Published images include [Docker Hub (`zai7lou/bili_tool_web`)](https://hub.docker.com/repository/docker/zai7lou/bili_tool_web) and [GitHub Container Registry (`bili_tool_web`)](https://github.com/RayWangQvQ/BiliBiliToolPro/pkgs/container/bili_tool_web). To build locally, run this from the repository root, where `Dockerfile` is located:
-
-```bash
-docker build -t TARGET_NAME .
-```
-
-Replace `TARGET_NAME` with your chosen image name and tag. The Dockerfile builds with `mcr.microsoft.com/dotnet/sdk:10.0` and runs with `mcr.microsoft.com/dotnet/aspnet:10.0`.
+Published upstream images include [Docker Hub (`zai7lou/bili_tool_web`)](https://hub.docker.com/repository/docker/zai7lou/bili_tool_web) and [GitHub Container Registry (`bili_tool_web`)](https://github.com/RayWangQvQ/BiliBiliToolPro/pkgs/container/bili_tool_web). They contain the upstream panel, not this repository's B 站 and 贴吧 pages, and the upstream CI publishes under those names. To publish this repository's build, change the image names in `.github/workflows/publish-alpha-docker-images.yml` and `.github/workflows/publish-stable-release.yml` to your own registry and configure its credentials before enabling the workflows.
 
 If GitHub downloads fail, check network access before choosing a proxy; third-party proxy availability varies.

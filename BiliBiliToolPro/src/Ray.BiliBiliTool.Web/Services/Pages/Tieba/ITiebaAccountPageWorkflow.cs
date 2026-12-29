@@ -21,5 +21,7 @@ public interface ITiebaAccountPageWorkflow
 
     Task<TiebaUpstreamState> GetUpstreamStateAsync();
 
+    Task<TiebaUpstreamState> CheckUpstreamAsync(CancellationToken cancellationToken = default);
+
     Task<TiebaUpstreamState> SyncUpstreamAsync(CancellationToken cancellationToken = default);
 }

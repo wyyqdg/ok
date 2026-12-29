@@ -28,9 +28,4 @@ public interface IVipBigPointDomainService : IDomainService
     Task<bool> CompleteViewVipMallAsync(string taskCode, BiliCookie ck);
 
     Task<bool> CompleteV2Async(string taskCode, BiliCookie ck);
-
-    /// <summary>
-    /// 观看剧集任务（ogvwatchnew）：开始观看 + 上报完成（需 access_key）
-    /// </summary>
-    Task<bool> CompleteOgvWatchAsync(string taskCode, BiliCookie ck);
 }

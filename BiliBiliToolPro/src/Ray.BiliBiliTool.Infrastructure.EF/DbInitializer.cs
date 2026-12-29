@@ -1,13 +1,13 @@
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Ray.BiliBiliTool.Domain;
 using Ray.BiliBiliTool.Infrastructure.Helpers;
 
 namespace Ray.BiliBiliTool.Infrastructure.EF;
 
-public class DbInitializer(BiliDbContext context, IConfiguration configuration)
+public class DbInitializer(BiliDbContext context)
 {
     private const string DefaultUserName = "admin";
+    private const string DefaultPassword = "BiliTool@2233";
 
     public async Task InitializeAsync()
     {
@@ -23,15 +23,7 @@ public class DbInitializer(BiliDbContext context, IConfiguration configuration)
             return;
         }
 
-        var password = configuration["USER_WEB_INITIAL_ADMIN_PASSWORD"];
-        if (string.IsNullOrWhiteSpace(password))
-        {
-            throw new InvalidOperationException(
-                "Set USER_WEB_INITIAL_ADMIN_PASSWORD before creating the first administrator."
-            );
-        }
-
-        var (hash, salt) = PasswordHelper.HashPassword(password);
+        var (hash, salt) = PasswordHelper.HashPassword(DefaultPassword);
         var adminUser = new User
         {
             Username = DefaultUserName,

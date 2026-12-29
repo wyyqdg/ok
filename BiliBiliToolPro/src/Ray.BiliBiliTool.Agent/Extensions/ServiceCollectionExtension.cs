@@ -73,13 +73,11 @@ public static class ServiceCollectionExtension
 
         services.AddBiliBiliClientApi<INavApi>(BiliHosts.Api, config, true);
 
-        services
-            .AddBiliBiliClientApi<IApiApi>(
-                BiliHosts.Api,
-                config,
-                policy: BiliResiliencePolicies.MutatingPolicy()
-            )
-            .AddHttpMessageHandler<PgcReceiveAppUserAgentDelegatingHandler>();
+        services.AddBiliBiliClientApi<IApiApi>(
+            BiliHosts.Api,
+            config,
+            policy: BiliResiliencePolicies.MutatingPolicy()
+        );
 
         // gaia device fingerprint: the report must use GaiaDeviceFingerprintTemplate.UserAgent
         // (declared on IGaiaApi), so the global User-Agent is deliberately not applied here.
@@ -98,6 +96,13 @@ public static class ServiceCollectionExtension
         services.AddBiliBiliClientApi<IAccountApi>(BiliHosts.Account, config);
         services.AddBiliBiliClientApi<ILiveApi>(
             BiliHosts.Live,
+            config,
+            policy: BiliResiliencePolicies.MutatingPolicy()
+        );
+
+        //稍后再看清理：含删除操作，按会改动服务端状态处理（5xx 不重试，避免重复删除）
+        services.AddBiliBiliClientApi<IWatchLaterApi>(
+            BiliHosts.Api,
             config,
             policy: BiliResiliencePolicies.MutatingPolicy()
         );
@@ -171,7 +176,7 @@ public static class ServiceCollectionExtension
     /// <param name="services"></param>
     /// <param name="host"></param>
     /// <returns></returns>
-    private static IHttpClientBuilder AddBiliBiliClientApi<TInterface>(
+    private static IServiceCollection AddBiliBiliClientApi<TInterface>(
         this IServiceCollection services,
         string host,
         Action<IServiceProvider, HttpClient> config,
@@ -195,7 +200,7 @@ public static class ServiceCollectionExtension
             httpClientBuilder.AddHttpMessageHandler<WridEncryptionDelegatingHandler>();
         }
 
-        return httpClientBuilder;
+        return services;
     }
 
     /// <summary>

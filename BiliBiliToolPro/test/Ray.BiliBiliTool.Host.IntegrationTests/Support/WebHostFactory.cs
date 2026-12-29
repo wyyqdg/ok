@@ -48,11 +48,7 @@ public sealed class WebHostFactory : WebApplicationFactory<Program>
             (_, config) =>
             {
                 config.AddInMemoryCollection(
-                    new Dictionary<string, string?>
-                    {
-                        ["RunTasks"] = "Login",
-                        ["USER_WEB_INITIAL_ADMIN_PASSWORD"] = "host-test-bootstrap-password",
-                    }
+                    new Dictionary<string, string?> { ["RunTasks"] = "Login" }
                 );
             }
         );

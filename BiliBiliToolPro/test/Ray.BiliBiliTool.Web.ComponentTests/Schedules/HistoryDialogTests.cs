@@ -51,6 +51,26 @@ public class HistoryDialogTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task History_GroupsScheduleEventsAndExecutionsByTheDisplayedLocalDay()
+    {
+        var start = new DateTimeOffset(2026, 12, 29, 0, 5, 0, TimeSpan.FromHours(8));
+        var logs = new PagedList<ExecutionLog>(
+            new[]
+            {
+                new ExecutionLog { DateAddedUtc = start, Result = "Job scheduled" },
+                new ExecutionLog { FireTimeUtc = start.ToUniversalTime(), IsSuccess = true },
+            }
+        );
+        Services.AddSingleton<IHistoryDialogWorkflow>(new FakeHistoryDialogWorkflow(logs));
+
+        var provider = await ShowHistoryDialogAsync();
+
+        var history = provider.Find(".mud-timeline").TextContent;
+        history.Should().Contain("已安排计划").And.Contain("执行成功");
+        history.Split(start.LocalDateTime.ToString("yyyy 年 M 月 d 日")).Should().HaveCount(2);
+    }
+
+    [Fact]
     public async Task GetMoreLogs_FullFirstPage_UsesNextPageAndFirstLogId()
     {
         var firstPage = new PagedList<ExecutionLog>(

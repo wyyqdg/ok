@@ -1,133 +1,103 @@
-@page "/BiliAccount"
-@using Microsoft.AspNetCore.Authorization
 @using Ray.BiliBiliTool.Web.Services
 @using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount
-@using Ray.BiliBiliTool.Web.Components.Pages.BiliAccount
-@rendermode InteractiveServer
-@attribute [Authorize]
-
 @inject IBiliAccountPageWorkflow Workflow
 @inject IBiliAccountProbe Probe
 @inject IDialogService DialogService
 @inject ISnackbar Snackbar
 
-<PageTitle>账号管理</PageTitle>
-
-<PageHero Title="账号管理" Description="账号列表直接读取本地配置，打开即显示。「昵称 / 等级」需要访问 B 站，点「检测」按需获取。">
-    <Actions>
-        <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.QrCodeScanner"
-                   OnClick="OpenQrLoginDialog">扫码登录</MudButton>
-        <MudButton Variant="Variant.Outlined" Color="Color.Primary" StartIcon="@Icons.Material.Filled.Add"
-                   OnClick="OpenAddDialog">手动添加</MudButton>
-        <MudButton Variant="Variant.Outlined" Color="Color.Info" StartIcon="@Icons.Material.Filled.HealthAndSafety"
-                   Disabled="@(_accounts.Count == 0 || _probingAll)"
-                   OnClick="ProbeAllAsync">检测全部账号</MudButton>
-    </Actions>
-</PageHero>
-
 @if (_loading)
 {
-    <MudProgressCircular Indeterminate="true" Class="mt-4" />
+    <MudProgressLinear Indeterminate="true" aria-label="读取账号" />
 }
-else if (_accounts.Count == 0)
+else if (_loadError is not null)
 {
-    <MudText Typo="Typo.body1" Class="mt-4">还没有配置账号。</MudText>
+    <MudAlert Severity="Severity.Error">@_loadError <MudButton OnClick="LoadAccounts">重试</MudButton></MudAlert>
 }
 else
 {
-    <MudTable Items="_accounts" Hover="true" Striped="true" Class="mt-4">
-        <HeaderContent>
-            <MudTh>#</MudTh>
-            <MudTh>UID</MudTh>
-            <MudTh>昵称</MudTh>
-            <MudTh>等级</MudTh>
-            <MudTh>状态</MudTh>
-            <MudTh>Cookie</MudTh>
-            <MudTh>操作</MudTh>
-        </HeaderContent>
-        <RowTemplate>
-            <MudTd DataLabel="#">@(context.Index + 1)</MudTd>
-            <MudTd DataLabel="UID">@context.UserId</MudTd>
-            <MudTd DataLabel="昵称">@(ProbeOf(context.Index)?.UserName ?? "—")</MudTd>
-            <MudTd DataLabel="等级">@(LevelText(context.Index))</MudTd>
-            <MudTd DataLabel="状态">
-                @if (_probePending.Contains(context.Index))
-                {
-                    <MudProgressCircular Size="Size.Small" Indeterminate="true" />
-                }
-                else if (ProbeOf(context.Index) is { } probe)
-                {
-                    <MudChip T="string" Size="Size.Small"
-                             Color="@(probe.Success ? Color.Success : Color.Error)">
-                        @(probe.Success ? "Cookie 有效" : probe.Message ?? "Cookie 无效")
-                    </MudChip>
-                }
-                else
-                {
-                    <MudText Typo="Typo.caption" Class="mud-text-secondary">未检测</MudText>
-                }
-            </MudTd>
-            <MudTd DataLabel="Cookie">
-                @* 只显示截断值：完整 Cookie 不进 DOM（需要编辑时走「编辑」对话框按需获取） *@
-                <MudText Typo="Typo.caption" Class="mud-text-secondary">
-                    @(context.CookieStr.Length > 40 ? context.CookieStr[..40] + "..." : context.CookieStr)
-                </MudText>
-            </MudTd>
-            <MudTd DataLabel="操作">
-                <MudButton Size="Size.Small" Variant="Variant.Text" Color="Color.Info"
-                           Disabled="@(_probePending.Contains(context.Index))"
-                           OnClick="@(() => ProbeOneAsync(context))">检测</MudButton>
-                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowUp" Size="Size.Small"
-                               Disabled="@(context.Index == 0)"
-                               OnClick="@(() => MoveUp(context))" />
-                <MudIconButton Icon="@Icons.Material.Filled.KeyboardArrowDown" Size="Size.Small"
-                               Disabled="@(context.Index == _accounts.Count - 1)"
-                               OnClick="@(() => MoveDown(context))" />
-                <MudIconButton Icon="@Icons.Material.Filled.Edit" Size="Size.Small"
-                               OnClick="@(() => OpenEditDialog(context))" />
-                <MudIconButton Icon="@Icons.Material.Filled.Delete" Size="Size.Small" Color="Color.Error"
-                               OnClick="@(() => OpenDeleteDialog(context))" />
-            </MudTd>
-        </RowTemplate>
-    </MudTable>
+    <div class="@(_accounts.Count == 0 ? "panel-empty" : "panel-section-header mb-3")">
+        @if (_accounts.Count == 0)
+        {
+            <MudIcon Icon="@Icons.Material.Outlined.QrCodeScanner" Class="panel-empty-icon" />
+            <h2>添加 B 站账号</h2>
+            <p>用哔哩哔哩 App 扫码，或填写 Cookie。</p>
+        }
+        else
+        {
+            <MudButton OnClick="ProbeAllAsync" Disabled="Busy" StartIcon="@Icons.Material.Outlined.HealthAndSafety">检测全部</MudButton>
+        }
+        <div class="panel-actions">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.QrCodeScanner"
+                       Disabled="Busy" OnClick="OpenQrLoginDialog">扫码登录</MudButton>
+            <MudButton Variant="Variant.Outlined" StartIcon="@Icons.Material.Filled.Add"
+                       Disabled="Busy" OnClick="@(() => OpenAccountDialog())">手动添加</MudButton>
+        </div>
+    </div>
+    @if (_accounts.Count > 0)
+    {
+        <ul class="account-list" aria-label="B 站账号列表">
+            @foreach (var account in _accounts)
+            {
+                var probe = ProbeOf(account.Index);
+                <li @key="account.Index">
+                    <span class="panel-avatar">@(account.Index + 1)</span>
+                    <span class="account-name">
+                        @(probe?.UserName ?? $"账号 {account.Index + 1}")
+                        <small>UID @account.UserId @(probe?.Level is { } level ? $" · Lv.{level}" : "")</small>
+                    </span>
+                    @if (probe is not null)
+                    {
+                        <MudChip T="string" Size="Size.Small" Color="@(probe.Success ? Color.Success : Color.Error)" Variant="Variant.Text">
+                            @(probe.Success ? "登录有效" : probe.Message ?? "登录失效")
+                        </MudChip>
+                    }
+                    else
+                    {
+                        <span class="account-status">@(_probePending.Contains(account.Index) ? "检测中" : "未检测")</span>
+                    }
+                    <AccountActions AccountName="@($"B 站账号 UID {account.UserId}")" Index="account.Index" Count="_accounts.Count" Disabled="Busy" Probing="@_probePending.Contains(account.Index)"
+                                    Probe="@(() => ProbeOneAsync(account))" Edit="@(() => OpenAccountDialog(account))"
+                                    MoveUp="@(() => MoveUp(account))" MoveDown="@(() => MoveDown(account))" Delete="@(() => DeleteAccount(account))" />
+                </li>
+            }
+        </ul>
+    }
 }
 
-
 @code {
-    private bool _loading = true;
-    private bool _probingAll;
-    private List<BiliAccountDto> _accounts = [];
+    [Parameter] public EventCallback OnChanged { get; set; }
 
-    /// <summary>按列表下标缓存检测结果（BiliAccountProbe 内部还有一层按 UID 的缓存）</summary>
+    private bool _loading = true;
+    private string? _loadError;
+    private bool _saving;
+    private bool _probingAll;
+    private bool Busy => _saving || _loading || _probingAll || _probePending.Count > 0;
+    private List<BiliAccountDto> _accounts = [];
     private readonly Dictionary<int, BiliAccountProbeResult> _probes = new();
     private readonly HashSet<int> _probePending = new();
 
-    protected override async Task OnInitializedAsync()
-    {
-        await LoadAccounts();
-    }
+    protected override Task OnInitializedAsync() => LoadAccounts();
 
     private async Task LoadAccounts()
     {
         _loading = true;
-        _accounts = await Workflow.GetAllAccountsAsync();
-        _loading = false;
-
-        // 账号顺序变了，旧的检测结果对不上号，清掉重来
-        if (_probes.Count > 0)
+        _loadError = null;
+        try
         {
+            _accounts = await Workflow.GetAllAccountsAsync();
             _probes.Clear();
+        }
+        catch (Exception error)
+        {
+            _loadError = $"读取账号失败：{error.Message}";
+        }
+        finally
+        {
+            _loading = false;
         }
     }
 
-    private BiliAccountProbeResult? ProbeOf(int index) =>
-        _probes.TryGetValue(index, out var r) ? r : null;
-
-    private string LevelText(int index)
-    {
-        var probe = ProbeOf(index);
-        return probe?.Level is { } lv ? $"Lv{lv}" : "—";
-    }
+    private BiliAccountProbeResult? ProbeOf(int index) => _probes.GetValueOrDefault(index);
 
     private async Task ProbeOneAsync(BiliAccountDto account)
     {
@@ -200,70 +170,68 @@ else
         }
     }
 
-    private async Task OpenAddDialog()
-    {
-        var dialog = await DialogService.ShowAsync<AddAccountDialog>("手动添加");
-        var result = await dialog.Result;
-        if (!result.Canceled && result.Data is string cookieStr)
-        {
-            await SaveAsync("Account added", () => Workflow.AddAsync(cookieStr));
-        }
-    }
-
     private async Task OpenQrLoginDialog()
     {
-        var dialog = await DialogService.ShowAsync<QrLoginDialog>("扫码登录");
+        var dialog = await DialogService.ShowAsync<QrLoginDialog>("扫码登录", AccountActions.Options);
         var result = await dialog.Result;
-        if (!result.Canceled)
+        if (result is { Canceled: false })
         {
             await LoadAccounts();
+            await OnChanged.InvokeAsync();
         }
     }
 
-    private async Task OpenEditDialog(BiliAccountDto account)
+    private async Task OpenAccountDialog(BiliAccountDto? account = null)
     {
-        var parameters = new DialogParameters { ["CookieStr"] = account.CookieStr };
-        var dialog = await DialogService.ShowAsync<EditAccountDialog>("编辑账号", parameters);
-        var result = await dialog.Result;
-        if (!result.Canceled && result.Data is string newCookieStr)
+        var parameters = new DialogParameters<AccountCookieDialog>
         {
-            await SaveAsync("Account updated", () => Workflow.UpdateAsync(account.Index, newCookieStr));
-        }
+            { editor => editor.CookieStr, account?.CookieStr },
+        };
+        var dialog = await DialogService.ShowAsync<AccountCookieDialog>(
+            account is null ? "手动添加 B 站账号" : "编辑 B 站账号", parameters, AccountActions.Options
+        );
+        if (await dialog.Result is not { Canceled: false, Data: string cookie })
+            return;
+
+        if (account is null)
+            await SaveAsync("账号已添加", () => Workflow.AddAsync(cookie));
+        else
+            await SaveAsync("账号已更新", () => Workflow.UpdateAsync(account.Index, cookie));
     }
 
-    private async Task OpenDeleteDialog(BiliAccountDto account)
-    {
-        var parameters = new DialogParameters { ["UserId"] = account.UserId };
-        var dialog = await DialogService.ShowAsync<DeleteAccountDialog>("删除账号", parameters);
-        var result = await dialog.Result;
-        if (!result.Canceled)
-        {
-            await SaveAsync("Account deleted", () => Workflow.DeleteAsync(account.Index));
-        }
-    }
+    private Task DeleteAccount(BiliAccountDto account) =>
+        SaveAsync("账号已删除", () => Workflow.DeleteAsync(account.Index));
 
     private async Task MoveUp(BiliAccountDto account)
     {
-        await SaveAsync("Account moved up", () => Workflow.ReorderAsync(account.Index, account.Index - 1));
+        await SaveAsync("账号已上移", () => Workflow.ReorderAsync(account.Index, account.Index - 1));
     }
 
     private async Task MoveDown(BiliAccountDto account)
     {
-        await SaveAsync("Account moved down", () => Workflow.ReorderAsync(account.Index, account.Index + 1));
+        await SaveAsync("账号已下移", () => Workflow.ReorderAsync(account.Index, account.Index + 1));
     }
 
     private async Task SaveAsync(string successMessage, Func<Task> action)
     {
+        if (_saving)
+            return;
+
+        _saving = true;
         try
         {
             await action();
             Snackbar.Add(successMessage, Severity.Success);
+            await LoadAccounts();
+            await OnChanged.InvokeAsync();
         }
-        catch (Exception ex)
+        catch (Exception error)
         {
-            Snackbar.Add(ex.Message, Severity.Error);
+            Snackbar.Add(error.Message, Severity.Error);
         }
-
-        await LoadAccounts();
+        finally
+        {
+            _saving = false;
+        }
     }
 }

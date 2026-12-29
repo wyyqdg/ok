@@ -1,0 +1,87 @@
+@using Ray.BiliBiliTool.Web.Services.Pages.Tieba
+@inject ITiebaAccountPageWorkflow Workflow
+@implements IDisposable
+
+<div class="advanced-settings">
+    <p>同步只更新本地参考副本，不会替换面板内置的签到逻辑。</p>
+    @if (_state is { } state)
+    {
+        <p>@state.Repo · @state.Branch · @state.File</p>
+        <p role="status">@Status(state) · @CheckedAt(state.LastCheckedAt)</p>
+        @if (state.HasCheckedUpstream)
+        {
+            <details class="advanced-settings mb-3">
+                <summary>版本与脚本内容</summary>
+                <p>远端提交：@state.CommitSha · @state.CommitTitle</p>
+                <p>远端 SHA256：@state.UpstreamSha256</p>
+                @if (state.HasLocalVersion)
+                {
+                    <p>本地 SHA256：@state.LocalSha256</p>
+                    <p>副本位置：@state.LocalScriptPath</p>
+                }
+                <pre>@state.ScriptContent</pre>
+            </details>
+        }
+    }
+    @if (_error is not null)
+    {
+        <MudAlert Severity="Severity.Error" Dense="true">@_error</MudAlert>
+    }
+    @if (_busy)
+    {
+        <MudProgressLinear Indeterminate="true" Color="Color.Primary" aria-label="读取参考脚本状态" />
+    }
+    <div class="panel-actions mt-3">
+        <MudButton Disabled="_busy" OnClick="@(() => LoadAsync(Workflow.CheckUpstreamAsync))" Variant="Variant.Outlined">检查更新</MudButton>
+        <MudButton Disabled="_busy" OnClick="@(() => LoadAsync(Workflow.SyncUpstreamAsync))" Color="Color.Primary">同步参考脚本</MudButton>
+    </div>
+</div>
+
+@code {
+    private readonly CancellationTokenSource _lifetime = new();
+    private TiebaUpstreamState? _state;
+    private string? _error;
+    private bool _busy;
+
+    protected override Task OnInitializedAsync() => LoadAsync(_ => Workflow.GetUpstreamStateAsync());
+
+    private async Task LoadAsync(Func<CancellationToken, Task<TiebaUpstreamState>> action)
+    {
+        if (_busy)
+            return;
+
+        _busy = true;
+        _error = null;
+        try
+        {
+            _state = await action(_lifetime.Token);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
+        catch (Exception error)
+        {
+            _error = error.Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private static string CheckedAt(string? value) => DateTimeOffset.TryParse(value, out var checkedAt)
+        ? $"上次检查：{checkedAt.ToLocalTime():yyyy-MM-dd HH:mm}"
+        : "暂无检查记录";
+
+    private static string Status(TiebaUpstreamState state) => state switch
+    {
+        { HasCheckedUpstream: false } => "尚未检查",
+        { NeedsSync: true } => "尚无本地副本",
+        { HasUpdate: true } => "发现上游更新",
+        _ => "参考副本与上次检查结果一致",
+    };
+
+    public void Dispose()
+    {
+        _lifetime.Cancel();
+        _lifetime.Dispose();
+    }
+}

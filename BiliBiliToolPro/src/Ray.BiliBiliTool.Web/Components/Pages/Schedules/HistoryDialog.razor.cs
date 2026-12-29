@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using System.Text;
 using BlazingQuartz.Core.Models;
 using Microsoft.AspNetCore.Components;
 using MudBlazor;
@@ -12,9 +11,6 @@ public partial class HistoryDialog : ComponentBase
 {
     [CascadingParameter]
     IMudDialogInstance MudDialog { get; set; } = null!;
-
-    [Inject]
-    private IDialogService DialogSvc { get; set; } = null!;
 
     [Inject]
     private IHistoryDialogWorkflow HistoryWorkflow { get; set; } = null!;
@@ -82,58 +78,23 @@ public partial class HistoryDialog : ComponentBase
         await GetMoreLogs();
     }
 
-    private void OnMoreDetails(ExecutionLog log, string title)
+    private static string GetExecutionTime(ExecutionLog log)
     {
-        var options = new DialogOptions
-        {
-            CloseOnEscapeKey = true,
-            FullWidth = true,
-            MaxWidth = MaxWidth.Medium,
-        };
+        var start = (log.FireTimeUtc ?? log.DateAddedUtc).LocalDateTime;
+        if (log.FireTimeUtc is null || log.GetFinishTimeUtc() is not { } finish)
+            return start.ToString("HH:mm:ss");
 
-        var parameters = new DialogParameters { ["ExecutionLog"] = log };
-        // var dlg = DialogSvc.Show<ExecutionDetailsDialog>(title, parameters, options);
-    }
-
-    private string GetExecutionTime(ExecutionLog log)
-    {
-        // when fire time is available, display time range
-        // otherwise just display date added
-        if (log.FireTimeUtc.HasValue)
-        {
-            StringBuilder strBldr = new(
-                log.FireTimeUtc.Value.LocalDateTime.ToShortDateString()
-                    + " "
-                    + log.FireTimeUtc.Value.LocalDateTime.ToLongTimeString()
-            );
-
-            var finishTime = log.GetFinishTimeUtc();
-            if (finishTime.HasValue)
-            {
-                strBldr.Append(" - ");
-                if (finishTime.Value.LocalDateTime.Date != log.FireTimeUtc.Value.LocalDateTime.Date)
-                {
-                    // display ending date
-                    strBldr.Append(finishTime.Value.LocalDateTime.ToShortDateString() + " ");
-                }
-
-                strBldr.Append(finishTime.Value.LocalDateTime.ToLongTimeString());
-            }
-            return strBldr.ToString();
-        }
-        else
-        {
-            return log.DateAddedUtc.LocalDateTime.ToShortDateString()
-                + " "
-                + log.DateAddedUtc.LocalDateTime.ToLongTimeString();
-        }
+        var end = finish.LocalDateTime;
+        var format = start.Date == end.Date ? "HH:mm:ss" : "yyyy-MM-dd HH:mm:ss";
+        return $"{start:HH:mm:ss} – {end.ToString(format)}";
     }
 
     private Color GetTimelineDotColor(ExecutionLog log)
     {
         return log.LogType switch
         {
-            LogType.ScheduleJob => ((log.IsException ?? false) ? Color.Error : Color.Success),
+            LogType.ScheduleJob when log.IsException == true || log.IsSuccess == false => Color.Error,
+            LogType.ScheduleJob => log.IsSuccess == true ? Color.Success : Color.Info,
             _ => Color.Tertiary,
         };
     }

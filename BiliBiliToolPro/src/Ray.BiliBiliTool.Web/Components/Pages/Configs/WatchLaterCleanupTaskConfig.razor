@@ -1,0 +1,63 @@
+@using Ray.BiliBiliTool.Config.Options;
+@using Ray.BiliBiliTool.Web.Services
+@inherits BaseConfigComponent<WatchLaterCleanupTaskOptions>
+
+<TaskConfigForm TaskKey="WatchLaterCleanupAppService" Model="_config" Loading="_isLoading"
+                Submit="HandleValidSubmitAsync" Reload="LoadConfigAsync" Message="@_saveMessage" Success="_saveSuccess">
+    <MudCard>
+        <MudCardHeader>
+            <CardHeaderContent>
+                <MudText Typo="Typo.h6">详细配置</MudText>
+            </CardHeaderContent>
+        </MudCardHeader>
+        <MudCardContent>
+            <MudGrid>
+                <MudItem xs="12" md="6">
+                    <MudSwitch T="bool" @bind-Value="_config.OnlyViewed"
+                        Label="只清理已看完" Color="Color.Primary" />
+                    <TaskSettingHelp TaskKey="WatchLaterCleanupAppService" SettingKey="OnlyViewed" />
+                    <MudSwitch T="bool" @bind-Value="_config.DeleteInvalid"
+                        Label="同时删除失效视频" Color="Color.Primary" Class="mt-3" />
+                    <TaskSettingHelp TaskKey="WatchLaterCleanupAppService" SettingKey="DeleteInvalid" />
+
+                    <MudNumericField T="double" @bind-Value="_config.ViewedThreshold" Label="已看完判定阈值"
+                        Min="0" Max="1" Step="0.01" Class="mt-3"
+                        HelperText="@(TaskHelpCatalog.SettingDescription("WatchLaterCleanupAppService", "ViewedThreshold"))" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudSwitch T="bool" @bind-Value="_config.UseHistoryCrossCheck"
+                        Label="用历史记录交叉判断" Color="Color.Primary" />
+                    <TaskSettingHelp TaskKey="WatchLaterCleanupAppService" SettingKey="UseHistoryCrossCheck" />
+
+                    <MudNumericField T="int" @bind-Value="_config.HistoryMaxPages" Label="历史记录最多拉取页数"
+                        Min="0" Class="mt-3"
+                        HelperText="每页 30 条，0 表示不限（会更慢）。" />
+
+                    <MudNumericField T="int" @bind-Value="_config.DeleteIntervalMs" Label="删除间隔（毫秒）"
+                        Min="0" Step="100" Class="mt-3"
+                        HelperText="@(TaskHelpCatalog.SettingDescription("WatchLaterCleanupAppService", "DeleteIntervalMs"))" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudSwitch T="bool" @bind-Value="_config.BackupBeforeClean"
+                        Label="清理前备份" Color="Color.Primary" />
+                    <TaskSettingHelp TaskKey="WatchLaterCleanupAppService" SettingKey="BackupBeforeClean" />
+
+                    <MudNumericField T="int" @bind-Value="_config.BackupRetentionDays" Label="备份保留天数"
+                        Min="0" Class="mt-3"
+                        HelperText="@(TaskHelpCatalog.SettingDescription("WatchLaterCleanupAppService", "BackupRetentionDays"))" />
+                </MudItem>
+
+                <MudItem xs="12" md="6">
+                    <MudTextField T="string" @bind-Value="_config.BackupDirectory" Label="备份目录"
+                        HelperText="相对于程序运行目录，默认为 backup。" />
+
+                    <MudNumericField T="int" @bind-Value="_config.PageSize" Label="每页条数"
+                        Min="1" Max="50" Class="mt-3"
+                        HelperText="请求稍后再看列表时的分页大小，接口上限为 50。" />
+                </MudItem>
+            </MudGrid>
+        </MudCardContent>
+    </MudCard>
+</TaskConfigForm>

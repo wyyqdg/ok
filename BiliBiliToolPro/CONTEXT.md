@@ -5,15 +5,15 @@ B 站每日任务自动化工具：多宿主（Web 面板 / Console / 各类云�
 ## Language
 
 **面板** / **Web 面板**:
-`Ray.BiliBiliTool.Web` 这个宿主：Blazor 界面 + 调度 + 配置存储。启动它同时会拉起 Quartz 与 EF 迁移，不只是界面。
+`Ray.BiliBiliTool.Web` 这个宿主：Blazor 界面 + 调度 + 配置存储。启动它同时会拉起 Quartz 与 EF 迁移，不只是界面。主导航只保留「B 站任务」（`/`）和「贴吧签到」（`/Tieba`），设置、计划和日志都在当前页打开。
 _Avoid_: 网站、前端、UI
 
 **面板管理员**:
-登录面板用的那个账号，在 `/Admin` 页维护。整个面板**只有一个**（`bili_user` 表 `Id=1`，角色 `Administrator`，默认用户名 `admin`），登录名与密码是两个可独立变更的属性——改一个不会顺带改另一个（ADR-0009），但两者成功后都会强制重新登录（ADR-0010）。
+登录面板用的那个账号，在右上角账户菜单的「管理员账户」中维护。整个面板**只有一个**（`bili_user` 表 `Id=1`，角色 `Administrator`，默认用户名 `admin`），登录名与密码是两个可独立变更的属性——改一个不会顺带改另一个（ADR-0009），但两者成功后都会强制重新登录（ADR-0010）。
 _Avoid_: 用户、账户、账号、管理账户
 
 **B 站账号**:
-用户自己的 B 站身份，在 `/BiliAccount` 页管理，一个面板可以挂多个，靠扫码登录。与面板管理员是两回事：前者是「工具替谁干活」，后者是「谁在用工具」。
+用户自己的 B 站身份，在 B 站首页的「账号管理」中维护。一个面板可以添加多个 B 站账号，支持扫码登录或填写 Cookie。与面板管理员是两回事：前者是「工具替谁干活」，后者是「谁在用工具」。
 _Avoid_: 账号、账户、用户
 
 **宿主入口点**:
@@ -33,7 +33,7 @@ catch 里只记日志、却不改变进程结果的写法：调用方拿到的�
 _Avoid_: 捕获异常
 
 **应用版本**:
-面板上给用户看的那一项版本信息（侧边栏底部与 `/about`）：CI 产物显示版本号（如 `4.0.8-alpha.3`），非 CI 产物显示 `开发版`。载体是宿主程序集的 InformationalVersion（ADR-0003）。
+面板上给用户看的那一项版本信息（右上角账户菜单底部）：CI 产物显示版本号（如 `4.0.8-alpha.3`），非 CI 产物显示 `开发版`。载体是宿主程序集的 InformationalVersion（ADR-0003）。
 _Avoid_: 版本号（在仓库里专指 `x.y.z` 那三段）、版本信息、程序版本
 
 **alpha 版本**:
@@ -46,14 +46,14 @@ _Avoid_: 正式版、release 版
 
 **CI 门禁**:
 合入 `main` 前必须通过的 GitHub required status check，目前四项：`Build and test .NET`、`Test release scripts`、`Build Docker image`、`Scan code with CodeQL`，全部由同一个 workflow `pr-checks.yml` 产生（ADR-0012）。名字由 ruleset 绑定，取自 job 显示名——改名的同时必须改 ruleset，否则检查永远停在 Expected。纯文档变更下这四项会被 job 级 `if` 跳过（ADR-0011），跳过报 Success 而非 Pending，所以不影响合入。
-_Avoid_: 检查项（那是今日任务页的二级条目）、必需检查、门禁
+_Avoid_: 检查项（那是 B 站首页的任务状态行）、必需检查、门禁
 
 **检查项**:
-今日任务页上的**二级**条目、一行的状态单元（如「观看视频」「投币」），对应 `TaskItemDefinition`，展示态是 `TodayTaskItemDto`。归属于一个任务。
+在 B 站首页展开账号后看到的一行任务状态（如「观看视频」「投币」），对应 `TaskItemDefinition`，展示态是 `TodayTaskItemDto`。归属于一个任务。
 _Avoid_: 任务项、条目、子任务
 
 **任务**:
-今日任务页上的**一级**条目（如「每日任务」「充电」「批量取关」），对应 `TaskDefinition`（`taskKey`），补做时按它定位。一个任务下辖一到多个检查项：只有「每日任务」下辖多项，其余都是**整任务算一项**（检查项的 `ItemKey` 为 null，名字与任务名相同）。`TodayTaskGroupDto` 只是「任务 + 其检查项」在页面上的承载结构，不是独立概念。
+B 站任务的执行单元（如「每日任务」「充电」「批量取关」），对应 `TaskDefinition`（`taskKey`），补做时按它定位。一个任务下辖一到多个检查项：只有「每日任务」下辖多项，其余都是**整任务算一项**（检查项的 `ItemKey` 为 null，名字与任务名相同）。`TodayTaskGroupDto` 只是「任务 + 其检查项」在页面上的承载结构，不是独立概念。
 _Avoid_: 任务分组、分类、类别、模块
 
 **漏做**:
@@ -61,7 +61,7 @@ _Avoid_: 任务分组、分类、类别、模块
 _Avoid_: 没做、未完成、缺失
 
 **补做**:
-对某个检查项重新执行一次任务。分手动（用户在今日任务页点「补做」）与自动（`AutoRecoverJob` 触发）两种，靠 `TaskRecordTrigger` 区分——每日自动补做次数上限统计的就是 `Trigger=Auto` 的记录，传错会导致上限失效。
+对某个检查项重新执行一次任务。分手动（用户在 B 站首页点「补做」）与自动（`AutoRecoverJob` 触发）两种，靠 `TaskRecordTrigger` 区分——每日自动补做次数上限统计的就是 `Trigger=Auto` 的记录，传错会导致上限失效。
 _Avoid_: 重试、重跑、恢复
 
 ## 相关

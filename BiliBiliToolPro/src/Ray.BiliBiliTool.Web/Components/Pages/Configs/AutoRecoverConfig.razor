@@ -1,0 +1,56 @@
+@using Microsoft.Extensions.Options
+@using Ray.BiliBiliTool.Config.Options
+@using Ray.BiliBiliTool.Web.Services
+@inject ITodayTaskService TodayTaskService
+@inject IOptionsMonitor<AutoRecoverOptions> OptionsMonitor
+@inject ISnackbar Snackbar
+
+<TaskGuide TaskKey="AutoRecover" />
+<MudPaper Class="panel-card pa-4" Elevation="0">
+    <MudSwitch @bind-Value="_enabled" Color="Color.Primary" Label="自动补做" />
+    <MudGrid Class="mb-4">
+        <MudItem xs="12" sm="6">
+            <MudNumericField @bind-Value="_intervalHours" Label="检查间隔（小时）" Min="1" Max="24" Disabled="@(!_enabled)" />
+        </MudItem>
+        <MudItem xs="12" sm="6">
+            <MudNumericField @bind-Value="_retentionDays" Label="记录保留天数" Min="1" Max="90" />
+        </MudItem>
+    </MudGrid>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Disabled="_saving" OnClick="SaveAsync">保存设置</MudButton>
+</MudPaper>
+
+@code {
+    [CascadingParameter(Name = "PanelSaved")] public EventCallback PanelSaved { get; set; }
+
+    private bool _enabled;
+    private int _intervalHours;
+    private int _retentionDays;
+    private bool _saving;
+
+    protected override void OnInitialized()
+    {
+        var settings = OptionsMonitor.CurrentValue;
+        _enabled = settings.IsEnable;
+        _intervalHours = Math.Clamp(settings.IntervalHours, 1, 24);
+        _retentionDays = Math.Clamp(settings.RecordRetentionDays, 1, 90);
+    }
+
+    private async Task SaveAsync()
+    {
+        _saving = true;
+        try
+        {
+            await TodayTaskService.SaveAutoRecoverSettingsAsync(_enabled, _intervalHours, _retentionDays);
+            Snackbar.Add("自动补做设置已保存", Severity.Success);
+            await PanelSaved.InvokeAsync();
+        }
+        catch (Exception error)
+        {
+            Snackbar.Add($"保存失败：{error.Message}", Severity.Error);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}

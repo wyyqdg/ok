@@ -46,7 +46,15 @@ public sealed class TiebaUpstreamState
     /// <summary>最近一次拉取到的上游脚本内容</summary>
     public string ScriptContent { get; init; } = "";
 
+    public bool HasLocalVersion => !string.IsNullOrWhiteSpace(LocalSha256);
+
+    public bool HasCheckedUpstream => !string.IsNullOrWhiteSpace(UpstreamSha256);
+
+    /// <summary>远端版本已检查，但还没有保存本地参考副本。</summary>
+    public bool NeedsSync => HasCheckedUpstream && !HasLocalVersion;
+
     public bool HasUpdate =>
-        !string.IsNullOrWhiteSpace(UpstreamSha256)
+        HasCheckedUpstream
+        && HasLocalVersion
         && !string.Equals(UpstreamSha256, LocalSha256, StringComparison.OrdinalIgnoreCase);
 }
