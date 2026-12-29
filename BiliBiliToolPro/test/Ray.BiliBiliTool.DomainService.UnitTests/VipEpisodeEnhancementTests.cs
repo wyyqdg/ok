@@ -10,6 +10,9 @@ using Ray.BiliBiliTool.Domain.Exceptions;
 using Ray.BiliBiliTool.DomainService.Enhancements;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Xunit;
+using StartOgvWatchRequest = Ray.BiliBiliTool.Agent.Enhancements.StartOgvWatchRequest;
+using CompleteOgvWatchRequest = Ray.BiliBiliTool.Agent.Enhancements.CompleteOgvWatchRequest;
+using StartOgvWatchResponse = Ray.BiliBiliTool.Agent.Enhancements.StartOgvWatchResponse;
 
 namespace Ray.BiliBiliTool.DomainService.UnitTests;
 

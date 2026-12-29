@@ -316,7 +316,7 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/VipEpisodeEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "b0e8e9e7c723c79ee31d295d0357fc3d7fbb8eee744cacf6f934a9d374ad33a7"
+      "integrated_sha256": "414a6bc6051d1fc39f746b0697f8f5a9d45802967a282b7f026746974b6e8572"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/EnhancementSettingsDraftTests.cs": {
       "kind": "addition",

@@ -55,14 +55,16 @@ jobs:
         working-directory: BiliBiliToolPro
         shell: bash
         run: |
+          failed=0
           dotnet test test/Ray.BiliBiliTool.Host.IntegrationTests -c Release --nologo \
-            --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests|FullyQualifiedName~Tieba'
-          dotnet test test/Ray.BiliBiliTool.Application.UnitTests -c Release --nologo --filter 'FullyQualifiedName~TiebaTaskAppServiceTests|FullyQualifiedName~Enhancement|FullyQualifiedName~CookieTaskGuardTests'
-          dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompatibilityTests|FullyQualifiedName~Enhancement'
-          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompletionTests|FullyQualifiedName~Enhancement'
+            --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests|FullyQualifiedName~Tieba' || failed=1
+          dotnet test test/Ray.BiliBiliTool.Application.UnitTests -c Release --nologo --filter 'FullyQualifiedName~TiebaTaskAppServiceTests|FullyQualifiedName~Enhancement|FullyQualifiedName~CookieTaskGuardTests' || failed=1
+          dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompatibilityTests|FullyQualifiedName~Enhancement' || failed=1
+          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompletionTests|FullyQualifiedName~Enhancement' || failed=1
           for project in Config.UnitTests Web.ComponentTests Web.UnitTests Web.IntegrationTests; do
-            dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo
+            dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo || failed=1
           done
+          exit "$failed"
       - name: Publish self-contained Web host
         working-directory: BiliBiliToolPro
         shell: bash
