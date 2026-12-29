@@ -34,6 +34,13 @@ public class TiebaExecutionTests
         using var settings = new TemporarySettings(configuration);
         var state = scope.ServiceProvider.GetRequiredService<TiebaRunState>();
         var workflow = scope.ServiceProvider.GetRequiredService<ITiebaAccountPageWorkflow>();
+        var completed = new TaskCompletionSource<(string InstanceId, bool? Success)>(TaskCreationOptions.RunContinuationsAsynchronously);
+        scope.ServiceProvider.GetRequiredService<ISchedulerListenerService>().OnJobWasExecuted += (_, executed) =>
+        {
+            var context = executed.JobExecutionContext;
+            if (context.JobDetail.Key == TiebaJob.Key)
+                completed.TrySetResult((context.FireInstanceId, context.GetIsSuccess()));
+        };
         await using var before = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<BiliDbContext>>().CreateDbContextAsync();
         var existing = await before.ExecutionLogs.Where(log => log.JobName == TiebaJob.Key.Name).Select(log => log.RunInstanceId).ToListAsync();
 
@@ -48,12 +55,24 @@ public class TiebaExecutionTests
             Assert.Equal(succeeds, state.Summary!.Success);
             Assert.Equal(1, domain.Calls);
 
-            await WaitForAsync(async () =>
+            var execution = await completed.Task.WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.Equal(succeeds, execution.Success);
+            try
+            {
+                await WaitForAsync(async () =>
+                {
+                    await using var database = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<BiliDbContext>>().CreateDbContextAsync();
+                    return await database.ExecutionLogs.AnyAsync(log =>
+                        log.RunInstanceId == execution.InstanceId && log.IsSuccess == succeeds && log.Result == state.Summary.Message);
+                });
+            }
+            catch (OperationCanceledException)
             {
                 await using var database = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<BiliDbContext>>().CreateDbContextAsync();
-                return await database.ExecutionLogs.AnyAsync(log =>
-                    log.JobName == TiebaJob.Key.Name && log.RunInstanceId != null && !existing.Contains(log.RunInstanceId) && log.IsSuccess == succeeds && log.Result == state.Summary.Message);
-            });
+                var records = await database.ExecutionLogs.Where(log => log.JobName == TiebaJob.Key.Name)
+                    .Select(log => new { log.RunInstanceId, log.IsSuccess, log.Result, log.ErrorMessage }).ToListAsync();
+                Assert.Fail($"Expected instance {execution.InstanceId}, success {succeeds}; actual history: {System.Text.Json.JsonSerializer.Serialize(records)}");
+            }
         }
         finally
         {
@@ -144,3 +163,5 @@ public class TiebaExecutionTests
         }
     }
 }
+using BlazingQuartz.Core.Services;
+using BlazingQuartz.Jobs.Abstractions;
