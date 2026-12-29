@@ -29,5 +29,6 @@ public class TiebaClientExtensionsTests
 
         var primary = Assert.IsType<HttpClientHandler>(handler);
         Assert.False(primary.AllowAutoRedirect);
+        Assert.False(primary.UseCookies);
     }
 }

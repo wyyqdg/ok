@@ -17,7 +17,7 @@ public interface ITiebaAccountPageWorkflow
 
     Task<TiebaAccountProbeResult> ProbeAsync(string cookieStr);
 
-    Task<TiebaRunSummary> RunNowAsync(CancellationToken cancellationToken = default);
+    Task<bool> RunNowAsync(CancellationToken cancellationToken = default);
 
     Task<TiebaUpstreamState> GetUpstreamStateAsync();
 

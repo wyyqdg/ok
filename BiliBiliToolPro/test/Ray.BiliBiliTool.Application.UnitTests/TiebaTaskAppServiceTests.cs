@@ -114,6 +114,45 @@ public class TiebaTaskAppServiceTests
         Assert.True(runState.TryBegin());
     }
 
+    [Theory]
+    [InlineData(2, 0, 0, true)]
+    [InlineData(1, 1, 0, false)]
+    [InlineData(1, 0, 1, false)]
+    [InlineData(0, 0, 0, false)]
+    public async Task RunAsync_OnlyMarksSuccessWhenEveryForumIsComplete(int success, int failed, int blocked, bool expected)
+    {
+        var state = new TiebaRunState();
+        var domain = new FakeTiebaDomainService
+        {
+            ResultFactory = index => new TiebaAccountCheckInResult(index, "fixture", true, "fixture", 2, success, 0, blocked, failed, []),
+        };
+
+        var result = await CreateService(true, true, state, domain).RunAsync();
+
+        Assert.Equal(expected, result.Success);
+        Assert.Same(result, state.Summary);
+    }
+
+    [Fact]
+    public async Task RunAsync_AccountFailureCannotBeHiddenByAnotherAccountsSuccess()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["TiebaCookies:0"] = SyntheticCookie,
+            ["TiebaCookies:1"] = SyntheticCookie,
+        }).Build();
+        var domain = new FakeTiebaDomainService
+        {
+            ResultFactory = index => new TiebaAccountCheckInResult(index, "fixture", index == 0, "fixture", index == 0 ? 1 : 0, index == 0 ? 1 : 0, 0, 0, 0, []),
+        };
+        var service = new TiebaTaskAppService(domain, new StaticOptionsMonitor(new TiebaTaskOptions { IsEnable = true }), configuration, new TiebaRunState(), NullLogger<TiebaTaskAppService>.Instance);
+
+        var result = await service.RunAsync();
+
+        Assert.False(result.Success);
+        Assert.Equal(2, result.Accounts.Count);
+    }
+
     private static TiebaTaskAppService CreateService(
         bool enabled,
         bool hasCookie,
@@ -149,6 +188,7 @@ public class TiebaTaskAppServiceTests
     {
         public int Calls { get; private set; }
         public Action? OnCheckIn { get; init; }
+        public Func<int, TiebaAccountCheckInResult>? ResultFactory { get; init; }
 
         public Task<TiebaAccountProbe> ProbeAsync(
             string cookie,
@@ -167,6 +207,8 @@ public class TiebaTaskAppServiceTests
             Assert.Equal(SyntheticCookie, cookie);
             OnCheckIn?.Invoke();
             cancellationToken.ThrowIfCancellationRequested();
+            if (ResultFactory is not null)
+                return Task.FromResult(ResultFactory(accountIndex));
             throw new InvalidOperationException("Synthetic check-in failure");
         }
     }

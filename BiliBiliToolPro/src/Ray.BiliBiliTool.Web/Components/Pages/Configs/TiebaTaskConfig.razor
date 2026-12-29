@@ -53,7 +53,7 @@ else
         </MudExpansionPanels>
         <MudStack Row="true" Class="mt-4">
             <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">保存配置</MudButton>
-            <MudButton OnClick="LoadConfigAsync" Variant="Variant.Outlined">重新加载</MudButton>
+            <MudButton OnClick="ReloadDraftAsync" Variant="Variant.Outlined">重新加载</MudButton>
             <MudButton Href="/Tieba">返回贴吧</MudButton>
         </MudStack>
         @if (_saveMessage.HasValue)

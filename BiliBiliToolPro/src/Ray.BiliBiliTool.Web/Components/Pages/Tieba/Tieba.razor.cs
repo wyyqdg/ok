@@ -35,7 +35,7 @@ public partial class Tieba : ComponentBase, IDisposable
     private bool _running;
     private string? _loadError;
 
-    private bool Running => _running || RunState.IsRunning;
+    private bool Running => _running || RunState.IsPending;
     private bool Busy => Running || _loading || _saving || _probePending.Count > 0;
     private TiebaTaskOptions TaskOptions => TiebaOptions.CurrentValue;
     private string ScheduleText => !TaskOptions.IsEnable
@@ -56,16 +56,18 @@ public partial class Tieba : ComponentBase, IDisposable
     private async Task MonitorAsync(CancellationToken token)
     {
         var finished = RunState.FinishedAt;
+        var pending = RunState.IsPending;
         try
         {
             while (!token.IsCancellationRequested)
             {
-                await Task.Delay(RunState.IsRunning ? 1000 : 5000, token);
-                if (!RunState.IsRunning && RunState.FinishedAt == finished)
+                await Task.Delay(RunState.IsPending ? 1000 : 5000, token);
+                if (!RunState.IsRunning && RunState.FinishedAt == finished && RunState.IsPending == pending)
                     continue;
 
                 finished = RunState.FinishedAt;
-                StateHasChanged();
+                pending = RunState.IsPending;
+                await InvokeAsync(StateHasChanged);
             }
         }
         catch (OperationCanceledException) when (token.IsCancellationRequested) { }
@@ -99,10 +101,13 @@ public partial class Tieba : ComponentBase, IDisposable
         StateHasChanged();
         try
         {
-            var summary = await Workflow.RunNowAsync();
+            var queued = await Workflow.RunNowAsync(_lifetime.Token);
             if (_lifetime.IsCancellationRequested)
                 return;
-            Snackbar.Add(summary.Message, summary.Success ? Severity.Success : Severity.Warning);
+            Snackbar.Add(queued ? "已加入签到队列，执行记录可在计划与日志中查看" : "已有贴吧签到任务正在排队或运行", Severity.Info);
+        }
+        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested)
+        {
         }
         catch (Exception ex)
         {

@@ -45,6 +45,20 @@ public class TiebaPageTests : ComponentTestBase
         Assert.True(run.HasAttribute("disabled"));
     }
 
+    [Fact]
+    public void QueuedTask_DisablesAccountChangesAndAnotherRun()
+    {
+        _workflow.Accounts.Add(new TiebaAccountDto(0, "fixture", "BDUSS=synthetic"));
+        Services.Configure<TiebaTaskOptions>(options => options.IsEnable = true);
+        Assert.True(Services.GetRequiredService<TiebaRunState>().TryQueue());
+
+        var page = Render<TiebaPage>();
+
+        Assert.Contains("等待调度", page.Markup);
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Contains("排队中")).HasAttribute("disabled"));
+        Assert.True(page.FindAll("button").Single(button => button.TextContent.Contains("添加账号")).HasAttribute("disabled"));
+    }
+
     private sealed class FakeWorkflow : ITiebaAccountPageWorkflow
     {
         public List<TiebaAccountDto> Accounts { get; } = [];
@@ -54,7 +68,7 @@ public class TiebaPageTests : ComponentTestBase
         public Task DeleteAsync(int index) => throw new NotSupportedException();
         public Task ReorderAsync(int fromIndex, int toIndex) => throw new NotSupportedException();
         public Task<TiebaAccountProbeResult> ProbeAsync(string cookieStr) => throw new NotSupportedException();
-        public Task<TiebaRunSummary> RunNowAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<bool> RunNowAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<TiebaUpstreamState> GetUpstreamStateAsync() => throw new NotSupportedException();
         public Task<TiebaUpstreamState> CheckUpstreamAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<TiebaUpstreamState> SyncUpstreamAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();

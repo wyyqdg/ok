@@ -7,6 +7,7 @@ on:
       - BiliBiliToolPro/**
       - .github/**
       - README.md
+      - deploy/**
   workflow_dispatch:
 
 permissions:
@@ -58,9 +59,10 @@ jobs:
             dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo
           done
           dotnet test test/Ray.BiliBiliTool.Application.UnitTests -c Release --nologo --filter FullyQualifiedName~TiebaTaskAppServiceTests
-          dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter FullyQualifiedName~TiebaClientExtensionsTests
+          dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter FullyQualifiedName~Tieba
+          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter FullyQualifiedName~Tieba
           dotnet test test/Ray.BiliBiliTool.Host.IntegrationTests -c Release --nologo \
-            --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests'
+            --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests|FullyQualifiedName~Tieba'
       - name: Publish self-contained Web host
         working-directory: BiliBiliToolPro
         shell: bash

@@ -58,8 +58,13 @@ def is_tieba_addition(path):
         "src/Ray.BiliBiliTool.Web/Extensions/TiebaServiceExtensions.cs",
         "src/Ray.BiliBiliTool.Web/Jobs/TiebaJob.cs",
         "test/Ray.BiliBiliTool.Agent.UnitTests/TiebaClientExtensionsTests.cs",
+        "test/Ray.BiliBiliTool.Agent.UnitTests/TiebaApiTests.cs",
+        "test/Ray.BiliBiliTool.DomainService.UnitTests/TiebaDomainServiceTests.cs",
         "test/Ray.BiliBiliTool.Application.UnitTests/TiebaTaskAppServiceTests.cs",
         "test/Ray.BiliBiliTool.Web.ComponentTests/TiebaPageTests.cs",
+        "test/Ray.BiliBiliTool.Web.ComponentTests/TiebaSettingsTests.cs",
+        "test/Ray.BiliBiliTool.Web.ComponentTests/TiebaRunStateTests.cs",
+        "test/Ray.BiliBiliTool.Host.IntegrationTests/TiebaExecutionTests.cs",
     }
     return path in exact or path.startswith(prefixes)
 

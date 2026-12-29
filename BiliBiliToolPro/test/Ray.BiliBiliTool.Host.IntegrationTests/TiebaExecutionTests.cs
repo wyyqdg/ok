@@ -1,0 +1,143 @@
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Quartz;
+using Ray.BiliBiliTool.Application.Contracts.Tieba;
+using Ray.BiliBiliTool.Config.SQLite;
+using Ray.BiliBiliTool.DomainService.Dtos.Tieba;
+using Ray.BiliBiliTool.DomainService.Interfaces;
+using Ray.BiliBiliTool.Host.IntegrationTests.Support;
+using Ray.BiliBiliTool.Infrastructure.EF;
+using Ray.BiliBiliTool.Web.Jobs;
+using Ray.BiliBiliTool.Web.Services.Pages.Tieba;
+
+namespace Ray.BiliBiliTool.Host.IntegrationTests;
+
+[Collection("Host boot")]
+public class TiebaExecutionTests
+{
+    [Fact]
+    public async Task ManualRun_UsesQuartzRejectsDuplicatesAndPersistsExecutionHistory()
+    {
+        var domain = new ControlledDomain();
+        using var factory = new WebHostFactory().WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<ITiebaDomainService>();
+            services.AddSingleton<ITiebaDomainService>(domain);
+        }));
+        using var scope = factory.Services.CreateScope();
+        var configuration = (IConfigurationRoot)scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        using var settings = new TemporarySettings(configuration);
+        var state = scope.ServiceProvider.GetRequiredService<TiebaRunState>();
+        var workflow = scope.ServiceProvider.GetRequiredService<ITiebaAccountPageWorkflow>();
+        await using var before = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<BiliDbContext>>().CreateDbContextAsync();
+        var existing = await before.ExecutionLogs.Where(log => log.JobName == TiebaJob.Key.Name).Select(log => log.RunInstanceId).ToListAsync();
+
+        try
+        {
+            Assert.True(await workflow.RunNowAsync());
+            Assert.False(await workflow.RunNowAsync());
+            await domain.Started.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.True(state.IsRunning);
+            domain.Release.TrySetResult();
+            await WaitForAsync(() => !state.IsPending && state.Summary is not null);
+            Assert.True(state.Summary!.Success);
+            Assert.Equal(1, domain.Calls);
+
+            await WaitForAsync(async () =>
+            {
+                await using var database = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<BiliDbContext>>().CreateDbContextAsync();
+                return await database.ExecutionLogs.AnyAsync(log =>
+                    log.JobName == TiebaJob.Key.Name && log.RunInstanceId != null && !existing.Contains(log.RunInstanceId));
+            });
+        }
+        finally
+        {
+            domain.Release.TrySetResult();
+            await WaitForAsync(() => !state.IsRunning);
+        }
+    }
+
+    [Fact]
+    public async Task UnavailableScheduler_ReleasesQueueAndAllowsRetry()
+    {
+        using var factory = new WebHostFactory();
+        using var scope = factory.Services.CreateScope();
+        var configuration = (IConfigurationRoot)scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        using var settings = new TemporarySettings(configuration);
+        var scheduler = await scope.ServiceProvider.GetRequiredService<ISchedulerFactory>().GetScheduler();
+        var state = scope.ServiceProvider.GetRequiredService<TiebaRunState>();
+        var workflow = scope.ServiceProvider.GetRequiredService<ITiebaAccountPageWorkflow>();
+        await scheduler.Standby();
+        try
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => workflow.RunNowAsync());
+            Assert.False(state.IsPending);
+            Assert.True(state.TryQueue());
+            state.CancelQueue();
+        }
+        finally
+        {
+            await scheduler.Start();
+        }
+    }
+
+    private static Task WaitForAsync(Func<bool> condition) => WaitForAsync(() => Task.FromResult(condition()));
+
+    private static async Task WaitForAsync(Func<Task<bool>> condition)
+    {
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(20));
+        while (!await condition())
+            await Task.Delay(100, timeout.Token);
+    }
+
+    private sealed class TemporarySettings : IDisposable
+    {
+        private readonly IConfigurationRoot _configuration;
+        private readonly SqliteConfigurationProvider _provider;
+        private readonly Dictionary<string, string?> _original;
+
+        public TemporarySettings(IConfigurationRoot configuration)
+        {
+            _configuration = configuration;
+            _provider = configuration.Providers.OfType<SqliteConfigurationProvider>().Single();
+            var values = new Dictionary<string, string>
+            {
+                ["TiebaTaskConfig:IsEnable"] = "true",
+                ["TiebaCookies:0"] = "BDUSS=synthetic",
+            };
+            _original = values.Keys.ToDictionary(key => key, key => _provider.TryGet(key, out var value) ? value : null);
+            _provider.BatchSet(values);
+            configuration.Reload();
+        }
+
+        public void Dispose()
+        {
+            _provider.BatchSet(
+                _original.Where(item => item.Value is not null).ToDictionary(item => item.Key, item => item.Value!),
+                _original.Where(item => item.Value is null).Select(item => item.Key).ToList());
+            _configuration.Reload();
+        }
+    }
+
+    private sealed class ControlledDomain : ITiebaDomainService
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public int Calls { get; private set; }
+
+        public Task<TiebaAccountProbe> ProbeAsync(string cookie, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+
+        public async Task<TiebaAccountCheckInResult> CheckInAsync(int accountIndex, string accountName, string cookie, TiebaCheckInOptions options, CancellationToken cancellationToken)
+        {
+            Assert.Equal("BDUSS=synthetic", cookie);
+            Calls++;
+            Started.TrySetResult();
+            await Release.Task.WaitAsync(cancellationToken);
+            return new TiebaAccountCheckInResult(accountIndex, accountName, true, "fixture", 1, 1, 0, 0, 0, []);
+        }
+    }
+}

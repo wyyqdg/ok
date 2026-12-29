@@ -1,4 +1,3 @@
-using BlazingQuartz.Core.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -16,7 +15,6 @@ namespace Ray.BiliBiliTool.Web.Controllers;
 [Route("api/tieba")]
 [Authorize]
 public class TiebaController(
-    ISchedulerService schedulerService,
     IOptionsMonitor<TiebaTaskOptions> tiebaTaskOptions,
     TiebaRunState runState,
     ITiebaAccountPageWorkflow accountPageWorkflow
@@ -25,11 +23,16 @@ public class TiebaController(
     [HttpPost("run")]
     public async Task<IActionResult> Run()
     {
-        if (runState.IsRunning)
-            return Conflict(new { ok = false, message = "已有贴吧签到任务正在运行，请稍后再试" });
-
-        await schedulerService.TriggerJob(TiebaJob.Key.Name, TiebaJob.Key.Group);
-        return Ok(new { ok = true, message = "已触发贴吧签到任务，执行过程请查看面板日志" });
+        try
+        {
+            if (!await accountPageWorkflow.RunNowAsync(HttpContext.RequestAborted))
+                return Conflict(new { ok = false, message = "已有贴吧签到任务正在排队或运行，请稍后再试" });
+            return Accepted(new { ok = true, message = "已加入签到队列，执行过程请查看面板日志" });
+        }
+        catch (InvalidOperationException error)
+        {
+            return BadRequest(new { ok = false, message = error.Message });
+        }
     }
 
     /// <summary>同步上游脚本：拉取仓库最新脚本并记录版本信息。</summary>
@@ -67,6 +70,7 @@ public class TiebaController(
                 jobName = TiebaJob.Key.Name,
                 jobGroup = TiebaJob.Key.Group,
                 isRunning = runState.IsRunning,
+                isQueued = runState.IsQueued,
                 startedAt = runState.StartedAt,
                 finishedAt = runState.FinishedAt,
                 message = runState.Message,

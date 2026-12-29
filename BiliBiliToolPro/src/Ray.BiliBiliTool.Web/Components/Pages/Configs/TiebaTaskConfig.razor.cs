@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
 using Quartz;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Web.Jobs;
@@ -16,6 +17,14 @@ public partial class TiebaTaskConfig : BaseConfigComponent<TiebaTaskOptions>
     protected override IOptionsMonitor<TiebaTaskOptions> OptionsMonitor => TiebaTaskOptionsMonitor;
 
     protected override JobKey GetJobKey() => TiebaJob.Key;
+
+    protected override Task OnInitializedAsync() => ReloadDraftAsync();
+
+    private async Task ReloadDraftAsync()
+    {
+        await base.LoadConfigAsync();
+        _config = JsonSerializer.Deserialize<TiebaTaskOptions>(JsonSerializer.Serialize(_config))!;
+    }
 
     protected override Task HandleValidSubmitAsync()
     {

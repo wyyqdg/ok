@@ -1,11 +1,12 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
-using Ray.BiliBiliTool.Application.Contracts;
+using Quartz;
 using Ray.BiliBiliTool.Application.Contracts.Tieba;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Config.SQLite;
 using Ray.BiliBiliTool.DomainService.Dtos.Tieba;
 using Ray.BiliBiliTool.DomainService.Interfaces;
+using Ray.BiliBiliTool.Web.Jobs;
 
 namespace Ray.BiliBiliTool.Web.Services.Pages.Tieba;
 
@@ -17,7 +18,8 @@ public class TiebaAccountPageWorkflow(
     IConfiguration configuration,
     ITiebaDomainService tiebaDomainService,
     ITiebaUpstreamDomainService tiebaUpstreamDomainService,
-    ITiebaTaskAppService tiebaTaskAppService,
+    ISchedulerFactory schedulerFactory,
+    TiebaRunState runState,
     IOptionsMonitor<TiebaTaskOptions> tiebaTaskOptions,
     IHostEnvironment hostEnvironment,
     ILogger<TiebaAccountPageWorkflow>? logger = null
@@ -115,8 +117,30 @@ public class TiebaAccountPageWorkflow(
         return new TiebaAccountProbeResult(probe.Success, probe.Message);
     }
 
-    public Task<TiebaRunSummary> RunNowAsync(CancellationToken cancellationToken = default) =>
-        tiebaTaskAppService.RunAsync(cancellationToken);
+    public async Task<bool> RunNowAsync(CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!tiebaTaskOptions.CurrentValue.IsEnable)
+            throw new InvalidOperationException("贴吧签到已关闭，请先启用任务");
+        if (!GetCookies().Any(cookie => !string.IsNullOrWhiteSpace(cookie)))
+            throw new InvalidOperationException("未配置贴吧账号");
+        if (!runState.TryQueue())
+            return false;
+
+        try
+        {
+            var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
+            if (scheduler.IsShutdown || !scheduler.IsStarted || scheduler.InStandbyMode)
+                throw new InvalidOperationException("任务调度器尚未运行，请稍后重试");
+            await scheduler.TriggerJob(TiebaJob.Key, cancellationToken);
+            return true;
+        }
+        catch
+        {
+            runState.CancelQueue();
+            throw;
+        }
+    }
 
     public Task<TiebaUpstreamState> GetUpstreamStateAsync()
     {
@@ -296,7 +320,7 @@ public class TiebaAccountPageWorkflow(
                 provider.TryGet($"{CookieSectionName}:{index}", out var value);
                 return value;
             })
-            .Where(value => !string.IsNullOrEmpty(value))
+            .Where(value => !string.IsNullOrWhiteSpace(value))
             .ToList();
 
         if (

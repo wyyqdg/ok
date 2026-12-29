@@ -38,7 +38,7 @@ else
                 <MudButton StartIcon="@Icons.Material.Filled.Add" OnClick="@(() => OpenAccountDialog())" Disabled="Busy">添加账号</MudButton>
                 <MudButton Variant="Variant.Filled" Color="Color.Primary" StartIcon="@Icons.Material.Filled.PlayArrow"
                            Disabled="@(Busy || !TaskOptions.IsEnable)" OnClick="RunNowAsync">
-                    @(Running ? "签到中…" : "立即签到")
+                    @(RunState.IsQueued ? "排队中…" : Running ? "签到中…" : "立即签到")
                 </MudButton>
             </div>
         </div>
@@ -76,7 +76,7 @@ else
 @if (Running)
 {
     <section class="panel-card tieba-section mt-4" role="status">
-        <h2>正在签到</h2>
+        <h2>@(RunState.IsQueued ? "等待调度" : "正在签到")</h2>
         @if (RunState.StartedAt is { } started)
         {
             <p class="panel-meta">开始于 @FormatTime(started) · 已运行 @FormatDuration(DateTimeOffset.UtcNow - started)</p>

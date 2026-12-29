@@ -317,10 +317,14 @@ public class TiebaDomainService(ITiebaApi tiebaApi, ILogger<TiebaDomainService> 
         for (var page = 1; page <= MaxForumPages; page++)
         {
             var pageResult = await tiebaApi.GetFavoriteForumsAsync(cookie, page, cancellationToken);
+            if (!pageResult.IsSuccess)
+                throw new InvalidOperationException($"获取关注贴吧第 {page} 页失败：{pageResult.ErrorMessage}");
             forums.AddRange(pageResult.Forums);
 
             if (!pageResult.HasMore)
                 break;
+            if (page == MaxForumPages)
+                throw new InvalidOperationException("关注贴吧列表超过分页上限，无法确认已获取全部贴吧");
 
             if (page < MaxForumPages)
                 await Task.Delay(RandomDelay(1000, 2000), cancellationToken);

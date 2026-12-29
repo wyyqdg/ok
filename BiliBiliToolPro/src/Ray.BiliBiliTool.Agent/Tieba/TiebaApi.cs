@@ -40,9 +40,9 @@ public interface ITiebaApi
 public class TiebaApi(IHttpClientFactory httpClientFactory, ILogger<TiebaApi> logger) : ITiebaApi
 {
     private const string SignKey = "tiebaclient!!!";
-    private const string TbsUrl = "http://tieba.baidu.com/dc/common/tbs";
-    private const string LikeUrl = "http://c.tieba.baidu.com/c/f/forum/like";
-    private const string SignUrl = "http://c.tieba.baidu.com/c/c/forum/sign";
+    private const string TbsUrl = "https://tieba.baidu.com/dc/common/tbs";
+    private const string LikeUrl = "https://c.tieba.baidu.com/c/f/forum/like";
+    private const string SignUrl = "https://c.tieba.baidu.com/c/c/forum/sign";
     private const string LoginInfoUrl = "https://zhidao.baidu.com/api/loginInfo";
     private const int MaxAttempts = 3;
     private const int MaxRedirects = 3;
@@ -121,7 +121,7 @@ public class TiebaApi(IHttpClientFactory httpClientFactory, ILogger<TiebaApi> lo
     {
         var bduss = ReadCookieValue(cookie, "BDUSS");
         if (string.IsNullOrWhiteSpace(bduss))
-            return new TiebaForumListResult([], false, "Cookie 中未找到 BDUSS");
+            return new TiebaForumListResult([], false, "Cookie 中未找到 BDUSS", false);
 
         var data = new Dictionary<string, string>
         {
@@ -141,15 +141,29 @@ public class TiebaApi(IHttpClientFactory httpClientFactory, ILogger<TiebaApi> lo
             cancellationToken
         );
         if (response is null)
-            return new TiebaForumListResult([], false, "请求贴吧列表失败");
+            return new TiebaForumListResult([], false, "请求贴吧列表失败", false);
 
         using var document = ParseJson(response);
         if (document is null)
-            return new TiebaForumListResult([], false, "贴吧列表返回内容无法解析");
+            return new TiebaForumListResult([], false, "贴吧列表返回内容无法解析", false);
 
         var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object || ReadString(root, "error_code") is not ("" or "0"))
+        {
+            var failureMessage = root.ValueKind == JsonValueKind.Object
+                ? ReadString(root, "error_msg")
+                : "";
+            return new TiebaForumListResult(
+                [], false,
+                string.IsNullOrWhiteSpace(failureMessage) ? "贴吧列表接口返回错误" : failureMessage,
+                false
+            );
+        }
+
         var forums = new List<TiebaForum>();
-        if (root.TryGetProperty("forum_list", out var forumList))
+        if (!root.TryGetProperty("forum_list", out var forumList) || forumList.ValueKind != JsonValueKind.Object)
+            return new TiebaForumListResult([], false, "贴吧列表缺少有效的 forum_list", false);
+        if (forumList.ValueKind == JsonValueKind.Object)
         {
             foreach (var group in new[] { "non-gconforum", "gconforum" })
             {
@@ -223,7 +237,8 @@ public class TiebaApi(IHttpClientFactory httpClientFactory, ILogger<TiebaApi> lo
     )
     {
         var client = httpClientFactory.CreateClient(TiebaClientExtensions.HttpClientName);
-        var target = url;
+        var original = new Uri(url);
+        var target = original;
 
         for (var redirect = 0; redirect <= MaxRedirects; redirect++)
         {
@@ -245,14 +260,27 @@ public class TiebaApi(IHttpClientFactory httpClientFactory, ILogger<TiebaApi> lo
             {
                 var location = response.Headers.Location.IsAbsoluteUri
                     ? response.Headers.Location
-                    : new Uri(new Uri(target), response.Headers.Location);
+                    : new Uri(target, response.Headers.Location);
+                if (
+                    location.Scheme != Uri.UriSchemeHttps
+                    || !location.IsDefaultPort
+                    || !string.IsNullOrEmpty(location.UserInfo)
+                    || !string.Equals(location.Host, original.Host, StringComparison.OrdinalIgnoreCase)
+                )
+                {
+                    logger.LogWarning("拒绝贴吧接口的跨主机或不安全跳转");
+                    return null;
+                }
+
                 logger.LogInformation(
                     "贴吧接口 {url} 返回 {status}，跟随跳转到 {location}",
-                    target,
+                    target.GetLeftPart(UriPartial.Path),
                     (int)response.StatusCode,
-                    location
+                    location.GetLeftPart(UriPartial.Path)
                 );
-                target = location.ToString();
+                if (response.StatusCode is HttpStatusCode.MovedPermanently or HttpStatusCode.Found or HttpStatusCode.SeeOther)
+                    data = null;
+                target = location;
                 continue;
             }
 
@@ -260,7 +288,7 @@ public class TiebaApi(IHttpClientFactory httpClientFactory, ILogger<TiebaApi> lo
             {
                 logger.LogWarning(
                     "贴吧接口 {url} 返回 HTTP {status}",
-                    target,
+                    target.GetLeftPart(UriPartial.Path),
                     (int)response.StatusCode
                 );
                 return null;

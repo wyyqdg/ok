@@ -35,7 +35,7 @@ public static class TiebaClientExtensions
                 }
             )
             .ConfigurePrimaryHttpMessageHandler(() =>
-                new HttpClientHandler { AllowAutoRedirect = false }
+                new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false }
             );
 
         services.AddScoped<ITiebaApi, TiebaApi>();

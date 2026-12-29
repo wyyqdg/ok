@@ -118,7 +118,7 @@ public class TiebaTaskAppService(
                 }
             }
 
-            var successCount = results.Count(x => x.Success + x.AlreadySigned > 0);
+            var successCount = results.Count(IsComplete);
             var total = results.Sum(x => x.Total);
             var success = results.Sum(x => x.Success);
             var alreadySigned = results.Sum(x => x.AlreadySigned);
@@ -128,7 +128,7 @@ public class TiebaTaskAppService(
                 + $"贴吧总数 {total}，签到成功 {success}，已经签到 {alreadySigned}，签到失败 {failed}";
 
             logger.LogInformation("贴吧签到汇总：{message}", message);
-            var summary = new TiebaRunSummary(results, successCount > 0, message);
+            var summary = new TiebaRunSummary(results, results.Count > 0 && successCount == results.Count, message);
             if (summary.Success)
             {
                 PersistLastSuccessDate();
@@ -143,6 +143,13 @@ public class TiebaTaskAppService(
             throw;
         }
     }
+
+    private static bool IsComplete(TiebaAccountRunResult result) =>
+        result.LoggedIn
+        && result.Total > 0
+        && result.Success + result.AlreadySigned == result.Total
+        && result.Blocked == 0
+        && result.Failed == 0;
 
     private void PersistLastSuccessDate()
     {

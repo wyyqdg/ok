@@ -9,6 +9,10 @@ public class TiebaRunState
 
     public bool IsRunning { get; private set; }
 
+    public bool IsQueued { get; private set; }
+
+    public bool IsPending => IsQueued || IsRunning;
+
     public DateTimeOffset? StartedAt { get; private set; }
 
     public DateTimeOffset? FinishedAt { get; private set; }
@@ -21,6 +25,30 @@ public class TiebaRunState
     /// 尝试占用运行标志；若已有任务在运行则返回 false。
     /// 用于避免定时任务与手动触发并发执行（并发会被贴吧风控）。
     /// </summary>
+    public bool TryQueue()
+    {
+        lock (_gate)
+        {
+            if (IsPending)
+                return false;
+
+            IsQueued = true;
+            StartedAt = null;
+            FinishedAt = null;
+            Message = null;
+            Summary = null;
+            return true;
+        }
+    }
+
+    public void CancelQueue()
+    {
+        lock (_gate)
+        {
+            IsQueued = false;
+        }
+    }
+
     public bool TryBegin()
     {
         lock (_gate)
@@ -29,6 +57,7 @@ public class TiebaRunState
                 return false;
 
             IsRunning = true;
+            IsQueued = false;
             StartedAt = DateTimeOffset.UtcNow;
             FinishedAt = null;
             Message = null;

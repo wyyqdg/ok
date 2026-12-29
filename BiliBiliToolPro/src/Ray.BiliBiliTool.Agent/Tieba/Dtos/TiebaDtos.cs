@@ -23,9 +23,12 @@ public sealed class TiebaForum(string id, string name)
 public sealed class TiebaForumListResult(
     IReadOnlyList<TiebaForum> forums,
     bool hasMore,
-    string errorMessage
+    string errorMessage,
+    bool isSuccess = true
 )
 {
+    public bool IsSuccess { get; } = isSuccess;
+
     public IReadOnlyList<TiebaForum> Forums { get; } = forums;
 
     public bool HasMore { get; } = hasMore;

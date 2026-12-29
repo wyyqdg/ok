@@ -13,6 +13,8 @@ public static class TiebaServiceExtensions
         IConfiguration configuration
     )
     {
+        if (configuration is IConfigurationRoot root)
+            TiebaAccountPageWorkflow.CompactStoredAccounts(root);
         services.AddTiebaClients(configuration);
         services.AddGitHubClients();
         services.Configure<TiebaTaskOptions>(configuration.GetSection("TiebaTaskConfig"));
