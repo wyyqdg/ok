@@ -400,6 +400,6 @@ public static class TaskHelpCatalog
         );
         return string.IsNullOrEmpty(help?.ConfigurationPage)
             ? null
-            : $"/?panel={help.ConfigurationPage}";
+            : $"/Configurations/{help.ConfigurationPage}";
     }
 }

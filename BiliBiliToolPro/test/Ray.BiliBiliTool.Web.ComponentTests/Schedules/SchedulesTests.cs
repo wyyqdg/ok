@@ -27,44 +27,35 @@ public class SchedulesTests : ComponentTestBase
     }
 
     [Fact]
-    public void EmptySchedule_HasAnAccessibleTableWithoutAnotherPageHeading()
+    public void OnInitializedAsync_ValidState_ShowsSchedulerHeading()
     {
         Services.AddSingleton<ISchedulerPageWorkflow>(new FakeSchedulerPageWorkflow());
 
-        var panel = Render<SchedulesPage>();
+        var cut = Render<SchedulesPage>();
 
-        panel.FindAll("h1").Should().BeEmpty();
-        panel.Find("table[aria-label='计划任务']").TextContent.Should().Contain("暂无计划任务");
+        cut.Find("h1").TextContent.Should().Be("计划任务");
     }
 
-    [Theory]
-    [InlineData(false, "每日任务", "贴吧签到")]
-    [InlineData(true, "贴吧签到", "每日任务")]
-    public void Schedule_ShowsOnlyJobsOfTheCurrentPlatform(bool isTieba, string expected, string hidden)
+    [Fact]
+    public void OnInitializedAsync_EmptyJobs_RendersDataGrid()
     {
-        Services.AddSingleton<ISchedulerPageWorkflow>(
-            new FakeSchedulerPageWorkflow(
-                new ScheduleModel { JobName = "DailyJob", TriggerName = "daily" },
-                new ScheduleModel { JobName = "TiebaJob", TriggerName = "tieba" }
-            )
-        );
-        Render<MudBlazor.MudPopoverProvider>();
+        Services.AddSingleton<ISchedulerPageWorkflow>(new FakeSchedulerPageWorkflow());
 
-        var panel = Render<SchedulesPage>(parameters => parameters.Add(page => page.IsTieba, isTieba));
+        var cut = Render<SchedulesPage>();
 
-        var row = panel.FindAll("tbody tr").Single();
-        row.TextContent.Should().Contain(expected).And.NotContain(hidden);
-        row.TextContent.Should().Contain("运行").And.Contain("日志");
-        panel.Find("[aria-label='更多任务操作']").HasAttribute("disabled").Should().BeFalse();
+        // MudDataGrid is rendered (table element present)
+        cut.Markup.Should().Contain("mud-table");
     }
 
-    private sealed class FakeSchedulerPageWorkflow(params ScheduleModel[] jobs) : ISchedulerPageWorkflow
+    private sealed class FakeSchedulerPageWorkflow : ISchedulerPageWorkflow
     {
-        public async IAsyncEnumerable<ScheduleModel> GetAllJobsAsync(ScheduleJobFilter? filter = null)
+        private static async IAsyncEnumerable<T> EmptyAsync<T>()
         {
-            foreach (var job in jobs)
-                yield return job;
+            yield break;
         }
+
+        public IAsyncEnumerable<ScheduleModel> GetAllJobsAsync(ScheduleJobFilter? filter = null) =>
+            EmptyAsync<ScheduleModel>();
 
         public Task<JobDetailModel?> GetJobDetailAsync(string? jobName, string? jobGroup) =>
             Task.FromResult<JobDetailModel?>(null);

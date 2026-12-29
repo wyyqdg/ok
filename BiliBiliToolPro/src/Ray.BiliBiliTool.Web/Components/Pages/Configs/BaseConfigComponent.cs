@@ -1,4 +1,3 @@
-using System.Text.Json;
 using BlazingQuartz.Core.Services;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Options;
@@ -23,12 +22,9 @@ public abstract class BaseConfigComponent<T> : ComponentBase
     [Inject]
     protected ILogger<BaseConfigComponent<T>> Logger { get; set; } = null!;
 
-    [CascadingParameter(Name = "PanelSaved")]
-    public EventCallback PanelSaved { get; set; }
-
     protected T _config = new();
     protected bool _isLoading = true;
-    protected string? _saveMessage;
+    protected MarkupString? _saveMessage;
     protected bool _saveSuccess;
 
     protected abstract IOptionsMonitor<T> OptionsMonitor { get; }
@@ -55,14 +51,11 @@ public abstract class BaseConfigComponent<T> : ComponentBase
 
         try
         {
-            _config = JsonSerializer.Deserialize<T>(
-                JsonSerializer.SerializeToUtf8Bytes(OptionsMonitor.CurrentValue)
-            )!;
+            _config = OptionsMonitor.CurrentValue;
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to load {ConfigType}", typeof(T).Name);
-            _saveMessage = "读取配置失败，请重新加载。";
+            _saveMessage = new MarkupString($"Failed to load configuration: {ex.Message}");
             _saveSuccess = false;
         }
         finally
@@ -109,14 +102,12 @@ public abstract class BaseConfigComponent<T> : ComponentBase
                 await ControlScheduledJobAsyc(jobKey, _config.IsEnable);
             }
 
-            _saveMessage = "配置已保存。";
+            _saveMessage = GetSaveSuccessMessage();
             _saveSuccess = true;
-            await PanelSaved.InvokeAsync();
         }
         catch (Exception ex)
         {
-            Logger.LogError(ex, "Failed to save {ConfigType}", typeof(T).Name);
-            _saveMessage = $"保存配置失败：{ex.Message}";
+            _saveMessage = new MarkupString($"Failed to save configuration: {ex.Message}");
             _saveSuccess = false;
         }
         finally
@@ -170,6 +161,20 @@ public abstract class BaseConfigComponent<T> : ComponentBase
         {
             Logger.LogError(ex, "Failed to update cron expression for job {JobKey}", jobKey);
         }
+    }
+
+    private MarkupString GetSaveSuccessMessage()
+    {
+        var jobKey = GetJobKey();
+        if (jobKey == null)
+        {
+            return new MarkupString("Configuration saved successfully!");
+        }
+
+        var status = _config.IsEnable ? "enabled" : "disabled";
+        return new MarkupString(
+            $"Configuration saved successfully!<br/>{jobKey} has been {status}."
+        );
     }
 
     private SqliteConfigurationProvider? GetSqliteConfigurationProvider()

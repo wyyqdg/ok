@@ -66,34 +66,6 @@ public class ScheduleConfigurationTests : ComponentTestBase
     }
 
     [Fact]
-    public void Settings_EditDoesNotChangeRunningTasksUntilSaved()
-    {
-        Services.Configure<DailyTaskOptions>(options => options.IsEnable = false);
-        var options = ((IServiceProvider)Services).GetRequiredService<IOptionsMonitor<DailyTaskOptions>>();
-        var panel = Render<BiliSettings>(parameters => parameters.Add(settings => settings.Initial, "settings"));
-
-        Assert.Single(panel.FindComponents<DailyJobConfig>());
-        Assert.Empty(panel.FindComponents<ChargeTaskConfig>());
-        panel.Find("form input[type=checkbox]").Change(true);
-        Assert.NotEmpty(panel.FindAll("form .task-setting-help"));
-        Assert.False(options.CurrentValue.IsEnable);
-        Assert.Null(_configuration["DailyTaskConfig:IsEnable"]);
-
-        panel.FindAll("button").Single(button => button.TextContent.Contains("重新加载")).Click();
-        panel.WaitForAssertion(() => Assert.Empty(panel.FindAll("form .task-setting-help")));
-    }
-
-    [Fact]
-    public void Settings_DeepLinkRendersOnlyTheRequestedTask()
-    {
-        var panel = Render<BiliSettings>(parameters => parameters.Add(settings => settings.Initial, "ChargeTaskConfig"));
-
-        Assert.Single(panel.FindComponents<ChargeTaskConfig>());
-        Assert.Empty(panel.FindComponents<DailyJobConfig>());
-        Assert.Single(panel.FindAll("form"));
-    }
-
-    [Fact]
     public async Task DailyPage_SavePersistsSelectionAndReschedulesQuartz()
     {
         var scheduler = await PrepareAsync<DailyJob>(DailyJob.Key, "0 0 15 * * ?");
@@ -203,7 +175,7 @@ public class ScheduleConfigurationTests : ComponentTestBase
             Assert.Equal("true", _configuration["LiveFansMedalTaskConfig:EnableWatch"]);
             Assert.Equal("70", _configuration["LiveFansMedalTaskConfig:HeartBeatNumber"]);
             Assert.Equal("0 15 21 * * ?", _configuration["LiveFansMedalTaskConfig:Cron"]);
-            Assert.Contains("配置已保存", page.Markup);
+            Assert.Contains("Configuration saved successfully", page.Markup);
         }
         finally
         {
@@ -297,7 +269,7 @@ public class ScheduleConfigurationTests : ComponentTestBase
             page.Find("form").Submit();
             page.WaitForAssertion(() =>
             {
-                Assert.Contains("配置已保存", page.Markup);
+                Assert.Contains("Configuration saved successfully", page.Markup);
                 Assert.Equal(expected, options.CurrentValue.ExcludedAnchorIds);
                 Assert.Equal(
                     !initiallyExcluded,

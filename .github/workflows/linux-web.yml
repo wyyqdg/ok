@@ -1,0 +1,134 @@
+name: Publish Linux Web panel
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - BiliBiliToolPro/**
+      - .github/**
+      - README.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: linux-web-release
+  cancel-in-progress: false
+
+env:
+  VERSION: 1.0.${{ github.run_number }}
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/master'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            runner: ubuntu-24.04
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      RID: ${{ matrix.rid }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: 10.0.x
+      - name: Check BiliTool against the pinned upstream
+        if: matrix.rid == 'linux-x64'
+        shell: bash
+        run: |
+          curl -fL --retry 3 --max-time 120 -o "$RUNNER_TEMP/upstream.tar.gz" \
+            https://codeload.github.com/RayWangQvQ/BiliBiliToolPro/tar.gz/b7fa477e547f82fd29ef5671da6ec74ffec3df65
+          python3 .github/scripts/verify-upstream.py "$RUNNER_TEMP/upstream.tar.gz"
+      - name: Test the Web panel and Tieba integration
+        if: matrix.rid == 'linux-x64'
+        working-directory: BiliBiliToolPro
+        shell: bash
+        run: |
+          for project in Web.ComponentTests Web.UnitTests Web.IntegrationTests; do
+            dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo
+          done
+          dotnet test test/Ray.BiliBiliTool.Application.UnitTests -c Release --nologo --filter FullyQualifiedName~TiebaTaskAppServiceTests
+          dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter FullyQualifiedName~TiebaClientExtensionsTests
+          dotnet test test/Ray.BiliBiliTool.Host.IntegrationTests -c Release --nologo \
+            --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests'
+      - name: Publish self-contained Web host
+        working-directory: BiliBiliToolPro
+        shell: bash
+        run: |
+          output="$RUNNER_TEMP/publish"
+          dotnet publish src/Ray.BiliBiliTool.Web/Ray.BiliBiliTool.Web.csproj \
+            -c Release -r "$RID" --self-contained true -p:Version="$VERSION" -o "$output"
+          test -x "$output/Ray.BiliBiliTool.Web"
+          test -s "$output/wwwroot/_framework/blazor.web.js"
+          test -s "$output/libcoreclr.so"
+          test ! -e "$output/config/BiliBiliTool.db"
+          cp LICENSE docs/licenses/Sitoi-dailycheckin-MIT.txt ../README.md "$output/"
+          cp -R ../deploy "$output/deploy"
+          printf '%s\n' "$GITHUB_SHA" > "$output/REVISION"
+          tar -C "$output" -czf "$GITHUB_WORKSPACE/bili-web-$RID.tar.gz" .
+      - name: Start the extracted package and check assets and database
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/smoke/config"
+          cd "$RUNNER_TEMP/smoke"
+          tar -xzf "$GITHUB_WORKSPACE/bili-web-$RID.tar.gz"
+          export ASPNETCORE_URLS=http://127.0.0.1:5080
+          export TZ=Asia/Shanghai
+          ./Ray.BiliBiliTool.Web &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true; wait "$server" || true' EXIT
+          curl -fsS --retry 12 --retry-delay 2 --retry-connrefused --max-time 10 \
+            "$ASPNETCORE_URLS/login" -o login.html
+          grep -Fq 'action="/auth/login"' login.html
+          for asset in _framework/blazor.web.js _content/MudBlazor/MudBlazor.min.css _content/MudBlazor/MudBlazor.min.js app.css Ray.BiliBiliTool.Web.styles.css; do
+            curl -fsS "$ASPNETCORE_URLS/$asset" -o asset.tmp
+            test -s asset.tmp
+          done
+          test -s config/BiliBiliTool.db
+          test "$(cat REVISION)" = "$GITHUB_SHA"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: web-${{ matrix.rid }}
+          path: bili-web-${{ matrix.rid }}.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 3
+          overwrite: true
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          pattern: web-linux-*
+          merge-multiple: true
+      - name: Publish archives and SHA-256 checksums
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          sha256sum bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz > SHA256SUMS
+          tag="web-v$VERSION"
+          if gh release view "$tag" --json isDraft,targetCommitish > release.json; then
+            jq -e --arg commit "$GITHUB_SHA" '.isDraft and .targetCommitish == $commit' release.json
+          else
+            gh release create "$tag" --draft --target "$GITHUB_SHA" \
+              --title "BiliTool 与贴吧 · Linux $VERSION" \
+              --notes "BiliTool 基于上游 b7fa477，保留原有页面与任务逻辑，单独接入贴吧。程序包自带 .NET，无需服务器编译。x86_64 选 x64，aarch64 选 arm64。升级前停服备份 config/，旧 Node 网关请停用。[部署与升级](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
+          fi
+          gh release upload "$tag" --clobber bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz SHA256SUMS
+          gh release edit "$tag" --draft=false --latest

@@ -59,8 +59,6 @@ public class TodayTaskService(
             .Select(a => (Dto: a, UserId: long.TryParse(a.UserId, out var id) ? id : 0L))
             .Where(a => a.UserId > 0)
             .ToList();
-        if (accounts.Count == 0)
-            return [];
 
         // 2) 今天的执行记录：一次查完
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
@@ -74,7 +72,7 @@ public class TodayTaskService(
         // 4) B 站状态：并发查（仅 includeBili 时）
         var profiles = new Dictionary<long, BiliAccountProbeResult>();
         var rewards = new Dictionary<long, (BiliDailyRewardSnapshot? Reward, bool Failed)>();
-        if (includeBili)
+        if (includeBili && accounts.Count > 0)
         {
             var userIds = accounts.Select(a => a.UserId).ToList();
             var profileTask = accountProbe.ProbeManyAsync(userIds, forceRefresh, cancellationToken);
@@ -513,9 +511,9 @@ public class TodayTaskService(
         state switch
         {
             TodayTaskItemState.Completed => "已完成",
-            TodayTaskItemState.NotDone => "未完成",
+            TodayTaskItemState.NotDone => "今天还没做",
             TodayTaskItemState.Failed => "失败",
-            TodayTaskItemState.RetryExhausted => $"已重试 {MaxAutoAttempts} 次",
+            TodayTaskItemState.RetryExhausted => "已自动重试 3 次仍未完成",
             TodayTaskItemState.Waiting => "等待执行",
             TodayTaskItemState.NotToday => "本日无需执行",
             TodayTaskItemState.Disabled => "已关闭",

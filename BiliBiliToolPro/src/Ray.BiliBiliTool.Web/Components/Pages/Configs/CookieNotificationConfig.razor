@@ -1,8 +1,17 @@
+@page "/Configurations/NotificationConfig"
+@page "/Configurations/CookieNotificationConfig"
+@page "/Configurations/TaskFailureNotificationConfig"
+@using Microsoft.AspNetCore.Authorization
 @using Ray.BiliBiliTool.Web.Services.Pages.Configs
+@attribute [Authorize]
+@rendermode InteractiveServer
 @inject INotificationSettingsWorkflow Workflow
 
+<PageTitle>检查与提醒</PageTitle>
+
 <MudContainer Class="app-config-page">
-    <TaskGuide TaskKey="Notification" />
+    <PageHero Size="Size.Small" Title="检查与提醒" Description="设置登录状态检查、过期提醒和任务失败汇总。" />
+    <Ray.BiliBiliTool.Web.Components.Comps.TaskGuide TaskKey="Notification" />
     <MudGrid Spacing="3">
         <MudItem xs="12">
             <MudCard>

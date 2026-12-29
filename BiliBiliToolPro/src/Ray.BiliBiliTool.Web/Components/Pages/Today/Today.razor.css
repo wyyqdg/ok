@@ -1,86 +1,27 @@
-.today-overview {
-    padding: var(--panel-padding);
-    margin-bottom: 20px;
+.task-group {
+    margin-top: 0.75rem;
 }
 
-.today-overview .panel-section-header {
-    margin-bottom: 18px;
-}
-
-.progress-count {
-    color: var(--mud-palette-primary);
-    font-size: .95rem;
-    font-weight: 650;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.task-account + .task-account {
-    margin-top: 14px;
-}
-
-.task-account > summary {
+/* 一级：任务。左侧竖色条把它和二级检查项区分开 */
+.task-group-header {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 18px var(--panel-padding);
-    cursor: pointer;
-    list-style: none;
+    gap: 0.5rem;
+    padding: 0.375rem 0 0.375rem 0.625rem;
+    border-left: 3px solid var(--mud-palette-primary);
 }
 
-.task-account > summary::-webkit-details-marker {
-    display: none;
-}
-
-.task-account[open] > summary ::deep .panel-chevron {
-    transform: rotate(180deg);
-}
-
-.task-account .account-name {
-    flex: 1;
-}
-
-.task-row, .inactive-tasks {
-    border-top: 1px solid var(--mud-palette-lines-default);
+/* 二级：检查项。缩进 + 引导线表达从属关系 */
+.task-group-items {
+    margin-left: 0.75rem;
+    padding-left: 0.75rem;
+    border-left: 1px solid var(--mud-palette-lines-default);
 }
 
 .task-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 12px;
-    padding: 9px var(--panel-padding);
-    font-size: .9rem;
+    border-bottom: 1px solid var(--mud-palette-lines-default);
 }
 
-.task-heading {
-    min-width: 0;
-    flex: 1 1 110px;
-    overflow-wrap: anywhere;
-}
-
-.task-heading small, .task-status time {
-    color: var(--mud-palette-text-secondary);
-    font-size: .8rem;
-}
-
-.task-status {
-    margin-left: auto;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    font-variant-numeric: tabular-nums;
-}
-
-.inactive-tasks > summary {
-    padding: 14px var(--panel-padding);
-    font-size: .85rem;
-    color: var(--mud-palette-text-secondary);
-    cursor: pointer;
-}
-
-@media (max-width: 540px) {
-    .task-account > summary, .task-row { column-gap: 8px; }
-    .task-heading { flex-basis: 80px; }
-    .task-status ::deep .mud-button-root { min-width: 44px; min-height: 36px; }
+.task-row:last-child {
+    border-bottom: none;
 }

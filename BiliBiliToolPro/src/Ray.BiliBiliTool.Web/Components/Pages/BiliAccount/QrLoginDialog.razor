@@ -2,7 +2,6 @@
 @using Ray.BiliBiliTool.DomainService.Dtos
 @using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount
 @inject IBiliAccountPageWorkflow Workflow
-@implements IDisposable
 
 <MudDialog>
     <DialogContent>
@@ -17,8 +16,8 @@
 
             case QrLoginDialogState.Scanning:
                 <div class="d-flex flex-column align-center pa-4">
-                    <MudText Typo="Typo.body2" Class="mb-2">请使用哔哩哔哩 App 扫码</MudText>
-                    <img src="data:image/png;base64,@_qrImageBase64" alt="B 站登录二维码"
+                    <MudText Typo="Typo.body2" Class="mb-2">请使用Bilibili App扫描二维码</MudText>
+                    <img src="data:image/png;base64,@_qrImageBase64" alt="QR Code"
                          style="width:200px;height:200px;border:1px solid #e0e0e0;border-radius:4px;" />
                     <MudText Typo="Typo.caption" Class="mt-2">@($"等待扫描... {_pollCount}/10")</MudText>
                     <MudProgressLinear Value="@(_pollCount * 10)" Color="Color.Primary" Class="mt-1" Style="width:200px;" />
@@ -59,6 +58,7 @@
     private QrLoginDialogState _state = QrLoginDialogState.Generating;
     private string? _qrImageBase64;
     private string? _qrcodeKey;
+    private string? _onlineUrl;
     private int _pollCount;
     private string? _errorMessage;
     private CancellationTokenSource? _pollingCts;
@@ -71,7 +71,6 @@
     private async Task StartQrLoginAsync()
     {
         _pollingCts?.Cancel();
-        _pollingCts?.Dispose();
         _pollingCts = new CancellationTokenSource();
         var ct = _pollingCts.Token;
 
@@ -85,21 +84,18 @@
             try
             {
                 generateResult = await Workflow.QrLoginGenerateAsync();
-                if (ct.IsCancellationRequested)
-                    return;
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                if (ct.IsCancellationRequested)
-                    return;
                 _state = QrLoginDialogState.Failed;
-                _errorMessage = "生成二维码失败，请重试。";
+                _errorMessage = $"生成二维码失败：{ex.Message}";
                 StateHasChanged();
                 return;
             }
 
             _qrImageBase64 = generateResult.QrImageBase64;
             _qrcodeKey = generateResult.QrcodeKey;
+            _onlineUrl = generateResult.OnlineUrl;
 
             // Phase 2: Poll for scan result
             _state = QrLoginDialogState.Scanning;
@@ -127,29 +123,14 @@
                     continue;
                 }
 
-                if (ct.IsCancellationRequested)
-                    return;
-
                 switch (checkResult.Status)
                 {
                     case QrLoginStatus.Success:
                         _state = QrLoginDialogState.Success;
                         StateHasChanged();
                         // Complete: enrich cookie and save to SQLite (per D-02)
-                        try
-                        {
-                            await Workflow.QrLoginCompleteAsync(checkResult.Cookie!);
-                            if (!ct.IsCancellationRequested)
-                                MudDialog.Close(DialogResult.Ok(true));
-                        }
-                        catch (Exception)
-                        {
-                            if (ct.IsCancellationRequested)
-                                return;
-                            _state = QrLoginDialogState.Failed;
-                            _errorMessage = "保存账号失败，请重新扫码。";
-                            StateHasChanged();
-                        }
+                        await Workflow.QrLoginCompleteAsync(checkResult.Cookie!);
+                        MudDialog.Close(DialogResult.Ok(true));
                         return;
 
                     case QrLoginStatus.Expired:

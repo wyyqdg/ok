@@ -9,7 +9,6 @@ using Ray.BiliBiliTool.Infrastructure.EF.Extensions;
 using Ray.BiliBiliTool.Web.Components;
 using Ray.BiliBiliTool.Web.Extensions;
 using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount;
-using Ray.BiliBiliTool.Web.Services.Pages.Tieba;
 using Serilog;
 using Serilog.Debugging;
 
@@ -30,7 +29,6 @@ try
             valueColumnName: "Value"
         );
         BiliAccountPageWorkflow.CompactStoredAccounts(builder.Configuration);
-        TiebaAccountPageWorkflow.CompactStoredAccounts(builder.Configuration);
     }
 
     builder
@@ -87,6 +85,8 @@ try
         .Services.AddWebServices()
         .AddAuthServices()
         .AddCoreModuleServices(builder.Configuration);
+
+    builder.Services.AddTiebaServices(builder.Configuration);
 
     var app = builder.Build();
 

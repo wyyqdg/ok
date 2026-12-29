@@ -13,7 +13,6 @@ using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount;
 using Ray.BiliBiliTool.Web.Services.Pages.Configs;
 using Ray.BiliBiliTool.Web.Services.Pages.Login;
 using Ray.BiliBiliTool.Web.Services.Pages.Schedules;
-using Ray.BiliBiliTool.Web.Services.Pages.Tieba;
 
 namespace Ray.BiliBiliTool.Web.Extensions;
 
@@ -28,7 +27,6 @@ public static class ServiceCollectionExtension
         services.AddScoped<ILogsDialogWorkflow, LogsDialogWorkflow>();
         services.AddScoped<IHistoryDialogWorkflow, HistoryDialogWorkflow>();
         services.AddScoped<IBiliAccountPageWorkflow, BiliAccountPageWorkflow>();
-        services.AddScoped<ITiebaAccountPageWorkflow, TiebaAccountPageWorkflow>();
         services.AddScoped<
             ICookieNotificationSettingsWorkflow,
             CookieNotificationSettingsWorkflow

@@ -21,8 +21,8 @@ public sealed class SchedulerConfigurationStartup(
             [LiveLotteryJob.Key] = "LiveLotteryTaskConfig",
             [LiveFansMedalJob.Key] = "LiveFansMedalTaskConfig",
             [UnfollowBatchedJob.Key] = "UnfollowBatchedTaskConfig",
-            [TiebaJob.Key] = "TiebaTaskConfig",
             [WatchLaterCleanupJob.Key] = "WatchLaterCleanupTaskConfig",
+            [TiebaJob.Key] = "TiebaTaskConfig",
         };
 
     // All lifecycle StartingAsync hooks finish before Quartz starts firing jobs.

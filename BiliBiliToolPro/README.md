@@ -27,27 +27,26 @@ It supports QR-code login and cookie updates, multiple Bilibili accounts, daily 
 > [!IMPORTANT]
 > This project is intended for learning and testing. Review the tasks and configuration before running them, use it responsibly, and comply with Bilibili's terms. Do not expose account cookies or other secrets in issues or public configuration.
 
-## Web panel
-
-- **B 站** (`/`) opens today's tasks. Use **扫码登录** or **手动添加** for the first account, then **账号管理** for additional accounts. Expand a task for its description and settings, or open **任务设置** to choose a task.
-- **贴吧** (`/Tieba`) has its own accounts and check-in results. Select **添加账号**, enter a Tieba cookie containing `BDUSS`, then configure the schedule under **签到设置**.
-- **计划与日志** shows only the current platform's jobs. Open the account menu in the top right for **管理员账户** or **退出登录**.
-
-Settings open in place. Save before switching tasks or closing the dialog. Bookmarks for `/Today`, `/BiliAccount`, `/Schedules`, `/Admin` and the old task configuration pages redirect to the corresponding panel view.
+<p align="center">
+  <img src="docs/imgs/web-index.png" alt="Web panel schedules" width="800">
+  <br>
+  <img src="docs/imgs/web-schedules.png" alt="Web panel schedules" width="800">
+  <br>
+  <img src="docs/imgs/web-schedules-log.png" alt="Web panel execution logs" width="800">
+  <br>
+  <img src="docs/imgs/web-configs.png" alt="Web panel configuration" width="800">
+</p>
 
 ## Get started
 
-Choose a deployment guide and start the application. In the Web panel, add accounts as described above. On the Console host, run the **Login** task and scan its QR code.
+Choose one deployment guide, start the application, and run the **Login** task to add a Bilibili account by scanning its QR code. Then configure the tasks and schedules you want to use.
 
 | Environment | Guide |
 | --- | --- |
-| Containers | [Docker](platforms/docker/README.md) · [Podman](platforms/podman/README.md) |
-| Kubernetes | [Helm chart (legacy console chart)](platforms/helm/README.md) |
+| Containers | [Docker](platforms/docker/README.md) · [Podman](platforms/podman/README.md) · [Helm / Kubernetes](platforms/helm/README.md) |
 | Automation panels | [Qinglong](platforms/qinglong/README.md) · [Baihu](platforms/baihu/README.md) · [Daidai](platforms/daidai/README.md) |
-| Local machine or server | [Run the Web panel or Console](docs/runInLocal.md) |
+| Local machine or server | [Download and run the application](docs/runInLocal.md) |
 | Other platforms | [Tencent SCF](platforms/tencentScf/README.md) · [Krew](platforms/krew/README.md) · [GitHub Actions (archived recipe)](platforms/gitHubActions/README.md) |
-
-The Docker and Podman guides cover the Web panel. Published images under the upstream image names do not include this repository's B 站 and 贴吧 panel, so build the image from this checkout as described in those guides.
 
 The GitHub Actions task workflows are stored under `platforms/gitHubActions/bak/`, not in the active repository workflows. That guide describes an archived recipe, **not** a ready-to-enable deployment.
 
@@ -76,9 +75,9 @@ Task eligibility, rewards, and timing are controlled by Bilibili and may change.
 
 ## Multiple accounts
 
-Where account cookies are stored depends on the host:
+Run the **Login** task again to add another Bilibili account. Where the cookie is stored depends on the host:
 
-- **Web panel:** Bilibili and Tieba accounts are managed separately and stored in `config/BiliBiliTool.db`.
+- **Web panel:** accounts are managed in the panel and stored in `config/BiliBiliTool.db`.
 - **Qinglong:** cookies are saved as environment variables such as `Ray_BiliBiliCookies__0`, `Ray_BiliBiliCookies__1`, and so on.
 - **Console and other non-Web hosts:** the default local account file is `cookies.json`:
 
@@ -91,7 +90,7 @@ Where account cookies are stored depends on the host:
 }
 ```
 
-The **panel administrator** login is separate from the Bilibili and Tieba accounts used for tasks. Keep all credentials and cookies private.
+The **panel administrator** login is separate from the Bilibili accounts used for tasks. Treat both administrator credentials and Bilibili cookies as secrets.
 
 ## Notifications
 

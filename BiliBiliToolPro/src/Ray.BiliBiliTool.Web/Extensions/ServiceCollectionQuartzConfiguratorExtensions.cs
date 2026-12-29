@@ -109,8 +109,6 @@ public static class ServiceCollectionQuartzConfiguratorExtensions
             configuration
         );
 
-        // 贴吧签到 job
-        AddBiliJob<TiebaJob>(quartz, TiebaJob.Key, "TiebaTaskConfig:Cron", configuration);
         // Watch later cleanup job
         AddBiliJob<WatchLaterCleanupJob>(
             quartz,
@@ -135,6 +133,8 @@ public static class ServiceCollectionQuartzConfiguratorExtensions
                     x.WithInterval(TimeSpan.FromHours(autoRecoverInterval)).RepeatForever()
                 )
         );
+
+        AddBiliJob<TiebaJob>(quartz, TiebaJob.Key, "TiebaTaskConfig:Cron", configuration);
 
         // Test bili job
         AddBiliJob<TestBiliJob>(quartz, TestBiliJob.Key, null, configuration);

@@ -1,5 +1,3 @@
-# Upstream image. To deploy this repository's panel, build bili_tool_web:local
-# from the repository root and change the image value below.
 services:
   bili_tool_web:
     image: ghcr.io/raywangqvq/bili_tool_web

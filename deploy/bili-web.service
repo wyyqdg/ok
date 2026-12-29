@@ -1,0 +1,23 @@
+[Unit]
+Description=BiliTool Web with Tieba
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=biliweb
+Group=biliweb
+WorkingDirectory=/opt/bili-web/current
+ExecStart=/opt/bili-web/current/Ray.BiliBiliTool.Web
+Environment=ASPNETCORE_URLS=http://127.0.0.1:5080
+Environment=TZ=Asia/Shanghai
+StateDirectory=bili-web
+UMask=0077
+Restart=on-failure
+RestartSec=5
+KillSignal=SIGINT
+TimeoutStopSec=90
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

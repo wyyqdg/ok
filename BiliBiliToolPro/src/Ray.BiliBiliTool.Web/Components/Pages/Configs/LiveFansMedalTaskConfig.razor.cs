@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Options;
 using Quartz;
@@ -23,6 +24,7 @@ public partial class LiveFansMedalTaskConfig
     protected override async Task OnInitializedAsync()
     {
         await base.OnInitializedAsync();
+        CloneDraft();
         _accounts = Dashboard.GetAccounts();
     }
 
@@ -30,6 +32,17 @@ public partial class LiveFansMedalTaskConfig
     {
         if (firstRender && _accounts.Count > 0)
             await LoadMedalsAsync(false);
+    }
+
+    private void CloneDraft() =>
+        _config = JsonSerializer.Deserialize<LiveFansMedalTaskOptions>(
+            JsonSerializer.Serialize(_config)
+        )!;
+
+    private async Task ReloadAsync()
+    {
+        await LoadConfigAsync();
+        CloneDraft();
     }
 
     private Task RefreshMedalsAsync() => LoadMedalsAsync(true);

@@ -40,7 +40,6 @@ public static class ServiceCollectionExtension
             .Configure<LiveFansMedalTaskOptions>(
                 configuration.GetSection("LiveFansMedalTaskConfig")
             )
-            .Configure<TiebaTaskOptions>(configuration.GetSection("TiebaTaskConfig"))
             .Configure<QingLongOptions>(configuration.GetSection("QingLongConfig"))
             .Configure<BaihuOptions>(configuration.GetSection("BaihuConfig"))
             .Configure<DaiDaiOptions>(configuration.GetSection("DaiDaiConfig"))

@@ -1,266 +1,11 @@
+/* MudLayout and MudDrawer need a definite viewport height. */
 html, body {
-    margin: 0;
-    min-height: 100%;
-    --panel-width: 1080px;
-    --panel-padding: 24px;
-    --panel-gutter: 28px;
-}
-
-body .mud-typography, body .mud-button-root {
-    font-family: inherit;
-    letter-spacing: normal;
-}
-
-body .mud-button-root {
-    text-transform: none;
-    font-weight: 550;
-}
-
-body .mud-button-filled {
-    box-shadow: none;
-}
-
-body :is(a, button, summary):focus-visible {
-    outline: 2px solid var(--mud-palette-primary);
-    outline-offset: 3px;
-}
-
-.app-shell h1:focus, .app-login-shell h1:focus {
-    outline: none;
-}
-
-.app-topbar {
-    border-bottom: 1px solid var(--mud-palette-lines-default);
-}
-
-.app-topbar .mud-toolbar {
-    padding-inline: 0;
-}
-
-.panel-bar, .app-shell .app-content {
-    width: 100%;
-    max-width: var(--panel-width);
-    margin-inline: auto;
-    padding-inline: var(--panel-gutter);
-}
-
-.panel-bar, .app-brand, .panel-nav, .panel-nav a {
-    display: flex;
-    align-items: center;
-}
-
-.panel-bar, .panel-nav, .panel-nav a {
     height: 100%;
 }
 
-.app-brand {
-    gap: 8px;
-    font-size: 1.23rem;
-    font-weight: 750;
-    letter-spacing: -.04em;
-    white-space: nowrap;
-}
-
-.panel-nav {
-    margin-left: clamp(24px, 5vw, 72px);
-    gap: 10px;
-}
-
-.panel-nav a {
-    position: relative;
-    gap: 8px;
-    padding-inline: 20px;
-    font-size: .95rem;
-    font-weight: 550;
-    white-space: nowrap;
-    color: var(--mud-palette-text-secondary);
-    text-decoration: none;
-}
-
-.panel-nav a:hover, .panel-nav a.active {
-    color: var(--mud-palette-primary);
-}
-
-.panel-nav a.active::after {
-    content: "";
-    position: absolute;
-    bottom: 0;
-    inset-inline: 14px;
-    height: 3px;
-    border-radius: 3px 3px 0 0;
-    background: currentColor;
-}
-
-.app-shell .app-content {
-    padding-block: 36px 60px;
-}
-
-.panel-header, .panel-section-header, .panel-actions, .panel-meta, .account-actions {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 10px;
-}
-
-.panel-header, .panel-section-header {
-    justify-content: space-between;
-    gap: 16px;
-}
-
-.panel-header { margin-bottom: 24px; }
-
-.panel-header h1, .app-login-shell h1 {
-    margin: 0;
-    font-size: clamp(1.45rem, 3vw, 1.85rem);
-    font-weight: 700;
-    line-height: 1.35;
-    letter-spacing: -.025em;
-}
-
-.panel-header p, .panel-meta, .panel-empty p, .account-status {
-    color: var(--mud-palette-text-secondary);
-    font-size: .875rem;
-    line-height: 1.65;
-}
-
-.panel-header p, .panel-meta { margin: 6px 0 0; }
-.panel-meta { gap: 4px 14px; }
-.panel-actions { gap: 8px; }
-.panel-header .mud-button-outlined { background: var(--mud-palette-surface); border-color: var(--mud-palette-lines-inputs); }
-
-.panel-card, .panel-dialog .mud-card {
-    min-width: 0;
-    border: 1px solid var(--mud-palette-lines-default);
-    border-radius: 16px;
-    box-shadow: none;
-    color: var(--mud-palette-text-primary);
-    background: var(--mud-palette-surface);
-}
-
-.panel-card h2, .panel-dialog h2, .mud-dialog-title h2 {
-    font-size: 1.125rem;
-    line-height: 1.45;
-    font-weight: 650;
+body {
     margin: 0;
 }
-
-.panel-dialog .mud-dialog-title h2, .panel-empty h2 { font-size: 1.22rem; }
-.panel-empty {
-    padding: clamp(42px, 9vw, 86px) var(--panel-padding);
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    gap: 10px;
-}
-
-.panel-empty .panel-actions { justify-content: center; margin-top: 12px; }
-.panel-empty p { margin: 0; text-wrap: balance; }
-.panel-empty .panel-empty-icon, .panel-avatar {
-    color: var(--mud-palette-primary);
-    background: color-mix(in srgb, var(--mud-palette-primary) 10%, var(--mud-palette-surface));
-}
-
-.panel-empty .panel-empty-icon {
-    width: 64px;
-    height: 64px;
-    padding: 16px;
-    border-radius: 20px;
-    margin-bottom: 10px;
-}
-
-.panel-avatar {
-    display: inline-grid;
-    place-items: center;
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    font-weight: 650;
-    font-size: .9rem;
-    border-radius: 50%;
-}
-
-.account-list { margin: 0; padding: 0; list-style: none; }
-.account-list > li {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    padding-block: 14px;
-    border-top: 1px solid var(--mud-palette-lines-default);
-}
-
-.account-name {
-    font-size: .96rem;
-    font-weight: 600;
-    min-width: 0;
-    overflow-wrap: anywhere;
-    flex: 1 1 130px;
-}
-
-.account-name small {
-    display: block;
-    font-size: .78rem;
-    font-weight: 400;
-    color: var(--mud-palette-text-secondary);
-    margin-top: 2px;
-}
-
-.account-actions { gap: 2px; margin-left: auto; }
-.account-actions .mud-button-root { min-width: 44px; }
-.account-list .mud-chip { height: auto; min-height: 24px; max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
-
-.task-brief summary, .run-details summary, .advanced-settings > summary {
-    cursor: pointer;
-    width: fit-content;
-}
-
-.task-brief summary::marker, .run-details summary, .advanced-settings > summary {
-    color: var(--mud-palette-primary);
-}
-
-.task-brief p, .advanced-settings p {
-    margin: 6px 0;
-    font-size: .84rem;
-    line-height: 1.65;
-    color: var(--mud-palette-text-secondary);
-}
-
-.run-details pre, .advanced-settings pre {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: .8rem;
-    line-height: 1.65;
-    max-height: 40dvh;
-    overflow: auto;
-}
-
-.mud-dialog.panel-dialog { border-radius: 16px; }
-.panel-dialog .mud-dialog-content { min-height: 0; padding-bottom: var(--panel-padding); scroll-padding-bottom: 88px; }
-.panel-dialog .app-config-page { padding: 0; }
-.config-actions {
-    position: sticky;
-    bottom: calc(-1 * var(--panel-padding));
-    z-index: 2;
-    margin: 16px 0 calc(-1 * var(--panel-padding));
-    padding: 14px 0;
-    background: var(--mud-palette-surface);
-    border-top: 1px solid var(--mud-palette-lines-default);
-}
-.config-actions .panel-actions { justify-content: flex-end; }
-.panel-dialog .mud-card { border-radius: 12px; }
-.panel-dialog .mud-card-header { padding-bottom: 0; }
-.panel-dialog .mud-card-header .mud-typography-h6, .panel-dialog .mud-card-content .mud-typography-h6 {
-    font-size: 1rem;
-    font-weight: 600;
-}
-
-.panel-dialog .mud-input-control { min-width: 0; max-width: 100%; }
-.panel-dialog .mud-input-text .mud-icon-button-edge-end { margin-inline-end: 0; }
-.panel-dialog .mud-card-actions { flex-wrap: wrap; padding: 14px 16px; }
-.settings-picker { margin: 2px 0 18px; }
-.schedule-table .mud-table-cell { padding: 10px; font-variant-numeric: tabular-nums; }
-.schedule-table .mud-table-cell:last-child { padding-right: 0; }
 
 .app-login-shell .mud-main-content {
     min-height: 100dvh;
@@ -269,49 +14,275 @@ body :is(a, button, summary):focus-visible {
     padding-top: 0;
 }
 
-.app-login-shell .app-login-content { padding: 32px 20px; max-width: 450px; }
-.app-login-shell .app-brand { justify-content: center; margin-bottom: 24px; font-size: 1.6rem; }
-.app-login-shell .mud-card { padding: 10px; }
-.app-login-shell h1 { font-size: 1.25rem; }
-.app-login-shell .mud-card-actions { padding: 8px 16px 16px; }
-
-@media (max-width: 760px) {
-    html, body { --panel-gutter: 16px; --panel-padding: 16px; }
-    .app-shell .app-content { padding-block: 24px 40px; }
-    .panel-header { margin-bottom: 18px; }
-    .panel-header .panel-actions { gap: 6px; }
-    .panel-header .mud-button-root { padding-inline: 10px; }
-    .panel-bar .mud-icon-button { padding: 9px; }
-    .panel-nav { margin-left: 18px; gap: 2px; }
-    .panel-nav a { padding-inline: 12px; gap: 5px; }
-    .panel-nav a.active::after { inset-inline: 8px; }
-    .account-list > li { gap: 8px; }
-    .account-list .account-actions { justify-content: flex-end; }
-    .mud-dialog:not(.mud-dialog-fullscreen) { max-width: calc(100% - 24px); max-height: calc(100dvh - 32px); margin: 12px; }
-    .mud-dialog.mud-dialog-width-full:not(.mud-dialog-fullscreen) { width: calc(100% - 24px); max-width: none; }
-    .mud-dialog .mud-dialog-content { padding-inline: 16px; min-height: 0; }
-    .mud-dialog .mud-dialog-title { padding-inline: 16px 52px; }
-    .schedule-table .mud-table-cell:last-child { padding-right: 10px; }
+.app-login-content {
+    padding-block: 32px;
 }
 
-@media (max-width: 540px) {
-    .panel-bar .app-brand { gap: 5px; font-size: 1.05rem; }
-    .panel-nav a .mud-icon-root { display: none; }
-    .panel-header > .panel-actions { width: 100%; }
-    .panel-header > .panel-actions .mud-button-root { flex: 1; }
-    .panel-section-header .panel-actions { gap: 4px; }
-    .panel-section-header .mud-button-root { padding-inline: 8px; }
-    .panel-section-header .mud-button-icon-start { margin-inline: 0 4px; }
-    .panel-section-header .mud-button-icon-start .mud-icon-root { font-size: 18px; }
-    .panel-actions .mud-button-root { min-height: 40px; }
-    .account-list > li { padding-block: 12px; }
-    .account-list .account-actions { flex-basis: 100%; }
-    .account-list .account-actions .mud-button-root { min-height: 38px; }
+/* Keep the navigation scrollable without moving the version footer. */
+.app-drawer-body {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
 }
 
-@media (max-width: 370px) {
-    .panel-bar .app-brand span, .panel-section-header .mud-button-icon-start { display: none; }
-    .panel-nav { margin-left: 10px; }
+.app-drawer-nav {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.app-drawer-footer {
+    flex: 0 0 auto;
+    border-top: 1px solid var(--mud-palette-lines-default);
+}
+
+.app-shell .app-topbar {
+    border-bottom: 1px solid var(--mud-palette-lines-default);
+}
+
+.app-brand {
+    font-weight: 700 !important;
+    letter-spacing: -.03em;
+    white-space: nowrap;
+}
+
+.app-brand-dot {
+    color: var(--mud-palette-primary);
+}
+
+.app-shell .app-sidebar {
+    border-right: 1px solid var(--mud-palette-lines-default);
+}
+
+.app-shell .app-drawer-nav {
+    padding: 16px 10px;
+}
+
+.app-shell .app-drawer-nav .mud-nav-link {
+    border-radius: 10px;
+    margin-bottom: 3px;
+}
+
+.app-shell .app-drawer-nav .mud-nav-link.active {
+    background: color-mix(in srgb, var(--mud-palette-primary) 12%, transparent);
+    color: var(--mud-palette-primary);
+    font-weight: 600;
+}
+
+.app-shell .app-drawer-nav .mud-nav-link:focus-visible,
+.app-shell a:focus-visible,
+.app-shell button:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+.app-shell .app-content {
+    padding-top: 32px;
+    padding-bottom: 56px;
+}
+
+.app-shell .app-content .app-config-page {
+    padding: 0;
+}
+
+.app-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 24px;
+    border-radius: 16px !important;
+    background: var(--mud-palette-surface) !important;
+    border: 1px solid var(--mud-palette-lines-default);
+    border-left: 4px solid var(--mud-palette-primary);
+    padding: 24px 28px;
+}
+
+.app-hero-content {
+    min-width: 0;
+}
+
+.app-hero .app-hero-title {
+    font-size: clamp(1.45rem, 2.3vw, 1.9rem);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -.025em;
+}
+
+/* Keep route-change heading focus for assistive technology without a visual ring. */
+.app-hero .app-hero-title:focus {
+    outline: none;
+}
+
+.app-hero .app-hero-description {
+    margin-top: 10px;
+    color: var(--mud-palette-text-secondary);
+    line-height: 1.65;
+    max-width: 72ch;
+}
+
+.app-hero-large {
+    background: var(--mud-palette-primary) !important;
+    border: 0;
+    padding: 38px 40px;
+}
+
+.app-hero-large .app-hero-title {
+    color: var(--mud-palette-primary-text);
+    font-size: clamp(1.8rem, 3vw, 2.35rem);
+}
+
+.app-hero-large .app-hero-description {
+    color: var(--mud-palette-primary-text);
+    opacity: .9;
+}
+
+.app-hero-small {
+    padding: 18px 24px;
+    margin-bottom: 20px;
+}
+
+.app-hero-small .app-hero-title {
+    font-size: 1.4rem;
+}
+
+.app-hero-small .app-hero-description {
+    margin-top: 5px;
+    font-size: .9rem;
+}
+
+.app-hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.app-shell .app-content .mud-card,
+.app-shell .app-content .app-stat,
+.app-shell .app-content .mud-table-container,
+.app-shell .app-content .mud-data-grid,
+.app-shell .app-content > div > .mud-paper:not(.app-hero) {
+    border: 1px solid var(--mud-palette-lines-default);
+    border-radius: 12px;
+    box-shadow: none;
+}
+
+.app-shell .app-content .mud-card-header,
+.app-shell .app-content .mud-card-content {
+    padding: 20px 24px;
+}
+
+.app-shell .app-content .mud-card-actions {
+    padding: 12px 24px 20px;
+}
+
+.app-shell .app-content .mud-input-control {
+    max-width: 100%;
+}
+
+.app-about-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    align-items: stretch;
+}
+
+.app-about-grid .app-about-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.app-about-grid .mud-card-content {
+    flex: 1 1 auto;
+}
+
+.app-version {
+    margin: 4px 0 0;
+}
+
+.donate-qr {
+    max-width: 360px;
+    width: 100%;
+    height: auto;
+    margin: 16px auto 0;
+    border-radius: 8px;
+}
+
+@media (max-width: 959.98px) {
+    .app-about-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+.app-shell .app-content .mud-table-container,
+.app-shell .app-content .mud-data-grid {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.app-table-scroll {
+    max-width: 100%;
+    overflow-x: auto;
+}
+
+.app-table-scroll .mud-data-grid {
+    min-width: 850px;
+}
+
+@media (max-width: 959.98px) {
+    .app-shell .app-content {
+        padding-top: 20px;
+        padding-bottom: 32px;
+    }
+
+    .app-hero,
+    .app-hero-large {
+        padding: 24px;
+    }
+
+    .app-hero {
+        flex-direction: column;
+        align-items: stretch;
+    }
+}
+
+@media (max-width: 599.98px) {
+    .app-shell .app-topbar {
+        padding-inline: 8px;
+    }
+
+    .app-shell .app-brand {
+        font-size: 1rem !important;
+        margin-left: 4px !important;
+    }
+
+    .app-shell .app-topbar .mud-button-root {
+        min-width: 0;
+        padding-inline: 4px;
+        font-size: .78rem;
+    }
+
+    .app-hero,
+    .app-hero-small,
+    .app-hero-large {
+        padding: 20px;
+        margin-bottom: 20px;
+    }
+
+    .app-hero-actions .mud-button {
+        margin: 0;
+    }
+
+    .app-shell .app-content .mud-card-header,
+    .app-shell .app-content .mud-card-content {
+        padding: 16px;
+    }
+
+    .app-shell .app-content .mud-card-actions {
+        padding: 8px 16px 16px;
+    }
 }
 
 .blazor-error-boundary {
@@ -321,7 +292,7 @@ body :is(a, button, summary):focus-visible {
 }
 
     .blazor-error-boundary::after {
-        content: "页面出现错误，请刷新重试。"
+        content: "An error has occurred."
     }
 
 .valid.modified:not([type=checkbox]) {
@@ -340,21 +311,30 @@ body :is(a, button, summary):focus-visible {
     border-color: #929292;
 }
 
-.task-guide { margin: 0 0 16px; padding: 0 4px; }
-.task-guide[open] { padding-bottom: 12px; border-bottom: 1px solid var(--mud-palette-lines-default); }
+/* Task descriptions stay visible while detailed setting help expands on demand. */
+.task-guide { border: 1px solid var(--mud-palette-lines-default); border-radius: 12px; padding: 20px; margin-bottom: 24px; background: var(--mud-palette-surface); }
+.task-guide-heading { display: flex; align-items: center; gap: 8px; }
+.task-guide h2 { font-size: .9375rem; font-weight: 600; margin: 0; }
 .task-guide-introduction { margin: 10px 0 0; font-size: .875rem; line-height: 1.8; }
 .task-guide-timing { margin: 6px 0 16px; font-size: .8125rem; line-height: 1.7; color: var(--mud-palette-text-secondary); }
+.task-guide-details { border-top: 1px solid var(--mud-palette-lines-default); }
 .task-guide-location { margin: 0 0 16px; font-size: .8125rem; line-height: 1.8; color: var(--mud-palette-primary); }
 .task-guide-details h3 { margin: 20px 0 0; font-size: .875rem; font-weight: 600; }
 .task-guide-section-note, .task-setting-help { margin: 4px 0 0; font-size: .8125rem; line-height: 1.8; color: var(--mud-palette-text-secondary); }
-.task-guide-details summary { cursor: pointer; padding-block: 6px; font-size: .875rem; font-weight: 500; color: var(--mud-palette-primary); }
+.task-guide-details summary { cursor: pointer; padding-top: 14px; font-size: .875rem; font-weight: 500; color: var(--mud-palette-primary); }
 .task-guide-details summary span { margin-left: 10px; font-size: .75rem; font-weight: 400; color: var(--mud-palette-text-secondary); }
 .task-guide-details summary:focus-visible { outline: 2px solid var(--mud-palette-primary); outline-offset: 4px; border-radius: 4px; }
 .task-guide-details dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 20px 0 0; }
 .task-guide-details dt { font-size: .8125rem; font-weight: 600; margin-bottom: 6px; }
 .task-guide-details dd { margin: 0; font-size: .8125rem; line-height: 1.8; color: var(--mud-palette-text-secondary); overflow-wrap: anywhere; }
+.today-task-introduction { margin: 4px 0 0; max-width: 620px; font-size: .75rem; line-height: 1.7; color: var(--mud-palette-text-secondary); }
+.today-task-heading { min-width: 0; flex: 1 1 260px; }
+.today-task-help-link { font-size: .75rem; margin-top: 6px; display: inline-block; }
 @media (max-width: 600px) {
+    .task-guide { padding: 16px; }
     .task-guide-details dl { grid-template-columns: minmax(0, 1fr); }
+    .task-guide-details summary span { display: block; margin: 4px 0 0 16px; }
+    .today-task-row { flex-wrap: wrap; gap: 8px; padding: 12px 0; }
 }
 
 /* Shared schedule controls also cover prerendered and interactive component trees. */
@@ -436,11 +416,3 @@ body :is(a, button, summary):focus-visible {
     .schedule-time-values .schedule-select { flex-basis: 90px; }
     .schedule-time-separator { display: none; }
 }
-
-.tieba-section { padding: var(--panel-padding); }
-.tieba-section .account-list > li:last-child { padding-bottom: 0; }
-.tieba-section h2 .account-status { margin-left: 6px; font-weight: 400; }
-.tieba-result { margin-top: 16px; overflow-wrap: anywhere; }
-.tieba-result > summary { cursor: pointer; font-size: .9rem; line-height: 1.65; }
-.tieba-result > summary::marker { color: var(--mud-palette-primary); }
-.advanced-settings { overflow-wrap: anywhere; font-size: .875rem; }

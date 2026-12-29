@@ -2,9 +2,9 @@
 
 Checked against the task implementations and Web controls in this repository.
 
-Open **B 站 → 任务设置**, select an activity and expand **任务说明** for its editable settings and execution conditions. Only settings mapped to a control have a `SettingKey`. Enabling a task reveals any additional controls; some tasks only have a switch and a schedule.
+The configuration pages show a short introduction and an expandable reference with separate sections for editable settings and execution behavior. Only items mapped to an actual control have a `SettingKey`. Eligibility checks, automatic steps, purchase tasks handled on Bilibili and inactive legacy fields appear under execution content and conditions. Pages explain when enabling a task reveals its detailed controls. Tasks with no extra active options explicitly offer only the task switch and schedule.
 
-On the Bilibili home screen, expand a task name for a short description and a link to its settings. The form and the task list share descriptions from `TaskHelpCatalog`. Automatic recovery and notifications are also available in the task selector. Tieba check-in settings are separate, under **贴吧 → 签到设置**.
+Setting descriptions beside the controls and in the reference come from `TaskHelpCatalog`. The Today page shows a description beneath each task item and links to its configuration page. The catalog includes all ten scheduled activities, notification settings, automatic recovery and the daily subitems.
 
 ## Evidence and scope
 

@@ -1,8 +1,7 @@
 @using Ray.BiliBiliTool.Web.Services
-@using ConfigConstants = Ray.BiliBiliTool.Config.Constants
 @inject IAppInfoProvider AppInfoProvider
 
-<MudMenuItem Href="@ConfigConstants.SourceCodeUrl" Target="_blank" Icon="@Icons.Material.Outlined.Code">BiliTool 源码</MudMenuItem>
-<MudText Typo="Typo.caption" Class="d-block px-4 py-2 mud-text-secondary">
+@* Pinned to the drawer bottom: the nav list above it scrolls on its own. *@
+<MudText Typo="Typo.caption" Class="app-drawer-footer px-4 py-2 mud-text-secondary">
     版本号：@AppInfoProvider.AppVersion
 </MudText>

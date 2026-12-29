@@ -21,7 +21,7 @@ public partial class TiebaTaskConfig : BaseConfigComponent<TiebaTaskOptions>
     {
         if (_config.SignIntervalMinMs > _config.SignIntervalMaxMs || _config.RestMinMs > _config.RestMaxMs)
         {
-            _saveMessage = "签到间隔和休息时间的下限不能大于上限。";
+            _saveMessage = new MarkupString("签到间隔和休息时间的下限不能大于上限。");
             _saveSuccess = false;
             return Task.CompletedTask;
         }

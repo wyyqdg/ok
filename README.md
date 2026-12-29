@@ -1,0 +1,98 @@
+# BiliTool + 贴吧
+
+BiliTool 使用 [RayWangQvQ/BiliBiliToolPro](https://github.com/RayWangQvQ/BiliBiliToolPro) 的原有页面、账号管理、任务、设置和调度逻辑。当前基线是 [b7fa477](https://github.com/RayWangQvQ/BiliBiliToolPro/commit/b7fa477e547f82fd29ef5671da6ec74ffec3df65)。侧栏单独增加「贴吧」入口，贴吧配置与 B 站账号分开存储。
+
+所有编译、测试和打包在本仓库的 [GitHub Actions](https://github.com/wyyqdg/ok/actions/workflows/linux-web.yml) 执行。每次 master 的代码更新或手动运行成功后，自动发布到 [Releases](https://github.com/wyyqdg/ok/releases)。两个架构均通过启动验证后才发布，不需要在电脑或服务器上安装 SDK、Node 或执行编译。
+
+## 下载安装包
+
+先用 `uname -m` 确认服务器架构：
+
+| 服务器输出 | 程序包 |
+| --- | --- |
+| x86_64 | bili-web-linux-x64.tar.gz |
+| aarch64 / arm64 | bili-web-linux-arm64.tar.gz |
+
+程序包自带 .NET 10 运行时，面向 glibc 系 Linux。系统仍需安装发行版提供的 ICU、OpenSSL、libstdc++ 等原生依赖。这两个包不适用于 Alpine/musl。不要下载 GitHub 自动附带的 Source code 源码压缩包来运行。
+
+以下命令安装 x64 版；ARM64 服务器将两处 `linux-x64` 改为 `linux-arm64`：
+
+```bash
+mkdir -p ~/bili-web-download
+cd ~/bili-web-download
+curl -fLO https://github.com/wyyqdg/ok/releases/latest/download/bili-web-linux-x64.tar.gz
+curl -fLO https://github.com/wyyqdg/ok/releases/latest/download/SHA256SUMS
+grep 'bili-web-linux-x64.tar.gz$' SHA256SUMS | sha256sum -c -
+mkdir web
+tar -xzf bili-web-linux-x64.tar.gz -C web
+cd web
+mkdir -p config
+ASPNETCORE_URLS=http://127.0.0.1:5080 TZ=Asia/Shanghai ./Ray.BiliBiliTool.Web
+```
+
+程序启动后，反向代理连接 `http://127.0.0.1:5080`。默认管理员凭据沿用 BiliTool，上线前修改密码。安装包的 `REVISION` 文件记录构建所用的源码提交。
+
+## 长期运行与数据保留
+
+推荐目录：
+
+```text
+/opt/bili-web/releases/<版本>/   每版程序，单独解压
+/opt/bili-web/current           指向正在使用的版本
+/var/lib/bili-web/config/       持久化配置、SQLite 数据库和任务状态
+```
+
+让每个版本目录的 `config` 都链接到同一个持久化目录，以免切换版本后账号丢失。旧项目默认数据库位于旧 Web 程序工作目录下的 `config/BiliBiliTool.db`；旧网关默认启动目录是 `bilitool/build/web`，也可能由 `BILI_APP_DIR` 指定。先核对正在运行的旧服务，不能把一个空数据库当成旧数据。
+
+首次安装示例（在全新解压、尚未启动的 `web` 目录执行；已有数据按下面的升级流程迁移）：
+
+```bash
+id -u biliweb >/dev/null 2>&1 || sudo useradd --system --create-home --home-dir /var/lib/bili-web --shell /usr/sbin/nologin biliweb
+sudo install -d -o biliweb -g biliweb -m 700 /var/lib/bili-web/config
+sudo install -d /opt/bili-web/releases
+version=$(cat REVISION)
+sudo cp -a . "/opt/bili-web/releases/$version"
+sudo rmdir "/opt/bili-web/releases/$version/config"
+sudo ln -s /var/lib/bili-web/config "/opt/bili-web/releases/$version/config"
+sudo chown -R biliweb:biliweb "/opt/bili-web/releases/$version"
+sudo ln -s "/opt/bili-web/releases/$version" /opt/bili-web/current
+```
+
+安装 [systemd 服务模板](deploy/bili-web.service) 到 `/etc/systemd/system/bili-web.service` 后：
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now bili-web
+sudo journalctl -u bili-web -n 100 --no-pager
+```
+
+已有用户升级时：先停止旧服务，备份整个旧 `config/`（包括可能存在的 SQLite WAL/SHM 文件），再把原数据复制到持久化目录并确认属主正确。新版本解压到新目录，建立同样的 config 链接，切换 current 后启动服务。不要覆盖或删除持久化目录；回滚前先停止服务，数据库迁移若改变结构，应同时恢复对应的备份。不要同时运行两个写入同一数据库的面板实例。
+
+## 旧网关迁移及断线排查
+
+旧 Node 网关 `app/server.js` 会在所有页面底部注入「签到总控」「贴吧签到」两个浮动按钮。它已经不在当前源码中，但删除文件或拉取代码不会停止服务器上已经运行的旧 Node 进程。部署新版时，必须停用原有网关服务/PM2 进程，并把站点的上游从旧网关端口改为 .NET 服务端口。保留原有 HTTPS 和访问认证设置。
+
+BiliTool 使用 Blazor Server，页面操作需要持续的 WebSocket/SignalR 连接。「Rejoining the server…」说明连接中断，不能只通过隐藏提示框来解决。可能原因包括旧代理转发、WebSocket 未启用、代理超时或进程重启，需结合服务日志核对。Nginx 的站点 `server` 块内可以使用：
+
+```nginx
+location / {
+    proxy_pass http://127.0.0.1:5080;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+    proxy_read_timeout 3600s;
+    proxy_send_timeout 3600s;
+    proxy_buffering off;
+}
+```
+
+检查 Nginx 配置通过后重载，再刷新旧浏览器页面。不要继续转发到旧 Node 网关，也不要保留旧的 HTML 注入规则。上游面板中的首页、今日任务、账号管理、计划任务、管理员和原任务配置入口均保留；贴吧入口是 `/Tieba`，配置入口是 `/Configurations/TiebaTaskConfig`。
+
+## 上游边界
+
+GitHub 工作流会下载固定上游源码，核对全部 BiliTool 源码和原测试。仅允许五处明确的贴吧接入增量：侧栏入口、Web 服务注册调用、调度注册、启动启停配置，以及 appsettings 中的独立贴吧配置。B 站任务实现、页面、样式和原测试不作定制修改。稍后再看清理功能属于当前上游，按上游保留。
+
+贴吧独立实现参考 Sitoi/dailycheckin；其脚本检查/同步仅更新参考副本，不会执行下载的 Python 代码，也不替换 BiliTool。上游许可见 [BiliTool GPL-3.0](BiliBiliToolPro/LICENSE) 和 [dailycheckin MIT](BiliBiliToolPro/docs/licenses/Sitoi-dailycheckin-MIT.txt)。源码构建和其他上游使用说明见 [BiliBiliToolPro](BiliBiliToolPro/README.md)。

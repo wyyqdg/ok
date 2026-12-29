@@ -12,10 +12,8 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Services;
 using Ray.BiliBiliTool.Agent.DaiDai;
-using Ray.BiliBiliTool.Agent.GitHub;
 using Ray.BiliBiliTool.Agent.HttpClientDelegatingHandlers;
 using Ray.BiliBiliTool.Agent.QingLong;
-using Ray.BiliBiliTool.Agent.Tieba;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 using Refit;
@@ -161,10 +159,6 @@ public static class ServiceCollectionExtension
                 }
             )
             .AddPolicyHandler(BiliResiliencePolicies.ReadOnlyPolicy());
-
-        //贴吧（独立于 B 站账号体系，使用自己的 Cookie 列表）
-        services.AddTiebaClients(configuration);
-        services.AddGitHubClients();
 
         return services;
     }

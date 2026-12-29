@@ -2,7 +2,14 @@
 @using Microsoft.AspNetCore.Authorization
 @attribute [Authorize]
 
-<PageHero Title="贴吧签到" Description="@ScheduleText" IsTieba="true" />
+<PageTitle>贴吧签到</PageTitle>
+<div class="tieba-page">
+<PageHero Title="贴吧签到" Description="@ScheduleText">
+    <Actions>
+        <MudButton Href="/Schedules" Variant="Variant.Outlined">计划与日志</MudButton>
+        <MudButton Href="/Configurations/TiebaTaskConfig" Variant="Variant.Outlined">签到设置</MudButton>
+    </Actions>
+</PageHero>
 
 @if (_loading)
 {
@@ -38,7 +45,7 @@ else
         @if (!TaskOptions.IsEnable)
         {
             <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">
-                请先在 <MudLink Href="/Tieba?panel=settings">签到设置</MudLink> 中启用任务。
+                请先在 <MudLink Href="/Configurations/TiebaTaskConfig">签到设置</MudLink> 中启用任务。
             </MudAlert>
         }
         <ul class="account-list" aria-label="贴吧账号列表">
@@ -119,4 +126,4 @@ else if (RunState.Summary is { } summary)
     </section>
 }
 
-<PanelDialog IsTieba="true" OnChanged="StateHasChanged" />
+</div>

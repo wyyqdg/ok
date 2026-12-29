@@ -1,3 +1,6 @@
+@page "/Configurations/TiebaTaskConfig"
+@using Microsoft.AspNetCore.Authorization
+@attribute [Authorize]
 @using Ray.BiliBiliTool.Config.Options
 @using Ray.BiliBiliTool.Web.Components.Pages.Tieba
 @inherits BaseConfigComponent<TiebaTaskOptions>
@@ -48,6 +51,14 @@ else
                 }
             </MudExpansionPanel>
         </MudExpansionPanels>
-        <ConfigActions Reload="LoadConfigAsync" Message="@_saveMessage" Success="_saveSuccess" />
+        <MudStack Row="true" Class="mt-4">
+            <MudButton ButtonType="ButtonType.Submit" Variant="Variant.Filled" Color="Color.Primary">保存配置</MudButton>
+            <MudButton OnClick="LoadConfigAsync" Variant="Variant.Outlined">重新加载</MudButton>
+            <MudButton Href="/Tieba">返回贴吧</MudButton>
+        </MudStack>
+        @if (_saveMessage.HasValue)
+        {
+            <MudAlert Severity="@(_saveSuccess ? Severity.Success : Severity.Error)" Class="mt-3">@_saveMessage</MudAlert>
+        }
     </EditForm>
 }

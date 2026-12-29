@@ -34,7 +34,7 @@ public class LoginPageTests : ComponentTestBase
 
         var cut = Render<Login>();
 
-        cut.Markup.Should().NotContain("用户名或密码不正确");
+        cut.Markup.Should().NotContain("Incorrect username or password");
     }
 
     [Fact]
@@ -46,7 +46,7 @@ public class LoginPageTests : ComponentTestBase
 
         var cut = Render<Login>();
 
-        cut.Markup.Should().Contain("用户名或密码不正确");
+        cut.Markup.Should().Contain("Incorrect username or password");
     }
 
     [Fact]

@@ -1,22 +1,19 @@
-<PageTitle>@Title · BiliTool</PageTitle>
-
-<header class="panel-header">
-    <div>
-        <h1>@Title</h1>
-        <p>@Description</p>
+<MudPaper Class="@($"app-hero app-hero-{Size.ToString().ToLowerInvariant()}")" Elevation="0">
+    <div class="app-hero-content">
+        <MudText Typo="Typo.h1" Class="app-hero-title">@Title</MudText>
+        <MudText Typo="Typo.body1" Class="app-hero-description">@Description</MudText>
     </div>
-    <div class="panel-actions">
-        <MudButton Href="@(Path + "?panel=schedules")" StartIcon="@Icons.Material.Outlined.CalendarMonth" Variant="Variant.Outlined">计划与日志</MudButton>
-        <MudButton Href="@(Path + "?panel=settings")" StartIcon="@Icons.Material.Outlined.Tune" Variant="Variant.Outlined">
-            @(IsTieba ? "签到设置" : "任务设置")
-        </MudButton>
-    </div>
-</header>
+    @if (Actions is not null)
+    {
+        <div class="app-hero-actions">
+            @Actions
+        </div>
+    }
+</MudPaper>
 
 @code {
     [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
     [Parameter, EditorRequired] public string Description { get; set; } = string.Empty;
-    [Parameter] public bool IsTieba { get; set; }
-
-    private string Path => IsTieba ? "/Tieba" : "/";
+    [Parameter] public Size Size { get; set; } = Size.Medium;
+    [Parameter] public RenderFragment? Actions { get; set; }
 }

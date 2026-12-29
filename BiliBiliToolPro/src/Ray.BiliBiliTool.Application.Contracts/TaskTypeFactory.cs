@@ -20,7 +20,6 @@ public static class TaskTypeFactory
         typeof(ILiveLotteryTaskAppService),
         typeof(IVipBigPointAppService),
         typeof(IUnfollowBatchedTaskAppService),
-        typeof(ITiebaTaskAppService),
         typeof(IWatchLaterCleanupAppService),
     ];
 

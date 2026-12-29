@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 using MudBlazor;
 using Ray.BiliBiliTool.Config.Options;
@@ -6,11 +8,9 @@ using Ray.BiliBiliTool.Web.Services;
 
 namespace Ray.BiliBiliTool.Web.Components.Pages.Today;
 
-public partial class Today : ComponentBase, IDisposable
+[Authorize]
+public partial class Today : ComponentBase
 {
-    [Parameter]
-    public EventCallback OnChanged { get; set; }
-
     [Inject]
     private ITodayTaskService TodayTaskService { get; set; } = null!;
 
@@ -20,102 +20,91 @@ public partial class Today : ComponentBase, IDisposable
     [Inject]
     private ISnackbar Snackbar { get; set; } = null!;
 
-    private readonly CancellationTokenSource _lifetime = new();
     private List<AccountTodayTasksDto> _accounts = [];
     private bool _loadingLocal;
-    private bool _refreshPending;
     private bool _busy;
     private bool _biliChecked;
-    private string? _loadError;
     private DateTimeOffset? _lastRefresh;
 
-    protected override Task OnInitializedAsync() => LoadLocalAsync();
+    private bool _autoEnable;
+    private int _intervalHours = 2;
+    private int _retentionDays = 3;
 
-    private async Task LoadLocalAsync()
+    protected override void OnInitialized()
+    {
+        LoadSettings();
+    }
+
+    /// <summary>
+    /// 首屏：只用本地数据（配置 / 数据库 / Quartz）渲染，不发网络请求，秒开。
+    /// </summary>
+    protected override async Task OnInitializedAsync()
     {
         _loadingLocal = true;
-        _loadError = null;
         try
         {
-            _accounts = await TodayTaskService.GetTodayStatusAsync(false, cancellationToken: _lifetime.Token);
-            _refreshPending = _accounts.Count > 0;
+            _accounts = await TodayTaskService.GetTodayStatusAsync(includeBili: false);
         }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch (Exception error)
+        catch (Exception ex)
         {
-            _loadError = $"加载今日任务失败：{error.Message}";
+            Snackbar.Add($"加载今日任务失败：{ex.Message}", Severity.Error);
         }
         finally
         {
             _loadingLocal = false;
+            _lastRefresh = DateTimeOffset.Now;
         }
     }
 
+    /// <summary>
+    /// 首帧渲染完成后再去并发查 B 站，页面不会卡在空白等待。
+    /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!_refreshPending)
+        if (!firstRender)
+        {
             return;
+        }
 
-        _refreshPending = false;
-        await RefreshAsync(force: false);
-        if (!_lifetime.IsCancellationRequested)
-            StateHasChanged();
+        await LoadBiliStatusAsync(force: false);
     }
 
-    private Task ManualRefreshAsync() => RefreshAsync(force: true);
-
-    private Task RedoItemAsync(AccountTodayTasksDto account, string taskKey, TodayTaskItemDto item) =>
-        RefreshAsync(true, async () =>
-        {
-            var result = await TodayTaskService.RedoAsync(account.UserId, taskKey, item.ItemKey);
-            Snackbar.Add(result.Message, result.Success ? Severity.Success : Severity.Warning);
-        });
-
-    private Task RedoAccountAsync(AccountTodayTasksDto account) =>
-        RefreshAsync(true, async () =>
-        {
-            var count = await TodayTaskService.RedoAllForAccountAsync(account.UserId);
-            Snackbar.Add($"已补做 {count} 项", Severity.Success);
-        });
-
-    private Task RedoAllAsync() =>
-        RefreshAsync(true, async () =>
-        {
-            var count = await TodayTaskService.RedoAllMissingAsync();
-            Snackbar.Add($"已补做 {count} 项", Severity.Success);
-        });
-
-    private async Task RefreshAsync(bool force, Func<Task>? redo = null)
+    private void LoadSettings()
     {
-        if (_busy)
-            return;
+        var config = AutoRecoverOptions.CurrentValue;
+        _autoEnable = config.IsEnable;
+        _intervalHours = Math.Clamp(config.IntervalHours, 1, 24);
+        _retentionDays = Math.Clamp(config.RecordRetentionDays, 1, 90);
+    }
 
-        _busy = true;
-        StateHasChanged();
+    /// <summary>并发查 B 站，把每日任务四项的真实状态补齐</summary>
+    private async Task LoadBiliStatusAsync(bool force)
+    {
         try
         {
-            if (redo is not null)
-            {
-                try
-                {
-                    await redo();
-                }
-                catch (Exception error)
-                {
-                    Snackbar.Add($"补做失败：{error.Message}", Severity.Error);
-                }
-            }
-            if (_lifetime.IsCancellationRequested)
-                return;
-
-            _accounts = await TodayTaskService.GetTodayStatusAsync(true, force, _lifetime.Token);
+            _accounts = await TodayTaskService.GetTodayStatusAsync(
+                includeBili: true,
+                forceRefresh: force
+            );
             _biliChecked = true;
             _lastRefresh = DateTimeOffset.Now;
         }
-        catch (OperationCanceledException) when (_lifetime.IsCancellationRequested) { }
-        catch (Exception error)
+        catch (Exception ex)
         {
-            Snackbar.Add($"查询 B 站状态失败：{error.Message}", Severity.Warning);
+            Snackbar.Add($"查询 B 站状态失败：{ex.Message}", Severity.Warning);
+        }
+        finally
+        {
+            StateHasChanged();
+        }
+    }
+
+    private async Task ManualRefreshAsync()
+    {
+        _busy = true;
+        try
+        {
+            await LoadBiliStatusAsync(force: true);
         }
         finally
         {
@@ -123,31 +112,109 @@ public partial class Today : ComponentBase, IDisposable
         }
     }
 
-    public void Dispose()
+    private async Task RedoItemAsync(
+        AccountTodayTasksDto account,
+        string taskKey,
+        TodayTaskItemDto item
+    )
     {
-        _lifetime.Cancel();
-        _lifetime.Dispose();
+        _busy = true;
+        try
+        {
+            var result = await TodayTaskService.RedoAsync(account.UserId, taskKey, item.ItemKey);
+            Snackbar.Add(result.Message, result.Success ? Severity.Success : Severity.Warning);
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await ManualRefreshAsync();
     }
 
-    private static bool CanRedo(AccountTodayTasksDto account) =>
-        account.Groups.Any(group => group.Items.Any(item => item.CanRedo));
+    private async Task RedoAccountAsync(AccountTodayTasksDto account)
+    {
+        _busy = true;
+        try
+        {
+            var count = await TodayTaskService.RedoAllForAccountAsync(account.UserId);
+            Snackbar.Add($"已补做 {count} 项", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"补做失败：{ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
 
-    private static bool IsTracked(TodayTaskItemDto item) =>
-        item.State is not (TodayTaskItemState.NotToday or TodayTaskItemState.Disabled);
+        await ManualRefreshAsync();
+    }
 
-    private static double Percent((int Done, int Total) progress) =>
-        progress.Total == 0 ? 0 : progress.Done * 100.0 / progress.Total;
+    private async Task RedoAllAsync()
+    {
+        _busy = true;
+        try
+        {
+            var count = await TodayTaskService.RedoAllMissingAsync();
+            Snackbar.Add($"已补做 {count} 项", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"补做失败：{ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
 
+        await ManualRefreshAsync();
+    }
+
+    private async Task SaveSettingsAsync()
+    {
+        _busy = true;
+        try
+        {
+            await TodayTaskService.SaveAutoRecoverSettingsAsync(
+                _autoEnable,
+                _intervalHours,
+                _retentionDays
+            );
+            Snackbar.Add("设置已保存", Severity.Success);
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add($"保存失败：{ex.Message}", Severity.Error);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    /// <summary>
+    /// 整任务算一项的任务（<see cref="TodayTaskItemDto.ItemKey"/> 为 null，如「充电」「批量取关」）：
+    /// 任务名与检查项名完全相同，页面上不再拆成两级，直接渲染成一行。
+    /// </summary>
     private static bool IsSingleItemTask(TodayTaskGroupDto group) =>
         group.Items.Count == 1 && group.Items[0].ItemKey is null;
 
+    /// <summary>
+    /// 账号级进度。「本日无需执行」与「已关闭」既不算完成也不算待办，直接排除在分母外。
+    /// </summary>
     private static (int Done, int Total) ProgressOf(AccountTodayTasksDto account) =>
-        ProgressOf(account.Groups.SelectMany(group => group.Items));
+        ProgressOf(account.Groups.SelectMany(g => g.Items));
 
+    /// <summary>任务级进度，口径同上。</summary>
     private static (int Done, int Total) ProgressOf(IEnumerable<TodayTaskItemDto> items)
     {
-        var tracked = items.Where(IsTracked).ToList();
-        return (tracked.Count(item => item.State == TodayTaskItemState.Completed), tracked.Count);
+        var tracked = items
+            .Where(i => i.State is not (TodayTaskItemState.NotToday or TodayTaskItemState.Disabled))
+            .ToList();
+
+        return (tracked.Count(i => i.State == TodayTaskItemState.Completed), tracked.Count);
     }
 
     private static string StateIcon(TodayTaskItemDto item) =>
