@@ -1,0 +1,115 @@
+@using Ray.BiliBiliTool.Application.Contracts.Tieba
+
+<section class="tieba-report" aria-label="贴吧今日签到结果">
+    <div class="report-heading">
+        <h2>今日签到</h2>
+        <span>@TiebaRunReport.GetBeijingDate(CurrentTime).ToString("yyyy-MM-dd") · 北京时间</span>
+    </div>
+    @if (IsPending)
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" Class="mb-3">正在排队或签到，结果将在执行结束后自动更新。</MudAlert>
+    }
+    @if (Report is null || !Report.IsToday(CurrentTime))
+    {
+        <MudAlert Severity="Severity.Info" Dense="true" data-day-state="no-record">今日尚无签到记录，不能据此判断贴吧是否已经签到。运行一次签到后会显示结果。</MudAlert>
+        @if (Report is not null)
+        {
+            <p class="report-note">上次执行：@BeijingTime(Report.FinishedAt)，不是今天的结果。历史执行可在「计划与日志」查看。</p>
+        }
+    }
+    else
+    {
+        var totals = Report.GetTotals();
+        <MudAlert Severity="@(Report.IsComplete() ? Severity.Success : Severity.Warning)" Dense="true"
+                  data-day-state="@(Report.IsComplete() ? "complete" : Report.Interrupted ? "interrupted" : "incomplete")">
+            @(Report.IsComplete() ? "今日全部签到完成" : Report.Interrupted ? "本次执行中断，不能认定全部签到成功" : Report.CrossesDayBoundary() ? "本次执行跨越零点，今日状态待确认" : totals.Signed > 0 ? "今日部分签到完成，仍有未完成项" : "本次未确认签到成功")
+        </MudAlert>
+        <dl class="report-totals" aria-label="今日最近一次签到统计">
+            <div><dt>已确认签到</dt><dd data-count="signed">@totals.Signed / @totals.Total</dd></div>
+            <div><dt>本次成功</dt><dd data-count="success">@totals.NewSigned</dd></div>
+            <div><dt>此前已签</dt><dd data-count="already">@totals.AlreadySigned</dd></div>
+            <div><dt>签到失败</dt><dd data-count="failed">@totals.Failed</dd></div>
+            <div><dt>被屏蔽</dt><dd data-count="blocked">@totals.Blocked</dd></div>
+        </dl>
+        @if (Report.Interrupted)
+        {
+            <p class="report-note">已返回 @totals.Accounts 个账号的结果，未返回的账号或贴吧数量未知。</p>
+        }
+        else
+        {
+            <p class="report-note">账号完成 @totals.CompletedAccounts / @totals.Accounts 个；未完成 @totals.IncompleteAccounts 个。</p>
+        }
+        <p class="report-note">执行结束：@BeijingTime(Report.FinishedAt)。</p>
+        @if (Report.CrossesDayBoundary())
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">这次执行跨越北京时间零点，下面的次数混合了两个自然日，请重新签到以确认今日结果。</MudAlert>
+        }
+        @if (totals.UnverifiedAccounts > 0 || totals.Unknown > 0 || Report.Interrupted)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">
+                @if (totals.UnverifiedAccounts > 0)
+                {
+                    <span>@totals.UnverifiedAccounts 个账号未能登录或未取得完整贴吧列表，实际未签到的吧数无法确认。</span>
+                }
+                @if (totals.Unknown > 0)
+                {
+                    <span>另有 @totals.Unknown 个吧未取得结果。</span>
+                }
+                @if (Report.Interrupted)
+                {
+                    <span>中断前未返回的结果不计入统计，请重新执行确认。</span>
+                }
+                <span>失败数为 0 不等于全部成功。</span>
+            </MudAlert>
+        }
+        @if (!IsPersisted)
+        {
+            <MudAlert Severity="Severity.Warning" Dense="true" Class="mb-3">本次结果尚未保存到数据库，重启后可能丢失，请检查配置目录权限。</MudAlert>
+        }
+        <p>@Report.Summary.Message</p>
+        <p class="report-note">已确认签到 = 本次成功 + 此前已签；失败和被屏蔽单独统计。数量按账号分别计算，取今日最近一次执行，不重复累加。修改账号或新关注贴吧后请重新签到确认。</p>
+        @foreach (var account in Report.Summary.Accounts)
+        {
+            <details class="report-account" open="@(!TiebaRunReport.IsAccountComplete(account))">
+                <summary>@account.AccountName · 已签 @(account.Success + account.AlreadySigned)/@account.Total · 失败 @account.Failed · 被屏蔽 @account.Blocked</summary>
+                <p class="report-note">@account.Message</p>
+                @if (account.Details.Count > 0)
+                {
+                    <MudTable Items="account.Details" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm">
+                        <HeaderContent><MudTh>贴吧</MudTh><MudTh>状态</MudTh><MudTh>说明</MudTh></HeaderContent>
+                        <RowTemplate>
+                            <MudTd DataLabel="贴吧">@context.ForumName</MudTd>
+                            <MudTd DataLabel="状态">
+                                <MudChip T="string" Size="Size.Small" Color="@StatusColor(context.Status)" Variant="Variant.Text">@StatusText(context.Status)</MudChip>
+                            </MudTd>
+                            <MudTd DataLabel="说明">@context.Message</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+            </details>
+        }
+    }
+</section>
+
+@code {
+    [Parameter] public TiebaRunReport? Report { get; set; }
+    [Parameter] public DateTimeOffset CurrentTime { get; set; } = DateTimeOffset.UtcNow;
+    [Parameter] public bool IsPending { get; set; }
+    [Parameter] public bool IsPersisted { get; set; }
+
+    private static string BeijingTime(DateTimeOffset time) => time.ToOffset(TimeSpan.FromHours(8)).ToString("yyyy-MM-dd HH:mm:ss");
+    private static Color StatusColor(string status) => status switch
+    {
+        "success" => Color.Success,
+        "already" => Color.Info,
+        "blocked" => Color.Warning,
+        _ => Color.Error,
+    };
+    private static string StatusText(string status) => status switch
+    {
+        "success" => "本次签到成功",
+        "already" => "今日已经签到",
+        "blocked" => "被屏蔽，未完成",
+        _ => "签到失败",
+    };
+}

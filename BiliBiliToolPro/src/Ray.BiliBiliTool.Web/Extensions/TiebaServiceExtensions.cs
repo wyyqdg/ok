@@ -18,6 +18,7 @@ public static class TiebaServiceExtensions
         services.AddTiebaClients(configuration);
         services.AddGitHubClients();
         services.Configure<TiebaTaskOptions>(configuration.GetSection("TiebaTaskConfig"));
+        services.AddSingleton<ITiebaRunReportStore, TiebaRunReportStore>();
         services.AddSingleton<TiebaRunState>();
         services.AddScoped<ITiebaAccountPageWorkflow, TiebaAccountPageWorkflow>();
         return services;

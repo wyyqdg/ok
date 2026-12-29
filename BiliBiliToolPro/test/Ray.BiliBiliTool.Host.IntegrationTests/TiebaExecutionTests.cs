@@ -21,6 +21,47 @@ namespace Ray.BiliBiliTool.Host.IntegrationTests;
 public class TiebaExecutionTests
 {
     [Fact]
+    public void SignReport_SurvivesConfigurationReloadAndARecreatedRunState()
+    {
+        using var factory = new WebHostFactory();
+        using var scope = factory.Services.CreateScope();
+        var configuration = (IConfigurationRoot)scope.ServiceProvider.GetRequiredService<IConfiguration>();
+        using var settings = new TemporaryQrSettings(configuration);
+        var provider = configuration.Providers.OfType<SqliteConfigurationProvider>().Single();
+        provider.TryGet(TiebaRunReportStore.ReportKey, out var original);
+        try
+        {
+            var state = scope.ServiceProvider.GetRequiredService<TiebaRunState>();
+            Assert.True(state.TryBegin());
+            var details = new List<TiebaForumRunResult>
+            {
+                new("成功吧", "success", "成功"), new("失败吧", "failed", "网络失败"),
+            };
+            state.Complete(new([new(0, "fixture", true, "fixture", 2, 1, 0, 0, 1, details)], false, "fixture"));
+            Assert.True(state.IsReportPersisted);
+            Assert.DoesNotContain("BDUSS", configuration[TiebaRunReportStore.ReportKey]!);
+            configuration.Reload();
+
+            var restored = new TiebaRunState(scope.ServiceProvider.GetRequiredService<ITiebaRunReportStore>());
+
+            Assert.False(restored.IsPending);
+            Assert.True(restored.IsReportPersisted);
+            Assert.Equal(state.FinishedAt, restored.FinishedAt);
+            Assert.Equal(1, restored.LastReport!.GetTotals().Signed);
+            Assert.Equal(1, restored.LastReport.GetTotals().Failed);
+            Assert.Equal("网络失败", restored.LastReport.Summary.Accounts[0].Details[1].Message);
+        }
+        finally
+        {
+            if (original is null)
+                provider.BatchSet(new(), [TiebaRunReportStore.ReportKey]);
+            else
+                provider.Set(TiebaRunReportStore.ReportKey, original);
+            configuration.Reload();
+        }
+    }
+
+    [Fact]
     public async Task QrLogin_PersistsCredentialsAndUpdatesOnlyTheSameBduss()
     {
         using var factory = new WebHostFactory();

@@ -66,6 +66,7 @@ def is_tieba_addition(path):
         "test/Ray.BiliBiliTool.Web.ComponentTests/TiebaQrLoginDialogTests.cs",
         "test/Ray.BiliBiliTool.Web.ComponentTests/TiebaSettingsTests.cs",
         "test/Ray.BiliBiliTool.Web.ComponentTests/TiebaRunStateTests.cs",
+        "test/Ray.BiliBiliTool.Web.ComponentTests/TiebaRunReportTests.cs",
         "test/Ray.BiliBiliTool.Host.IntegrationTests/TiebaExecutionTests.cs",
     }
     return path in exact or path.startswith(prefixes)

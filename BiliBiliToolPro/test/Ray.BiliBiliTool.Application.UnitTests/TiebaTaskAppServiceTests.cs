@@ -153,6 +153,41 @@ public class TiebaTaskAppServiceTests
         Assert.Equal(2, result.Accounts.Count);
     }
 
+    [Fact]
+    public async Task Cancellation_PreservesCompletedAccountsAndMarksTheReportInterrupted()
+    {
+        using var cancellation = new CancellationTokenSource();
+        var state = new TiebaRunState();
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["TiebaCookies:0"] = SyntheticCookie,
+            ["TiebaCookies:1"] = SyntheticCookie,
+        }).Build();
+        var domain = new FakeTiebaDomainService
+        {
+            ResultFactory = index =>
+            {
+                if (index == 1)
+                {
+                    cancellation.Cancel();
+                    cancellation.Token.ThrowIfCancellationRequested();
+                }
+                return new(index, "fixture", true, "fixture", 1, 1, 0, 0, 0, []);
+            },
+        };
+        var service = new TiebaTaskAppService(domain,
+            new StaticOptionsMonitor(new TiebaTaskOptions { IsEnable = true }), configuration, state,
+            NullLogger<TiebaTaskAppService>.Instance);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.RunAsync(cancellation.Token));
+
+        Assert.True(state.LastReport!.Interrupted);
+        Assert.Single(state.LastReport.Summary.Accounts);
+        Assert.Equal(1, state.LastReport.GetTotals().Signed);
+        Assert.False(state.LastReport.IsComplete());
+        Assert.False(state.IsPending);
+    }
+
     private static TiebaTaskAppService CreateService(
         bool enabled,
         bool hasCookie,

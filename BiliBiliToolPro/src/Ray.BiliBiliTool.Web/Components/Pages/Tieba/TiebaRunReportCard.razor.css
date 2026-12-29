@@ -1,0 +1,12 @@
+.tieba-report { min-width: 0; padding: 24px; background: var(--mud-palette-surface); border: 1px solid var(--mud-palette-lines-default); border-radius: 12px; }
+.report-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+h2 { margin: 0; font-size: 1.1rem; font-weight: 600; }
+.report-heading span, .report-note { color: var(--mud-palette-text-secondary); font-size: .85rem; overflow-wrap: anywhere; }
+.report-note { margin: 12px 0; }
+.report-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(105px, 1fr)); gap: 12px; margin: 16px 0; }
+.report-totals div { padding: 12px; background: var(--mud-palette-background); border-radius: 8px; }
+dt { color: var(--mud-palette-text-secondary); font-size: .85rem; }
+dd { margin: 4px 0 0; font-size: 1.35rem; font-weight: 600; overflow-wrap: anywhere; }
+.report-account { padding: 12px 0; border-top: 1px solid var(--mud-palette-lines-default); }
+summary { cursor: pointer; line-height: 1.7; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .tieba-report { padding: 16px; } }

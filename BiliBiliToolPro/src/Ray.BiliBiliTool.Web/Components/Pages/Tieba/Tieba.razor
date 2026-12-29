@@ -89,46 +89,8 @@ else
         <MudProgressLinear Indeterminate="true" Color="Color.Primary" Class="mt-3" aria-label="签到进行中" />
     </section>
 }
-else if (RunState.Summary is { } summary)
-{
-    <section class="panel-card tieba-section mt-4">
-        <div class="panel-section-header mb-3">
-            <h2>最近签到</h2>
-            <time class="account-status">@FormatTime(RunState.FinishedAt)</time>
-        </div>
-        <MudAlert Severity="@(summary.Success && summary.Accounts.All(account => account.LoggedIn && account.Failed == 0) ? Severity.Success : Severity.Warning)" Dense="true">
-            @summary.Message
-        </MudAlert>
-        @foreach (var account in summary.Accounts)
-        {
-            @if (account.Details.Count == 0)
-            {
-                <p class="mt-3">@account.AccountName：@account.Message</p>
-            }
-            else
-            {
-                <details class="tieba-result">
-                    <summary>@account.AccountName · @account.Message</summary>
-                    <MudTable Items="account.Details" Dense="true" Hover="true" Elevation="0" Breakpoint="Breakpoint.Sm">
-                        <HeaderContent>
-                            <MudTh>贴吧</MudTh>
-                            <MudTh>状态</MudTh>
-                            <MudTh>说明</MudTh>
-                        </HeaderContent>
-                        <RowTemplate>
-                            <MudTd DataLabel="贴吧">@context.ForumName</MudTd>
-                            <MudTd DataLabel="状态">
-                                <MudChip T="string" Size="Size.Small" Color="@StatusColor(context.Status)" Variant="Variant.Text">
-                                    @StatusText(context.Status)
-                                </MudChip>
-                            </MudTd>
-                            <MudTd DataLabel="说明">@context.Message</MudTd>
-                        </RowTemplate>
-                    </MudTable>
-                </details>
-            }
-        }
-    </section>
-}
+
+<TiebaRunReportCard Report="@RunState.LastReport" CurrentTime="@DateTimeOffset.UtcNow"
+                   IsPending="Running" IsPersisted="@RunState.IsReportPersisted" />
 
 </div>

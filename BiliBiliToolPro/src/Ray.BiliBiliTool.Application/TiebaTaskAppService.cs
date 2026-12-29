@@ -40,6 +40,7 @@ public class TiebaTaskAppService(
             return new TiebaRunSummary([], false, "已有贴吧签到任务正在运行");
         }
 
+        var results = new List<TiebaAccountRunResult>();
         try
         {
             var options = tiebaTaskOptions.CurrentValue;
@@ -68,7 +69,6 @@ public class TiebaTaskAppService(
             }
 
             logger.LogInformation("【账号个数】{count}个", cookies.Count);
-            var results = new List<TiebaAccountRunResult>();
 
             for (var index = 0; index < cookies.Count; index++)
             {
@@ -123,9 +123,10 @@ public class TiebaTaskAppService(
             var success = results.Sum(x => x.Success);
             var alreadySigned = results.Sum(x => x.AlreadySigned);
             var failed = results.Sum(x => x.Failed);
+            var blocked = results.Sum(x => x.Blocked);
             var message =
                 $"贴吧账号 {successCount}/{results.Count} 个完成签到；"
-                + $"贴吧总数 {total}，签到成功 {success}，已经签到 {alreadySigned}，签到失败 {failed}";
+                + $"贴吧总数 {total}，签到成功 {success}，已经签到 {alreadySigned}，签到失败 {failed}，被屏蔽 {blocked}";
 
             logger.LogInformation("贴吧签到汇总：{message}", message);
             var summary = new TiebaRunSummary(results, results.Count > 0 && successCount == results.Count, message);
@@ -139,17 +140,13 @@ public class TiebaTaskAppService(
         }
         catch (Exception)
         {
-            runState.Complete(new TiebaRunSummary([], false, "贴吧签到任务异常中断"));
+            runState.Complete(new TiebaRunSummary(results, false, "贴吧签到任务异常中断，已有结果仅供参考，请重新签到确认"), interrupted: true);
             throw;
         }
     }
 
     private static bool IsComplete(TiebaAccountRunResult result) =>
-        result.LoggedIn
-        && result.Total > 0
-        && result.Success + result.AlreadySigned == result.Total
-        && result.Blocked == 0
-        && result.Failed == 0;
+        TiebaRunReport.IsAccountComplete(result);
 
     private void PersistLastSuccessDate()
     {

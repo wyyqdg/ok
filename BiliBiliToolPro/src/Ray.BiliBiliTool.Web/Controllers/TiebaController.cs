@@ -58,6 +58,8 @@ public class TiebaController(
         var options = tiebaTaskOptions.CurrentValue;
         var accounts = await accountPageWorkflow.GetAllAccountsAsync();
         var upstream = await accountPageWorkflow.GetUpstreamStateAsync();
+        var report = runState.LastReport;
+        var now = DateTimeOffset.UtcNow;
         return Ok(
             new
             {
@@ -75,6 +77,12 @@ public class TiebaController(
                 finishedAt = runState.FinishedAt,
                 message = runState.Message,
                 accountCount = accounts.Count,
+                todayDate = TiebaRunReport.GetBeijingDate(now).ToString("yyyy-MM-dd"),
+                hasTodayRecord = report?.IsToday(now) == true,
+                isTodayComplete = report?.IsToday(now) == true && report.IsComplete(),
+                todayTotals = report?.IsToday(now) == true ? report.GetTotals() : null,
+                lastReport = report,
+                isReportPersisted = runState.IsReportPersisted,
                 upstreamCommitSha = upstream.CommitSha,
                 upstreamCommitTitle = upstream.CommitTitle,
                 upstreamCommitDate = upstream.CommitDate,

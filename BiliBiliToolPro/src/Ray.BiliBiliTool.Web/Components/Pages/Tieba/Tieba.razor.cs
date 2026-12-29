@@ -58,16 +58,19 @@ public partial class Tieba : ComponentBase, IDisposable
     {
         var finished = RunState.FinishedAt;
         var pending = RunState.IsPending;
+        var day = TiebaRunReport.GetBeijingDate(DateTimeOffset.UtcNow);
         try
         {
             while (!token.IsCancellationRequested)
             {
                 await Task.Delay(RunState.IsPending ? 1000 : 5000, token);
-                if (!RunState.IsRunning && RunState.FinishedAt == finished && RunState.IsPending == pending)
+                var currentDay = TiebaRunReport.GetBeijingDate(DateTimeOffset.UtcNow);
+                if (!RunState.IsRunning && RunState.FinishedAt == finished && RunState.IsPending == pending && day == currentDay)
                     continue;
 
                 finished = RunState.FinishedAt;
                 pending = RunState.IsPending;
+                day = currentDay;
                 await InvokeAsync(StateHasChanged);
             }
         }
@@ -232,24 +235,6 @@ public partial class Tieba : ComponentBase, IDisposable
             return $"{duration.Minutes} 分 {duration.Seconds} 秒";
         return $"{duration.Seconds} 秒";
     }
-
-    private static Color StatusColor(string status) =>
-        status switch
-        {
-            "success" => Color.Success,
-            "already" => Color.Info,
-            "blocked" => Color.Warning,
-            _ => Color.Error,
-        };
-
-    private static string StatusText(string status) =>
-        status switch
-        {
-            "success" => "签到成功",
-            "already" => "今日已签到",
-            "blocked" => "已屏蔽",
-            _ => "签到失败",
-        };
 
     public void Dispose()
     {
