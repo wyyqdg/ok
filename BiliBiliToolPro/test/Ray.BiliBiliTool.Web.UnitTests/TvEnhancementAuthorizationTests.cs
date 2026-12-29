@@ -111,7 +111,7 @@ public class TvEnhancementAuthorizationTests : IDisposable
 
     public void Dispose()
     {
-        _configuration.Dispose();
+        (_configuration as IDisposable)?.Dispose();
         SqliteConnection.ClearAllPools();
         if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);
     }

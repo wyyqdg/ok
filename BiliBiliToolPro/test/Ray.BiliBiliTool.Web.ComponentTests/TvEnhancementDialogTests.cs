@@ -79,7 +79,7 @@ public class TvEnhancementDialogTests : ComponentTestBase
     {
         var provider = Render<MudDialogProvider>();
         IDialogReference? dialog = null;
-        await provider.InvokeAsync(async () => dialog = await Services.GetRequiredService<IDialogService>()
+        await provider.InvokeAsync(async () => dialog = await ((IServiceProvider)Services).GetRequiredService<IDialogService>()
             .ShowAsync<TvAuthorizationDialog>("TV 授权", new DialogParameters { [nameof(TvAuthorizationDialog.UserId)] = "123" }));
         return (provider, dialog!);
     }

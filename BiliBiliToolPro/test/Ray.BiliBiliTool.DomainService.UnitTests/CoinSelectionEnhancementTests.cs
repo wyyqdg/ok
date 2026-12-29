@@ -84,6 +84,45 @@ public class CoinSelectionEnhancementTests : IDisposable
     }
 
     [Fact]
+    public async Task MoreThanFourConfiguredUps_ResumesPastConfirmedEmptySources()
+    {
+        var queries = new List<long>();
+        var api = EnhancementTest.Api<IApiApi>((method, arguments) =>
+        {
+            if (method == nameof(IApiApi.SearchVideosByUpId))
+            {
+                var upId = ((SearchVideosByUpIdDto)arguments[0]!).mid;
+                queries.Add(upId);
+                return Task.FromResult(new BiliApiResponse<SearchUpVideosResponse>
+                {
+                    Code = 0, Data = new() { Page = new() { Count = upId == 50 ? 1 : 0, Pn = 1, Ps = 30 },
+                        List = new() { Vlist = upId == 50 ? [Video(100)] : [] } },
+                });
+            }
+            if (method == nameof(IApiApi.GetDonatedCoinsForVideo))
+                return Task.FromResult(new BiliApiResponse<DonatedCoinsForVideo> { Code = 0, Data = new() { Multiply = 0 } });
+            if (method == nameof(IApiApi.GetVideoDetail))
+                return Task.FromResult(new BiliApiResponse<VideoDetail> { Code = 0, Data = new() { Aid = 100, Copyright = 1 } });
+            throw new NotSupportedException(method);
+        });
+        var service = new PersistentCoinCandidateService(api, EnhancementTest.Options(new DailyTaskOptions
+            { EnablePersistentCoinSelection = true, SupportUpIds = "10,20,30,40,50" }), Store(), NullLogger<PersistentCoinCandidateService>.Instance);
+        Assert.Null(await service.FindAsync(EnhancementTest.Cookie(), CancellationToken.None));
+        Assert.Equal(new long[] { 10, 20, 30, 40 }, queries);
+        Assert.Equal(100, (await service.FindAsync(EnhancementTest.Cookie(), CancellationToken.None))!.Aid);
+        Assert.Equal(new long[] { 10, 20, 30, 40, 50 }, queries);
+        _clock.Now = _clock.Now.AddDays(1);
+        Assert.False((await Store().GetAsync("123", 10, CancellationToken.None)).Exhausted);
+    }
+
+    [Fact]
+    public async Task EmptyPageWithPositiveTotal_CannotPermanentlyExhaustTheSource()
+    {
+        Assert.Null(await Service(Api([], count: 5)).FindAsync(EnhancementTest.Cookie(), CancellationToken.None));
+        Assert.False((await Store().GetAsync("123", 10, CancellationToken.None)).Exhausted);
+    }
+
+    [Fact]
     public async Task DisabledScan_DoesNotReadOrWriteTheStateOrMakeRequests()
     {
         int calls = 0;
@@ -98,13 +137,13 @@ public class CoinSelectionEnhancementTests : IDisposable
         EnhancementTest.Options(new DailyTaskOptions { EnablePersistentCoinSelection = true, SupportUpIds = "10" }), Store(),
         NullLogger<PersistentCoinCandidateService>.Instance);
 
-    private static IApiApi Api(List<UpVideoInfo> videos, string? failure = null) => EnhancementTest.Api<IApiApi>((method, arguments) =>
+    private static IApiApi Api(List<UpVideoInfo> videos, string? failure = null, int? count = null) => EnhancementTest.Api<IApiApi>((method, arguments) =>
     {
         if (method == nameof(IApiApi.SearchVideosByUpId))
             return Task.FromResult(new BiliApiResponse<SearchUpVideosResponse>
             {
                 Code = failure == "page" ? -412 : 0,
-                Data = new() { Page = new() { Count = videos.Count, Pn = 1, Ps = 30 }, List = new() { Vlist = videos } },
+                Data = new() { Page = new() { Count = count ?? videos.Count, Pn = 1, Ps = 30 }, List = new() { Vlist = videos } },
             });
         if (method == nameof(IApiApi.GetDonatedCoinsForVideo))
             return Task.FromResult(new BiliApiResponse<DonatedCoinsForVideo> { Code = failure == "donated" ? -101 : 0, Data = new() { Multiply = 0 } });

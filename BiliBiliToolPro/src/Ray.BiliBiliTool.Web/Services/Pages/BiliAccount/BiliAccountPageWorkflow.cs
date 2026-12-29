@@ -90,8 +90,8 @@ public class BiliAccountPageWorkflow(
             ?? throw new InvalidOperationException("SqliteConfigurationProvider not found");
 
         var stored = _configurationRoot.GetSection("BiliBiliCookies").Get<List<string>>() ?? [];
-        if (index < 0 || index >= stored.Count) throw new ArgumentOutOfRangeException(nameof(index));
-        var previousUid = ParseUserId(stored[index]);
+        if (index < 0) throw new ArgumentOutOfRangeException(nameof(index));
+        var previousUid = index < stored.Count ? ParseUserId(stored[index]) : null;
         var changes = new Dictionary<string, string> { [$"BiliBiliCookies:{index}"] = cookieStr };
         if (long.TryParse(previousUid, out var previousId) && previousId > 0 && previousUid != ParseUserId(cookieStr)
             && !stored.Where((_, accountIndex) => accountIndex != index).Any(cookie => ParseUserId(cookie) == previousUid))

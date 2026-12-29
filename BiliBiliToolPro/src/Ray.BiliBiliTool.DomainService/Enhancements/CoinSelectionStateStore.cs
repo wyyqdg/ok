@@ -7,6 +7,7 @@ namespace Ray.BiliBiliTool.DomainService.Enhancements;
 public sealed record CoinScanCursor(DateOnly Day, int Page = 1, int Offset = 0)
 {
     public long[] VisitedAids { get; init; } = [];
+    public bool Exhausted { get; init; }
 }
 
 public sealed class CoinSelectionStateStore(string? stateFilePath = null, TimeProvider? clock = null)

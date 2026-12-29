@@ -31,6 +31,7 @@ public sealed class PersistentCoinCandidateService(
         foreach (var upId in settings.SupportUpIdList.Where(identifier => identifier > 0 && identifier.ToString() != cookie.UserId).Distinct())
         {
             var cursor = await state.GetAsync(cookie.UserId, upId, cancellationToken);
+            if (cursor.Exhausted) continue;
             while (budget-- > 0)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -46,7 +47,10 @@ public sealed class PersistentCoinCandidateService(
                 }
                 if (items.Count == 0)
                 {
-                    logger.LogInformation("配置 UP 当前页没有视频，保留断点等待下次查询");
+                    if (response.Data.Page.Count == 0)
+                        await state.SetAsync(cookie.UserId, upId, cursor with { Exhausted = true }, cancellationToken);
+                    else
+                        logger.LogInformation("配置 UP 当前页没有视频但总数尚未归零，保留断点等待下次查询");
                     break;
                 }
                 for (int offset = cursor.Offset; offset < items.Count; offset++)
@@ -60,7 +64,7 @@ public sealed class PersistentCoinCandidateService(
                         continue;
                     }
                     var donated = await api.GetDonatedCoinsForVideo(new GetAlreadyDonatedCoinsRequest(video.Aid), cookie.ToString()).WaitAsync(cancellationToken);
-                    if (donated.Code != 0 || donated.Data is null)
+                    if (donated.Code != 0 || donated.Data is null || donated.Data.Multiply < 0)
                     {
                         logger.LogWarning("候选视频投币状态查询失败，未推进扫描断点");
                         return null;
@@ -84,7 +88,11 @@ public sealed class PersistentCoinCandidateService(
                     await state.SetAsync(cookie.UserId, upId, cursor, cancellationToken);
                     if (eligible) return video;
                 }
-                if (cursor.Page * 30L >= response.Data.Page.Count) break;
+                if (cursor.Page * 30L >= response.Data.Page.Count)
+                {
+                    await state.SetAsync(cookie.UserId, upId, cursor with { Exhausted = true }, cancellationToken);
+                    break;
+                }
                 cursor = cursor with { Page = cursor.Page + 1, Offset = 0 };
                 await state.SetAsync(cookie.UserId, upId, cursor, cancellationToken);
             }

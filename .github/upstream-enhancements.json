@@ -145,7 +145,7 @@
     "src/Ray.BiliBiliTool.DomainService/Enhancements/CoinSelectionStateStore.cs": {
       "kind": "addition",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "51007604f553cab40535b1fd4db91ec8f212464489c7a81fc2dc6587f955aee0"
+      "integrated_sha256": "77238a07919876e802966be76cbe360fc3964f05015b6dcd1f9afefc2b5570f0"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/EnhancementDelay.cs": {
       "kind": "addition",
@@ -160,7 +160,7 @@
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PersistentCoinCandidateService.cs": {
       "kind": "addition",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "4e65aa6a4a12616950a46117c025bb57c291811b10e3609968c0fd08d529d542"
+      "integrated_sha256": "60e56813962e6acccdeea84e90597cc3c69f4bc59124d35fbeeacb164ca9e25e"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PlaybackSessionService.cs": {
       "kind": "addition",
@@ -244,7 +244,7 @@
     "src/Ray.BiliBiliTool.Web/Services/Pages/BiliAccount/BiliAccountPageWorkflow.cs": {
       "kind": "modified",
       "reason": "Revoke a removed UID local TV token without changing cookie storage or reordering semantics.",
-      "integrated_sha256": "cfaf1444dd4c410cd819909676122723e373909bfb8e9d3d96234a8614c8de4d",
+      "integrated_sha256": "b1327bc1ab9dfdb551bee666ea704433a0bee9e4999fe15af794bee00018aebb",
       "upstream_sha256": "06ca5f492066ee4b1e121262918ef3c54544e83850540ad91c94089cce8a465c"
     },
     "src/Ray.BiliBiliTool.Web/Services/Pages/BiliAccount/TvAuthorizationWorkflow.cs": {
@@ -291,7 +291,7 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CoinSelectionEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "6504429e4828c1752d8454db7b8742eed4ce75e4a486dd998d8fb4b70610c7c7"
+      "integrated_sha256": "0db930ceeeffb46bf8fac5ebd9974480264df45b6b474cd9ab542a40f57d88d3"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/EnhancementTestSupport.cs": {
       "kind": "addition",
@@ -301,7 +301,7 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/FavoriteEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "a30bf57f8d8ec7a89dfe1bbb731bac9b32710fc075680ca2affb89394ed8858c"
+      "integrated_sha256": "dfcd0f213026086bab2c6e7c9b9d0cbd39d1c533df5fa612057a7a9da23361fd"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/PlaybackEnhancementTests.cs": {
       "kind": "addition",
@@ -326,12 +326,12 @@
     "test/Ray.BiliBiliTool.Web.ComponentTests/TvEnhancementDialogTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "d8a4b6dbced140f75fe3c085097b18829c4365e9175ea8f3344450202cfcc940"
+      "integrated_sha256": "8853ef3fc2d78b290f0cbc1ab2ddaef0eac31cfa52c1453425eb50d4dd2ee3be"
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TvEnhancementAuthorizationTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "198edb3723a4a3e64a2b5e6c4cb1efda231b904a3cd733ed4e2ccdc7bf0bd5f7"
+      "integrated_sha256": "95240f3ae13772341de1e04e476fd4bcc8b476ec43c8f70e07edfa754c8765e7"
     }
   }
 }

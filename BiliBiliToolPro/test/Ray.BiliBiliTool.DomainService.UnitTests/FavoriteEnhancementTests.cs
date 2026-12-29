@@ -28,7 +28,7 @@ public class FavoriteEnhancementTests
         AddFavoriteVideoRequest? request = null;
         var api = EnhancementTest.Api<IFavoriteCollectionApi>((method, arguments) => method switch
         {
-            nameof(IFavoriteCollectionApi.ListAsync) => Task.FromResult(List(new() { Id = 999, Title = "BiliBiliToolPro-UP支持" })),
+            nameof(IFavoriteCollectionApi.ListAsync) => Task.FromResult(List(new FavoriteFolderDto { Id = 999, Title = "BiliBiliToolPro-UP支持" })),
             nameof(IFavoriteCollectionApi.AddAsync) => Save((AddFavoriteVideoRequest)arguments[0]!),
             _ => throw new InvalidOperationException("Should not create another folder"),
         });
@@ -50,7 +50,7 @@ public class FavoriteEnhancementTests
     public async Task AmbiguousOrFailedListing_NeverCreatesOrChangesAFolder(string scenario)
     {
         int mutations = 0;
-        var response = List(new() { Id = 1, Title = "BiliBiliToolPro-UP支持" }, new() { Id = 2, Title = "BiliBiliToolPro-UP支持" });
+        var response = List(new FavoriteFolderDto { Id = 1, Title = "BiliBiliToolPro-UP支持" }, new FavoriteFolderDto { Id = 2, Title = "BiliBiliToolPro-UP支持" });
         if (scenario == "missing-data") response.Data = null;
         if (scenario == "business-error") response.Code = -101;
         var api = EnhancementTest.Api<IFavoriteCollectionApi>((method, _) =>
@@ -71,7 +71,7 @@ public class FavoriteEnhancementTests
         var api = EnhancementTest.Api<IFavoriteCollectionApi>((method, _) =>
         {
             if (method == nameof(IFavoriteCollectionApi.ListAsync))
-                return Task.FromResult(++listings == 1 ? List() : List(new() { Id = 999, Title = "BiliBiliToolPro-UP支持" }));
+                return Task.FromResult(++listings == 1 ? List() : List(new FavoriteFolderDto { Id = 999, Title = "BiliBiliToolPro-UP支持" }));
             if (method == nameof(IFavoriteCollectionApi.CreateAsync)) creations++;
             return Task.FromResult(new BiliApiResponse { Code = 0 });
         });
