@@ -111,6 +111,11 @@ public class ScheduleConfigurationTests : ComponentTestBase
     [Fact]
     public async Task MonthlyPage_SavePersistsDateAndTimeTogether()
     {
+        Services.Configure<ChargeTaskOptions>(options =>
+        {
+            options.IsEnable = true;
+            options.AutoChargeUpId = "789";
+        });
         var scheduler = await PrepareAsync<ChargeJob>(ChargeJob.Key, "0 0 12 28 * ?");
         try
         {

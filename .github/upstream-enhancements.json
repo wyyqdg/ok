@@ -386,7 +386,7 @@
     "test/Ray.BiliBiliTool.Agent.UnitTests/BiliEnhancementWireTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "480ceca4cf391c72ca32265762e8c134b406cd0bbb94f141224dc0d2e61c7b25"
+      "integrated_sha256": "70d1cb270f5b0bc139ca61b377cad88eaa3d1429ea06b643b966a1f44325f702"
     },
     "test/Ray.BiliBiliTool.Agent.UnitTests/OgvEnhancementContextTests.cs": {
       "kind": "addition",
@@ -509,7 +509,7 @@
     "test/Ray.BiliBiliTool.Web.ComponentTests/ScheduleConfigurationTests.cs": {
       "kind": "modified",
       "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "cfe5c995a6bfb80044112d749f44e8bae7fcd147427bacac252bf84ccdc75a40",
+      "integrated_sha256": "9b781cc0ab6f24251c6c0172ba5e2980093119179ce3c85591592bf9becb51c5",
       "upstream_sha256": "3b4723b0f0914ebac2d6b3237f05a996195ac27a7a7c54e7fe26c63ff658e112"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/TvEnhancementDialogTests.cs": {

@@ -8,6 +8,7 @@ using System.Net;
 using System.Text;
 using Ray.BiliBiliTool.Agent.Enhancements;
 using Refit;
+using Ray.BiliBiliTool.Agent.HttpClientDelegatingHandlers;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Xunit;
 
@@ -70,7 +71,8 @@ public class BiliEnhancementWireTests
     public async Task Sharing_UsesADynamicVideoRefererWithoutExposingTheCookieInTheUrl()
     {
         using var handler = new CaptureHandler("{\"code\":0}");
-        using var client = new HttpClient(handler) { BaseAddress = new Uri("https://api.bilibili.com") };
+        using var normalizer = new FormUrlEncodedKeyNormalizingDelegatingHandler { InnerHandler = handler };
+        using var client = new HttpClient(normalizer) { BaseAddress = new Uri("https://api.bilibili.com") };
         var api = RestService.For<IApiApi>(client);
         await api.ShareVideo(new(123, "synthetic-csrf"), "SESSDATA=synthetic-session",
             "https://www.bilibili.com/video/BVsynthetic/");
@@ -78,6 +80,8 @@ public class BiliEnhancementWireTests
         Assert.Empty(handler.Uri.Query);
         Assert.Equal("https://www.bilibili.com/video/BVsynthetic/", handler.Referer);
         Assert.Equal("123", handler.Form["aid"]);
+        Assert.Equal("synthetic-csrf", handler.Form["csrf"]);
+        Assert.False(handler.Form.ContainsKey("Aid"));
         Assert.Equal("SESSDATA=synthetic-session", handler.Cookie);
     }
 
