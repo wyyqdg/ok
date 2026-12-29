@@ -261,7 +261,7 @@
     "test/Ray.BiliBiliTool.Agent.UnitTests/BiliEnhancementWireTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "a221d88667fbbbf66c502a69b997dc049f66732ffa91ce6c1f9e2ddee22909cb"
+      "integrated_sha256": "e7278094d2b5ffa8e59bd1575cc5bd181f519b8c3fc31d207b707677caf8e2c8"
     },
     "test/Ray.BiliBiliTool.Agent.UnitTests/OgvEnhancementContextTests.cs": {
       "kind": "addition",
@@ -276,7 +276,7 @@
     "test/Ray.BiliBiliTool.Agent.UnitTests/VipEnhancementSignerTests.cs": {
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements.",
-      "integrated_sha256": "369e8233877a98ed19285ad90b825297e48a4c68ae5ae3d2a341c2e121b3a8f6"
+      "integrated_sha256": "2365ad125030fba4307017535c4db10c27d3ec9114f993a598dbd7d6d02c33ab"
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/AccountIntervalEnhancementTests.cs": {
       "kind": "addition",
