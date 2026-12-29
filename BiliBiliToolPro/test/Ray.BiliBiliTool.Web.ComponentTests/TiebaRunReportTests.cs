@@ -142,6 +142,9 @@ public class TiebaRunReportTests : ComponentTestBase
     [InlineData("null")]
     [InlineData("{\"Summary\":null}")]
     [InlineData("{\"Summary\":{\"Accounts\":[null]}}")]
+    [InlineData("{\"Summary\":{\"Accounts\":[{\"Details\":[null]}]}}")]
+    [InlineData("{\"Summary\":{\"Accounts\":[{\"Total\":1,\"Success\":2,\"Details\":[]}]}}")]
+    [InlineData("{\"Summary\":{\"Accounts\":[{\"Total\":2147483647,\"Details\":[]},{\"Total\":2147483647,\"Details\":[]}]}}")]
     public void MalformedPersistedReport_IsIgnoredRatherThanCrashingThePanel(string json)
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>

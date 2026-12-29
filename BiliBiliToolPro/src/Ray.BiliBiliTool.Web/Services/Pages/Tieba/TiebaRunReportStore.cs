@@ -20,9 +20,13 @@ public sealed class TiebaRunReportStore(IConfiguration configuration, ILogger<Ti
             var report = JsonSerializer.Deserialize<TiebaRunReport>(json);
             if (report?.Summary?.Accounts is null || report.FinishedAt < report.StartedAt
                 || report.Summary.Accounts.Any(account => account is null || account.Details is null
+                    || account.Details.Any(detail => detail is null)
                     || account.Total < 0 || account.Success < 0 || account.AlreadySigned < 0
-                    || account.Failed < 0 || account.Blocked < 0))
+                    || account.Failed < 0 || account.Blocked < 0
+                    || (long)account.Success + account.AlreadySigned + account.Failed + account.Blocked > account.Total))
                 throw new JsonException();
+            _ = report.GetTotals();
+            _ = report.CrossesDayBoundary();
             return report;
         }
         catch
