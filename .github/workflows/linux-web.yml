@@ -96,6 +96,27 @@ jobs:
           done
           test -s config/BiliBiliTool.db
           test "$(cat REVISION)" = "$GITHUB_SHA"
+          node --input-type=module <<'JS'
+          const socket = new WebSocket("ws://127.0.0.1:5080/_blazor");
+          const timeout = setTimeout(() => {
+            console.error("Blazor WebSocket handshake timed out");
+            process.exit(1);
+          }, 15000);
+          socket.addEventListener("open", () => {
+            socket.send(JSON.stringify({ protocol: "blazorpack", version: 1 }) + "\u001e");
+          });
+          socket.addEventListener("message", async event => {
+            const response = typeof event.data === "string" ? event.data : await event.data.text();
+            if (!response.startsWith("{}\u001e")) {
+              console.error("Blazor rejected the WebSocket handshake");
+              process.exit(1);
+            }
+            clearTimeout(timeout);
+            socket.close();
+            console.log("Blazor WebSocket handshake passed");
+          }, { once: true });
+          socket.addEventListener("error", () => process.exit(1));
+          JS
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: web-${{ matrix.rid }}
