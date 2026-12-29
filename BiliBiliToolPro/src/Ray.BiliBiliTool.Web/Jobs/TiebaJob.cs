@@ -19,6 +19,6 @@ public class TiebaJob(
         context.SetIsSuccess(false);
         var summary = await appService.RunAsync();
         context.SetIsSuccess(summary.Success);
-        context.SetExecutionDetails(summary.Message);
+        context.Result = summary.Message;
     }
 }

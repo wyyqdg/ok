@@ -52,7 +52,7 @@ public class TiebaExecutionTests
             {
                 await using var database = await scope.ServiceProvider.GetRequiredService<IDbContextFactory<BiliDbContext>>().CreateDbContextAsync();
                 return await database.ExecutionLogs.AnyAsync(log =>
-                    log.JobName == TiebaJob.Key.Name && log.RunInstanceId != null && !existing.Contains(log.RunInstanceId) && log.IsSuccess == succeeds);
+                    log.JobName == TiebaJob.Key.Name && log.RunInstanceId != null && !existing.Contains(log.RunInstanceId) && log.IsSuccess == succeeds && log.Result == state.Summary.Message);
             });
         }
         finally
