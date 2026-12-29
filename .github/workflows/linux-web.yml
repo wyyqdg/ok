@@ -50,7 +50,7 @@ jobs:
           curl -fL --retry 3 --max-time 120 -o "$RUNNER_TEMP/upstream.tar.gz" \
             https://codeload.github.com/RayWangQvQ/BiliBiliToolPro/tar.gz/b7fa477e547f82fd29ef5671da6ec74ffec3df65
           python3 .github/scripts/verify-upstream.py "$RUNNER_TEMP/upstream.tar.gz"
-      - name: Test the Web panel and Tieba integration
+      - name: Test the Web panel, Tieba and VIP compatibility
         if: matrix.rid == 'linux-x64'
         working-directory: BiliBiliToolPro
         shell: bash
@@ -58,8 +58,8 @@ jobs:
           dotnet test test/Ray.BiliBiliTool.Host.IntegrationTests -c Release --nologo \
             --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests|FullyQualifiedName~Tieba'
           dotnet test test/Ray.BiliBiliTool.Application.UnitTests -c Release --nologo --filter FullyQualifiedName~TiebaTaskAppServiceTests
-          dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter FullyQualifiedName~Tieba
-          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter FullyQualifiedName~Tieba
+          dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompatibilityTests'
+          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompletionTests'
           for project in Web.ComponentTests Web.UnitTests Web.IntegrationTests; do
             dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo
           done
@@ -161,7 +161,7 @@ jobs:
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "BiliTool 与贴吧 · Linux $VERSION" \
-              --notes "BiliTool 基于上游 b7fa477，保留原有页面与任务逻辑，单独接入贴吧。程序包自带 .NET，无需服务器编译。x86_64 选 x64，aarch64 选 arm64。升级前停服备份 config/，旧 Node 网关请停用。[部署与升级](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
+              --notes "BiliTool 基于上游 b7fa477，保留原有页面，单独接入贴吧；另含两个明确记录的大会员积分兼容文件：允许缺失废弃签到字段、仅在服务端状态确认后报告完成，不虚报固定到账分数。其余 Bili 源码逐文件校验。程序包自带 .NET，无需服务器编译。x86_64 选 x64，aarch64 选 arm64。升级前停服备份 config/，旧 Node 网关请停用。[补丁说明、部署与升级](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
           fi
           gh release upload "$tag" --clobber bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz SHA256SUMS
           gh release edit "$tag" --draft=false --latest

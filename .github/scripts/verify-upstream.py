@@ -26,6 +26,26 @@ additions = {
 }
 
 
+compatibility_patches = {
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/VipBigPoint/TaskInfo.cs": [
+        [
+            "    public required SingTaskItem Sing_task_item { get; set; }\n",
+            "    public SingTaskItem? Sing_task_item { get; set; }\n"
+        ]
+    ],
+    "src/Ray.BiliBiliTool.DomainService/VipBigPointDomainService.cs": [
+        [
+            "        if (allTasks.Code != 0 || allTasks.Data is null)\n            throw new BiliBusinessException(allTasks.ToJsonStr());\n",
+            "        if (allTasks.Code != 0 || allTasks.Data is null)\n            throw new BiliBusinessException(allTasks.ToJsonStr());\n        if (allTasks.Data.Task_info?.Modules is null || allTasks.Data.point_info is null)\n            throw new BiliBusinessException(\"大会员积分任务总览缺少有效数据，不能确认完成\");\n"
+        ],
+        [
+            "        var re = await completeFunc(taskCode, ck);\n\n        //确认\n        if (re)\n        {\n            var combine = await GetCombineAsync(ck);\n            module = combine.Task_info.Modules.FirstOrDefault(x => x.module_title == moduleCode);\n            bonusTask = module?.common_task_item.FirstOrDefault(x => x.task_code == taskCode);\n            var success = bonusTask is { state: 3, complete_times: >= 1 };\n            logger.LogInformation(\"确认：{re}\", success ? \"成功，经验 +10\" : \"失败\");\n        }\n",
+            "        var completed = await completeFunc(taskCode, ck);\n        if (!completed)\n            throw new BiliBusinessException($\"大会员积分子项 {taskCode} 的完成接口未返回成功，不能确认完成\");\n        var combine = await GetCombineAsync(ck);\n        module = combine.Task_info.Modules.FirstOrDefault(item => item.module_title == moduleCode);\n        bonusTask = module?.common_task_item.FirstOrDefault(item => item.task_code == taskCode);\n        if (bonusTask is not { state: 3, complete_times: >= 1 })\n            throw new BiliBusinessException($\"大会员积分子项 {taskCode} 未获得服务端完成确认，请稍后重试\");\n        logger.LogInformation(\"确认：成功（服务端任务状态已完成；具体到账以积分明细为准）\");\n"
+        ]
+    ]
+}
+
+
 def normalized(content):
     try:
         return content.decode("utf-8-sig").replace("\r\n", "\n").rstrip("\n") + "\n"
@@ -33,7 +53,7 @@ def normalized(content):
         return content
 
 
-def is_tieba_addition(path):
+def is_allowed_addition(path):
     prefixes = (
         "src/Ray.BiliBiliTool.Agent/Tieba/",
         "src/Ray.BiliBiliTool.Agent/GitHub/",
@@ -58,6 +78,8 @@ def is_tieba_addition(path):
         "src/Ray.BiliBiliTool.Web/Extensions/TiebaServiceExtensions.cs",
         "src/Ray.BiliBiliTool.Web/Jobs/TiebaJob.cs",
         "test/Ray.BiliBiliTool.Agent.UnitTests/TiebaClientExtensionsTests.cs",
+        "test/Ray.BiliBiliTool.Agent.UnitTests/VipBigPointCompatibilityTests.cs",
+        "test/Ray.BiliBiliTool.DomainService.UnitTests/VipBigPointCompletionTests.cs",
         "test/Ray.BiliBiliTool.Agent.UnitTests/TiebaApiTests.cs",
         "test/Ray.BiliBiliTool.Agent.UnitTests/TiebaQrLoginTests.cs",
         "test/Ray.BiliBiliTool.DomainService.UnitTests/TiebaDomainServiceTests.cs",
@@ -93,6 +115,11 @@ with tarfile.open(sys.argv[1], "r:gz") as archive:
                 failures.append("Unexpected Tieba integration: " + path)
                 continue
             actual = actual.replace(addition, replacement, 1)
+        for original, patched in compatibility_patches.get(path, []):
+            if actual.count(patched) != 1:
+                failures.append("Unexpected compatibility patch: " + path)
+                break
+            actual = actual.replace(patched, original, 1)
         expected = normalized(archive.extractfile(member).read())
         if actual != expected:
             failures.append("Modified BiliTool upstream file: " + path)
@@ -104,9 +131,9 @@ for directory in (root / "src", root / "test"):
         relative = current.relative_to(root).as_posix()
         if any(part in {"bin", "obj"} for part in current.relative_to(root).parts):
             continue
-        if relative not in upstream_paths and not is_tieba_addition(relative):
+        if relative not in upstream_paths and not is_allowed_addition(relative):
             failures.append("Unexpected custom file: " + relative)
 
 if failures:
     raise SystemExit("\n".join(failures))
-print(f"Verified {len(upstream_paths)} upstream files; only five explicit Tieba integration additions allowed.")
+print(f"Verified {len(upstream_paths)} upstream files; only five explicit Tieba integration additions and {len(compatibility_patches)} documented VIP compatibility files allowed.")

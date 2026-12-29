@@ -34,6 +34,8 @@ public class VipBigPointDomainService(
         );
         if (allTasks.Code != 0 || allTasks.Data is null)
             throw new BiliBusinessException(allTasks.ToJsonStr());
+        if (allTasks.Data.Task_info?.Modules is null || allTasks.Data.point_info is null)
+            throw new BiliBusinessException("大会员积分任务总览缺少有效数据，不能确认完成");
         return allTasks.Data;
     }
 
@@ -180,17 +182,15 @@ public class VipBigPointDomainService(
         }
 
         logger.LogInformation("开始完成任务");
-        var re = await completeFunc(taskCode, ck);
-
-        //确认
-        if (re)
-        {
-            var combine = await GetCombineAsync(ck);
-            module = combine.Task_info.Modules.FirstOrDefault(x => x.module_title == moduleCode);
-            bonusTask = module?.common_task_item.FirstOrDefault(x => x.task_code == taskCode);
-            var success = bonusTask is { state: 3, complete_times: >= 1 };
-            logger.LogInformation("确认：{re}", success ? "成功，经验 +10" : "失败");
-        }
+        var completed = await completeFunc(taskCode, ck);
+        if (!completed)
+            throw new BiliBusinessException($"大会员积分子项 {taskCode} 的完成接口未返回成功，不能确认完成");
+        var combine = await GetCombineAsync(ck);
+        module = combine.Task_info.Modules.FirstOrDefault(item => item.module_title == moduleCode);
+        bonusTask = module?.common_task_item.FirstOrDefault(item => item.task_code == taskCode);
+        if (bonusTask is not { state: 3, complete_times: >= 1 })
+            throw new BiliBusinessException($"大会员积分子项 {taskCode} 未获得服务端完成确认，请稍后重试");
+        logger.LogInformation("确认：成功（服务端任务状态已完成；具体到账以积分明细为准）");
     }
 
     public async Task<bool> CompleteAsync(string taskCode, BiliCookie ck)
