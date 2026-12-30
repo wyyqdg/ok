@@ -1,9 +1,13 @@
 using System.Reflection;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using BlazingQuartz.Jobs.Abstractions;
 using Quartz;
 using Ray.BiliBiliTool.Application.Contracts;
+using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Web.Jobs;
+using Ray.BiliBiliTool.Web.Services;
 
 namespace Ray.BiliBiliTool.Web.UnitTests;
 
@@ -28,6 +32,52 @@ public class JobFailureNotificationTests
         Assert.Equal(scheduled ? 1 : 0, monitor.Failures);
         Assert.Equal(0, monitor.ActiveBatches);
         Assert.False(TaskFailureNotificationScope.IsSuppressed);
+    }
+
+    [Theory]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    public async Task RecoveryCountsActualFailuresButNotPausedWork(bool skipped, int expected)
+    {
+        using var provider = new ServiceCollection().AddOptions().BuildServiceProvider();
+        var options = provider.GetRequiredService<IOptionsMonitor<AutoRecoverOptions>>();
+        var today = DispatchProxy.Create<ITodayTaskService, TodayProxy>();
+        var probe = (TodayProxy)(object)today;
+        probe.Skipped = skipped;
+        var context = DispatchProxy.Create<IJobExecutionContext, ContextProxy>();
+        ((ContextProxy)(object)context).Trigger = TriggerBuilder.Create().Build();
+        var job = new AutoRecoverJob(NullLogger<AutoRecoverJob>.Instance, options, today);
+
+        await job.Execute(context, default);
+        Assert.Equal(1, probe.Calls);
+        Assert.Equal(skipped, context.GetIsSuccess());
+        Assert.Equal($"自动补做 {expected} 项，执行失败 {expected} 项", context.Result);
+    }
+
+    public class TodayProxy : DispatchProxy
+    {
+        public bool Skipped { get; set; }
+        public int Calls { get; private set; }
+
+        protected override object? Invoke(MethodInfo? method, object?[]? args)
+        {
+            switch (method!.Name)
+            {
+                case nameof(ITodayTaskService.CleanupExpiredRecordsAsync):
+                    return Task.CompletedTask;
+                case nameof(ITodayTaskService.GetTodayStatusAsync):
+                    var item = new TodayTaskItemDto { DisplayName = "漫画", State = TodayTaskItemState.NotDone,
+                        StateText = "未执行", CanAutoRedo = true };
+                    var group = new TodayTaskGroupDto { TaskKey = "MangaTaskAppService", DisplayName = "漫画", Items = [item] };
+                    return Task.FromResult<List<AccountTodayTasksDto>>([new() { UserId = 1001, UserName = "Test",
+                        Index = 0, IsCookieValid = true, Groups = [group] }]);
+                case nameof(ITodayTaskService.RedoAsync):
+                    Calls++;
+                    return Task.FromResult(new TaskRedoResultDto(false, "synthetic result") { Skipped = Skipped });
+                default:
+                    throw new NotSupportedException(method.Name);
+            }
+        }
     }
 
     [Theory]

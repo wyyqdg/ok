@@ -78,6 +78,33 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
     }
 
     [Fact]
+    public async Task SavedSettingsWithAnUnchangedScheduleShowAWarningAndAllowRetry()
+    {
+        _today.SaveError = new AutoRecoverScheduleException(new InvalidOperationException("internal detail"));
+        var page = Render<Today>();
+        var snackbars = ((IServiceProvider)Services).GetRequiredService<ISnackbar>();
+        async Task SaveAsync() => await page.FindAll("button").Single(button => button.TextContent.Trim() == "保存设置")
+            .ClickAsync(new MouseEventArgs());
+
+        await SaveAsync();
+        Assert.Equal(Severity.Warning, Assert.Single(snackbars.ShownSnackbars).Severity);
+        _today.SaveError = null;
+        await SaveAsync();
+        Assert.Contains(snackbars.ShownSnackbars, message => message.Severity == Severity.Success);
+    }
+
+    [Fact]
+    public async Task SettingsStorageFailureDoesNotClaimThatSettingsWereSaved()
+    {
+        _today.SaveError = new InvalidOperationException("storage unavailable");
+        var page = Render<Today>();
+        await page.FindAll("button").Single(button => button.TextContent.Trim() == "保存设置")
+            .ClickAsync(new MouseEventArgs());
+        var snackbars = ((IServiceProvider)Services).GetRequiredService<ISnackbar>();
+        Assert.Equal(Severity.Error, Assert.Single(snackbars.ShownSnackbars).Severity);
+    }
+
+    [Fact]
     public async Task SingleItemRedoExceptionsAreReportedWithoutBreakingFurtherInteraction()
     {
         _today.FailRedo = true;
@@ -161,6 +188,7 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
 
     private sealed class TodayService : ITodayTaskService
     {
+        public Exception? SaveError { get; set; }
         public bool FailRedo { get; set; }
         public bool DelayFirstRemote { get; set; }
         public int RemoteQueries { get; private set; }
@@ -201,7 +229,7 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
         public Task<int> RedoAllForAccountAsync(long userId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task<int> RedoAllMissingAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public Task SaveAutoRecoverSettingsAsync(bool isEnable, int intervalHours, int retentionDays,
-            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+            CancellationToken cancellationToken = default) => SaveError is null ? Task.CompletedTask : Task.FromException(SaveError);
         public Task CleanupExpiredRecordsAsync(int retentionDays, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

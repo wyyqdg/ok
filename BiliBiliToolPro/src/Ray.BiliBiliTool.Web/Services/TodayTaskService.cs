@@ -14,6 +14,11 @@ using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount;
 
 namespace Ray.BiliBiliTool.Web.Services;
 
+public sealed class AutoRecoverScheduleException(Exception cause) : InvalidOperationException(
+    "设置已保存，但自动补做计划未更新。请重试保存，或重启服务后检查执行计划。", cause)
+{
+}
+
 /// <summary>
 /// 「今日任务」页面的查询与补做编排。
 ///
@@ -57,6 +62,7 @@ public class TodayTaskService(
         var accounts = rawAccounts
             .Select(a => (Dto: a, UserId: long.TryParse(a.UserId, out var id) ? id : 0L))
             .Where(a => a.UserId > 0)
+            .DistinctBy(account => account.UserId)
             .ToList();
 
         var dueInfo = await GetDueInfoAsync(now, cancellationToken);
@@ -101,6 +107,8 @@ public class TodayTaskService(
             foreach (var task in TaskCatalog.All)
             {
                 var due = dueInfo.GetValueOrDefault(task.JobName);
+                var enabled = task.IsEnabled(configuration);
+                var paused = enabled && due.IsPaused;
                 var taskRecords = records
                     .Where(record => record.UserId == userId && record.TaskKey == task.TaskKey)
                         .OrderBy(r => r.Id)
@@ -124,13 +132,13 @@ public class TodayTaskService(
                     );
 
                     var isBiliItem = item.Source == TaskItemSource.BiliDailyReward;
-                    var pending = isBiliItem && !includeBili;
+                    var pending = isBiliItem && !includeBili && enabled && !paused;
 
                     var ctx = new TodayTaskItemContext
                     {
                         Task = task,
                         Item = item,
-                        IsTaskEnabled = task.IsEnabled(configuration),
+                        IsTaskEnabled = enabled && !paused,
                         IsItemEnabled =
                             item.IsEnabled(configuration)
                             && (
@@ -157,7 +165,7 @@ public class TodayTaskService(
                             ItemKey = item.ItemKey,
                             DisplayName = item.DisplayName,
                             State = evaluated.State,
-                            StateText = pending ? "检测中" : Describe(evaluated.State),
+                            StateText = paused ? "计划已暂停" : pending ? "检测中" : Describe(evaluated.State),
                             Message = pending ? null : evaluated.Message,
                             ExecutionSummary = itemRecords.LastOrDefault()?.Message is { } summary
                                 && summary.StartsWith("步骤：", StringComparison.Ordinal) ? summary : null,
@@ -213,16 +221,19 @@ public class TodayTaskService(
         await RedoLock.WaitAsync(cancellationToken);
         try
         {
-            if (!individualRequest && TaskStatusEvaluator.RequiresIndividualRetry(taskKey))
+            if (!individualRequest)
             {
                 var now = DateTimeOffset.Now;
                 var due = (await GetDueInfoAsync(now, cancellationToken, [task]))[task.JobName];
                 if (!task.IsEnabled(configuration) || !item.IsEnabled(configuration) || !due.IsPastDueTime)
-                    return new(false, "当前配置或计划已变化，未执行补做");
-                await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-                if (await RecordsForDay(db, now, due.Zone).AnyAsync(record =>
-                    record.UserId == userId && record.TaskKey == taskKey, cancellationToken))
-                    return new(false, "已有执行记录，请先核对平台结果，必要时单项补做");
+                    return new(false, "当前配置或计划已变化，未执行补做") { Skipped = true };
+                if (TaskStatusEvaluator.RequiresIndividualRetry(taskKey))
+                {
+                    await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+                    if (await RecordsForDay(db, now, due.Zone).AnyAsync(record =>
+                        record.UserId == userId && record.TaskKey == taskKey, cancellationToken))
+                        return new(false, "已有执行记录，请先核对平台结果，必要时单项补做") { Skipped = true };
+                }
             }
             return await ExecuteAndRecordAsync(userId, task, item, trigger, cancellationToken);
         }
@@ -297,7 +308,7 @@ public class TodayTaskService(
                     individualRequest: false,
                     cancellationToken
                 );
-                count++;
+                if (!result.Skipped) count++;
                 logger.LogInformation(
                     "补做 {user}/{task}/{item}：{result}",
                     account.UserId,
@@ -439,12 +450,15 @@ public class TodayTaskService(
             var jobKey = new JobKey(task.JobName, Constants.BiliJobGroup);
             string? cron = null;
             TimeZoneInfo? zone = null;
+            var state = TriggerState.None;
             try
             {
                 var triggers = await scheduler.GetTriggersOfJob(jobKey, cancellationToken);
                 var trigger = triggers.OfType<ICronTrigger>().FirstOrDefault();
                 cron = trigger?.CronExpressionString;
                 zone = trigger?.TimeZone;
+                if (trigger is not null)
+                    state = await scheduler.GetTriggerState(trigger.Key, cancellationToken);
             }
             catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
@@ -454,8 +468,10 @@ public class TodayTaskService(
             var fireTimes = TaskDueTimeCalculator.GetFireTimesOfDay(cron, now, zone);
             result[task.JobName] = new DueInfo(
                 fireTimes.Count > 0,
-                fireTimes.Count > 0 && now >= fireTimes[^1] + TaskDueTimeCalculator.DefaultGrace,
-                zone
+                state == TriggerState.Normal && fireTimes.Count > 0
+                    && now >= fireTimes[^1] + TaskDueTimeCalculator.DefaultGrace,
+                zone,
+                state == TriggerState.Paused
             );
         }
 
@@ -510,10 +526,6 @@ public class TodayTaskService(
             );
             var scheduler = await schedulerFactory.GetScheduler();
             var triggerKey = AutoRecoverJob.TriggerKeyValue;
-            if (!await scheduler.Exists(triggerKey))
-            {
-                return;
-            }
 
             var newTrigger = TriggerBuilder
                 .Create()
@@ -525,12 +537,14 @@ public class TodayTaskService(
                 )
                 .Build();
 
-            await scheduler.RescheduleJob(triggerKey, newTrigger);
+            if (await scheduler.RescheduleJob(triggerKey, newTrigger) is null)
+                throw new InvalidOperationException("未找到自动补做触发器");
         }
         catch (Exception ex)
         {
             // 重新调度失败不影响已保存的配置；下次重启会按新值启动
             logger.LogWarning(ex, "重建自动补做触发器失败");
+            throw new AutoRecoverScheduleException(ex);
         }
     }
 
@@ -568,7 +582,8 @@ public class TodayTaskService(
             _ => state.ToString(),
         };
 
-    private readonly record struct DueInfo(bool HasFireTimeToday, bool IsPastDueTime, TimeZoneInfo? Zone);
+    private readonly record struct DueInfo(
+        bool HasFireTimeToday, bool IsPastDueTime, TimeZoneInfo? Zone, bool IsPaused);
 
     #endregion private
 }

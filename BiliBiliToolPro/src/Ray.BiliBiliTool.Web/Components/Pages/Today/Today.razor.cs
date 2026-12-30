@@ -225,6 +225,10 @@ public partial class Today : ComponentBase, IDisposable
             );
             if (!_disposed) Snackbar.Add("设置已保存", Severity.Success);
         }
+        catch (AutoRecoverScheduleException exception)
+        {
+            if (!_disposed) Snackbar.Add(exception.Message, Severity.Warning);
+        }
         catch (Exception ex)
         {
             if (!_disposed) Snackbar.Add($"保存失败：{ex.Message}", Severity.Error);

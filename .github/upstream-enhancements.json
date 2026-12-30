@@ -53,8 +53,8 @@
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/WebCompatibilityEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
-      "integrated_sha256": "408e16e599690023cf3a426e8e8beb186c3df6bd748e7e96efab223123cdeacb"
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility. Distinguish partial schedule saves from storage failures and allow retry.",
+      "integrated_sha256": "1e97b4fc9a514f926af3bb5f940ce6127db6c832d610954cc577333362c365c3"
     },
     "src/Ray.BiliBiliTool.Application.Contracts/TaskExecutionFailureScope.cs": {
       "kind": "modified",
@@ -104,14 +104,14 @@
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Today/Today.razor.cs": {
       "kind": "modified",
-      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
-      "integrated_sha256": "96b70111a0995a9864a95389b5f31fa348e793bbfaf970ba1d2a5b2bc9243367",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility. Show a separate warning if settings persisted but Quartz did not update.",
+      "integrated_sha256": "9e65830d3079420178ec45fb30a5431021f12f320f9798a887b5c937aef904e4",
       "upstream_sha256": "58371c4f7691a4466cb214653a1d499783fca10e69b50b2f785e67691de442dc"
     },
     "src/Ray.BiliBiliTool.Web/Services/ITodayTaskService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
-      "integrated_sha256": "a37af613c8bef360a9647281104ddd69ffcd1b647af3f7404f6f9cb45356f050",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Distinguish skipped recovery from attempted execution.",
+      "integrated_sha256": "06bdebfb827c93e3c851a184b54d28366fd4cf9d9cc331009006093157440c73",
       "upstream_sha256": "74457f7116f91cbb27634a13f07fe8ec78c1ad456a4069a39e72209431ec0f36"
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskRecordWriter.cs": {
@@ -122,8 +122,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/TodayTaskService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
-      "integrated_sha256": "6730d9545c18f0f7ed673bef1f4a1e8b74a179e26d6208e2fc066a035b0f3386",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Respect live trigger state before queued retries, group duplicate UIDs and report schedule partial saves.",
+      "integrated_sha256": "ccc80b5753d7e7fcef2f623ab11ea40f3086478f3b0502904799911d0efeff9d",
       "upstream_sha256": "8e7731f85c7f9cc4fec19b57b8a09530fbabe2cdfec002862866a72ee842e38c"
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/TaskStepSummaryEnhancementTests.cs": {
@@ -158,8 +158,8 @@
     },
     "test/Ray.BiliBiliTool.Web.IntegrationTests/TaskRecordWriterTests.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
-      "integrated_sha256": "34416365ea4e0b11416076b1d67cbf5c9c40f14861d1696b25a63472adb804f4",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Check paused and blocked schedules, duplicate UID snapshots, rescheduling and isolated record failures.",
+      "integrated_sha256": "783c9951b1e76e2b32eb4cf94cb38fef18be8c78a112ded20c2f1bbb83e0899f",
       "upstream_sha256": "860ddc237d35171b80f0c9267da0235c70bc121eebe24ebcc37f70bb3c0fe864"
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TaskRecoveryOutcomeEnhancementTests.cs": {
@@ -795,8 +795,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Jobs/AutoRecoverJob.cs": {
       "kind": "modified",
-      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
-      "integrated_sha256": "6c5b2591bd2d59c85fcb06eea696ff6e49c72ab6afc06e955f7cc5f82b6388a8",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts. Exclude work skipped after a schedule change from attempts and failures.",
+      "integrated_sha256": "832dd7ba7f9acac1ac6fd76dadce193aa9ec321cf91d2c387116699447247acf",
       "upstream_sha256": "5ee59323044e8978ff876029b3c775f0cf136919eed8ebfa73dbc4c652b2481f"
     },
     "src/Ray.BiliBiliTool.Web/Jobs/BaseJob.cs": {
@@ -926,8 +926,8 @@
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/JobFailureNotificationTests.cs": {
       "kind": "modified",
-      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
-      "integrated_sha256": "31c610aa75ce2bdcd8f92532c79bf684ed970c8831bc0455c69f8023f23456cf",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts. Count actual recovery failures without marking skipped work as failed.",
+      "integrated_sha256": "c9c56002bfe6846b392e58a39250a6f0c218469847f2551b3bc7acfaf6d68c6c",
       "upstream_sha256": "94721444afd3be9535c4878086cb0b275e58006637f72dd9a1faca314fb6023a"
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TaskDueTimeCalculatorTests.cs": {

@@ -7,6 +7,7 @@ using Ray.BiliBiliTool.Agent;
 using Ray.BiliBiliTool.Application;
 using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
+using Ray.BiliBiliTool.Config.SQLite;
 using Ray.BiliBiliTool.Domain;
 using Ray.BiliBiliTool.Infrastructure;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
@@ -61,6 +62,249 @@ public class TaskRecordWriterTests : IDisposable
         if (File.Exists(_dbPath))
         {
             File.Delete(_dbPath);
+        }
+    }
+
+    [Fact]
+    public async Task RepeatedUidIsQueriedOnceWithoutChangingStoredAccountsOrTheirOrder()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001",
+            ["BiliBiliCookies:1"] = "DedeUserID=1001",
+            ["BiliBiliCookies:2"] = "DedeUserID=1002",
+        }).Build();
+        await using var schedule = new TestSchedule(config);
+        var probe = new CaptureProbe();
+        var today = CreateStatusService(config, schedule.Factory, probe);
+
+        var local = await today.GetTodayStatusAsync(includeBili: false);
+        var refreshed = await today.GetTodayStatusAsync(includeBili: true, forceRefresh: true);
+        Assert.Equal(new[] { 0, 2 }, local.Select(account => account.Index));
+        Assert.Equal(new long[] { 1001, 1002 }, refreshed.Select(account => account.UserId));
+        Assert.Equal(new long[] { 1001, 1002 }, probe.Requested);
+        var stored = await new BiliAccountPageWorkflow(config, null!).GetAllAccountsAsync();
+        Assert.Equal(new[] { "1001", "1001", "1002" }, stored.Select(account => account.UserId));
+    }
+
+    [Fact]
+    public async Task PausedScheduleBlocksAutomaticAndBatchRecoveryEvenAfterAnEarlierSnapshot()
+    {
+        const string key = "MangaTaskAppService";
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001",
+            ["MangaTaskConfig:IsEnable"] = "true",
+        }).Build();
+        await using var schedule = new TestSchedule(config);
+        var trigger = await schedule.AddDueAsync<MangaJob>(MangaJob.Key);
+        var scheduler = await schedule.Factory.GetScheduler();
+        var today = CreateStatusService(config, schedule.Factory, new CaptureProbe());
+        async Task<TodayTaskItemDto> ReadAsync()
+        {
+            var account = Assert.Single(await today.GetTodayStatusAsync(includeBili: false));
+            return Assert.Single(account.Groups.Single(group => group.TaskKey == key).Items);
+        }
+
+        Assert.True((await ReadAsync()).CanAutoRedo);
+        await scheduler.PauseTrigger(trigger);
+        var paused = await ReadAsync();
+        Assert.Equal("计划已暂停", paused.StateText);
+        Assert.False(paused.CanAutoRedo);
+        Assert.False(paused.CanRedoInBatch(key));
+        Assert.Equal(0, await today.RedoAllMissingAsync());
+        var stale = await today.RedoAsync(1001, key, null, TaskRecordTrigger.Auto);
+        Assert.False(stale.Success);
+        Assert.True(stale.Skipped);
+        Assert.Contains("计划", stale.Message);
+        await using var db = await _factory.CreateDbContextAsync();
+        Assert.Empty(db.TaskRecords);
+        await scheduler.ResumeTrigger(trigger);
+        Assert.True((await ReadAsync()).CanAutoRedo);
+
+        var pauseDuringRefresh = new CaptureProbe(async () => await scheduler.PauseTrigger(trigger));
+        var queued = CreateStatusService(config, schedule.Factory, pauseDuringRefresh);
+        Assert.Equal(0, await queued.RedoAllForAccountAsync(1001));
+        Assert.Equal(TriggerState.Paused, await scheduler.GetTriggerState(trigger));
+        Assert.Empty(db.TaskRecords);
+    }
+
+    [Fact]
+    public async Task RecordingFailureDoesNotExecuteTheSameActionTwiceInOneRecovery()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001;bili_jct=synthetic;SESSDATA=synthetic",
+        }).Build();
+        var activity = new ReportingRecoveryTask(false);
+        using var services = new ServiceCollection().AddSingleton<IAccountTaskAppService>(activity).BuildServiceProvider();
+        var cookies = new CookieStrFactory<BiliCookie>(config);
+        var executor = new TaskRecoveryExecutor(cookies, config, null!, null!, null!, null!, services,
+            NullLogger<TaskRecoveryExecutor>.Instance, new AllowGuard());
+        var failingStore = new UnavailableStore();
+        var writer = new TaskRecordWriter(failingStore, NullLogger<TaskRecordWriter>.Instance);
+        var today = new TodayTaskService(cookies, config, _factory, null!, null!, null!, null!, null!, executor,
+            writer, NullLogger<TodayTaskService>.Instance);
+
+        await today.RedoAsync(1001, activity.TaskKey, null);
+        Assert.Equal(1, activity.Calls);
+        Assert.Equal(1, failingStore.Attempts);
+        await using var db = await _factory.CreateDbContextAsync();
+        Assert.Empty(db.TaskRecords);
+    }
+
+    private sealed class UnavailableStore : IDbContextFactory<BiliDbContext>
+    {
+        public int Attempts { get; private set; }
+
+        public BiliDbContext CreateDbContext()
+        {
+            Attempts++;
+            throw new InvalidOperationException("synthetic record storage outage");
+        }
+    }
+
+    [Theory]
+    [InlineData("ChargeTaskAppService")]
+    [InlineData("UnfollowBatchedTaskAppService")]
+    public async Task ActiveQuartzWriteIsNotPickedUpByAutomaticRecovery(string taskKey)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001",
+            ["ChargeTaskConfig:IsEnable"] = "true",
+            ["UnfollowBatchedTaskConfig:IsEnable"] = "true",
+        }).Build();
+        var activity = new HeldActivity();
+        await using var schedule = new TestSchedule(config, activity);
+        var scheduler = await schedule.Factory.GetScheduler();
+        var charge = taskKey == "ChargeTaskAppService";
+        var job = charge ? ChargeJob.Key : UnfollowBatchedJob.Key;
+        var trigger = charge ? await schedule.AddDueAsync<ChargeJob>(job)
+            : await schedule.AddDueAsync<UnfollowBatchedJob>(job);
+        var today = CreateStatusService(config, schedule.Factory, new CaptureProbe());
+        async Task<TodayTaskItemDto> ReadAsync()
+        {
+            var account = Assert.Single(await today.GetTodayStatusAsync(includeBili: false));
+            return Assert.Single(account.Groups.Single(group => group.TaskKey == taskKey).Items);
+        }
+
+        Assert.True((await ReadAsync()).CanAutoRedo);
+        try
+        {
+            await scheduler.Start();
+            await scheduler.TriggerJob(job);
+            await activity.Started.Task.WaitAsync(TimeSpan.FromSeconds(15));
+            Assert.Equal(TriggerState.Blocked, await scheduler.GetTriggerState(trigger));
+            var active = await ReadAsync();
+            Assert.False(active.CanAutoRedo);
+            Assert.False(active.CanRedoInBatch(taskKey));
+            var pending = await today.RedoAsync(1001, taskKey, null, TaskRecordTrigger.Auto);
+            Assert.False(pending.Success);
+            Assert.Contains("计划", pending.Message);
+            await using var db = await _factory.CreateDbContextAsync();
+            Assert.Empty(db.TaskRecords);
+        }
+        finally
+        {
+            activity.Release.TrySetResult();
+        }
+    }
+
+    private sealed class HeldActivity : IChargeTaskAppService, IUnfollowBatchedTaskAppService
+    {
+        public TaskCompletionSource Started { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource Release { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task DoTaskAsync(CancellationToken cancellationToken = default)
+        {
+            Started.TrySetResult();
+            return Release.Task.WaitAsync(cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task MissingIntervalTriggerReportsPartialSaveAndRetryUpdatesTheRealSchedule()
+    {
+        var config = new ConfigurationBuilder().AddSqlite($"Data Source={_dbPath}").Build();
+        await using var schedule = new TestSchedule(config);
+        var today = CreateStatusService(config, schedule.Factory, new CaptureProbe());
+        var exception = await Assert.ThrowsAsync<AutoRecoverScheduleException>(() =>
+            today.SaveAutoRecoverSettingsAsync(true, 7, 21));
+        Assert.Contains("已保存", exception.Message);
+        config.Reload();
+        Assert.Equal(7, config.GetValue<int>("AutoRecoverConfig:IntervalHours"));
+        Assert.Equal(21, config.GetValue<int>("AutoRecoverConfig:RecordRetentionDays"));
+
+        var scheduler = await schedule.Factory.GetScheduler();
+        var trigger = AutoRecoverJob.TriggerKeyValue;
+        await scheduler.ScheduleJob(JobBuilder.Create<AutoRecoverJob>().WithIdentity(AutoRecoverJob.Key).Build(),
+            TriggerBuilder.Create().WithIdentity(trigger).ForJob(AutoRecoverJob.Key)
+                .WithSimpleSchedule(plan => plan.WithInterval(TimeSpan.FromHours(2)).RepeatForever()).Build());
+        await today.SaveAutoRecoverSettingsAsync(true, 7, 21);
+        var updated = Assert.IsAssignableFrom<ISimpleTrigger>(await scheduler.GetTrigger(trigger));
+        Assert.Equal(TimeSpan.FromHours(7), updated.RepeatInterval);
+        Assert.Equal(AutoRecoverJob.Key, updated.JobKey);
+    }
+
+    private TodayTaskService CreateStatusService(IConfiguration config, ISchedulerFactory scheduler, IBiliAccountProbe probe) =>
+        new(new CookieStrFactory<BiliCookie>(new ConfigurationBuilder().Build()), config, _factory,
+            scheduler, null!, null!, new BiliAccountPageWorkflow(config, null!), probe, null!,
+            new TaskRecordWriter(_factory, NullLogger<TaskRecordWriter>.Instance), NullLogger<TodayTaskService>.Instance);
+
+    private sealed class CaptureProbe(Func<Task>? onProbe = null) : IBiliAccountProbe
+    {
+        public List<long> Requested { get; } = [];
+
+        public Task<BiliAccountProbeResult> ProbeAsync(long userId, bool force = false,
+            CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public async Task<Dictionary<long, BiliAccountProbeResult>> ProbeManyAsync(IEnumerable<long> userIds,
+            bool force = false, CancellationToken cancellationToken = default)
+        {
+            Requested.AddRange(userIds);
+            if (onProbe is not null) await onProbe();
+            return Requested.Distinct().ToDictionary(id => id,
+                id => new BiliAccountProbeResult(true, $"Test {id}", 3, null, DateTimeOffset.UtcNow));
+        }
+    }
+
+    private sealed class TestSchedule : IAsyncDisposable
+    {
+        private readonly ServiceProvider _services;
+        public ISchedulerFactory Factory { get; }
+
+        public TestSchedule(IConfiguration configuration, HeldActivity? activity = null)
+        {
+            var services = new ServiceCollection();
+            services.AddLogging();
+            services.AddSingleton(configuration);
+            if (activity is not null)
+            {
+                services.AddSingleton<IChargeTaskAppService>(activity);
+                services.AddSingleton<IUnfollowBatchedTaskAppService>(activity);
+            }
+            services.AddQuartz();
+            _services = services.BuildServiceProvider();
+            Factory = _services.GetRequiredService<ISchedulerFactory>();
+        }
+
+        public async Task<TriggerKey> AddDueAsync<TJob>(JobKey key) where TJob : IJob
+        {
+            var scheduler = await Factory.GetScheduler();
+            var offset = TimeSpan.FromHours(12 - DateTimeOffset.UtcNow.Hour);
+            var zone = TimeZoneInfo.CreateCustomTimeZone("due-test", offset, "due-test", "due-test");
+            var trigger = TriggerBuilder.Create().ForJob(key)
+                .WithCronSchedule("0 0 1 * * ?", plan => plan.InTimeZone(zone)).Build();
+            await scheduler.ScheduleJob(JobBuilder.Create<TJob>().WithIdentity(key).Build(), trigger);
+            return trigger.Key;
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            var scheduler = await Factory.GetScheduler();
+            await scheduler.Shutdown();
+            await _services.DisposeAsync();
         }
     }
 
@@ -286,9 +530,11 @@ public class TaskRecordWriterTests : IDisposable
     private sealed class ReportingRecoveryTask(bool failed) : IAccountTaskAppService
     {
         public string TaskKey => "MangaTaskAppService";
+        public int Calls { get; private set; }
         public Task DoTaskAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
         public async Task DoTaskForAccountAsync(long userId, CancellationToken cancellationToken = default)
         {
+            Calls++;
             using var account = new TaskExecutionFailureScope();
             await Task.Yield();
             Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record("漫画签到", Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Succeeded);
@@ -404,6 +650,8 @@ public class TaskRecordWriterTests : IDisposable
         using var services = new ServiceCollection()
             .AddSingleton<IAccountTaskAppService>(new FailingRecoveryTask())
             .BuildServiceProvider();
+        await using var schedule = new TestSchedule(config);
+        await schedule.AddDueAsync<MangaJob>(MangaJob.Key);
         var cookies = new CookieStrFactory<BiliCookie>(config);
         var executor = new TaskRecoveryExecutor(
             cookies,
@@ -420,7 +668,7 @@ public class TaskRecordWriterTests : IDisposable
             cookies,
             config,
             _factory,
-            null!,
+            schedule.Factory,
             null!,
             null!,
             null!,

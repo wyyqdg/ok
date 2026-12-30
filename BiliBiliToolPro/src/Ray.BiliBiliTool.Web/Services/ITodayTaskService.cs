@@ -53,7 +53,10 @@ public sealed class AccountTodayTasksDto
     public required List<TodayTaskGroupDto> Groups { get; init; }
 }
 
-public sealed record TaskRedoResultDto(bool Success, string Message);
+public sealed record TaskRedoResultDto(bool Success, string Message)
+{
+    public bool Skipped { get; init; }
+}
 
 public interface ITodayTaskService
 {

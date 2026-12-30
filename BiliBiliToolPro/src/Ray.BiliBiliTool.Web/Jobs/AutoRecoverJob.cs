@@ -75,8 +75,11 @@ public class AutoRecoverJob(
                         TaskRecordTrigger.Auto,
                         cancellationToken
                     );
-                    attempted++;
-                    if (!result.Success) failed++;
+                    if (!result.Skipped)
+                    {
+                        attempted++;
+                        if (!result.Success) failed++;
+                    }
                     logger.LogInformation(
                         "自动补做 {user}/{task}/{item}：{result}",
                         account.UserId,
