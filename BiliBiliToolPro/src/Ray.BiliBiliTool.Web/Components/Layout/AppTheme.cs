@@ -7,8 +7,26 @@ public static class AppTheme
 {
     public static async Task<bool> IsDarkModePreferredAsync(IJSRuntime jsRuntime)
     {
-        var stored = await jsRuntime.InvokeAsync<string>("localStorage.getItem", "bilitool-dark");
-        return stored is "1" or "true";
+        try
+        {
+            var stored = await jsRuntime.InvokeAsync<string>("localStorage.getItem", "bilitool-dark");
+            return stored is "1" or "true";
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    public static async Task SaveDarkModePreferenceAsync(IJSRuntime jsRuntime, bool enabled)
+    {
+        try
+        {
+            await jsRuntime.InvokeVoidAsync("localStorage.setItem", "bilitool-dark", enabled ? "1" : "0");
+        }
+        catch (Exception exception) when (exception is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException)
+        {
+        }
     }
 
     public static MudTheme Create() =>

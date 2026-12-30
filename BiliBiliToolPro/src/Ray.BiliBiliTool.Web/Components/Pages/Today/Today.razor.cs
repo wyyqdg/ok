@@ -9,7 +9,7 @@ using Ray.BiliBiliTool.Web.Services;
 namespace Ray.BiliBiliTool.Web.Components.Pages.Today;
 
 [Authorize]
-public partial class Today : ComponentBase
+public partial class Today : ComponentBase, IDisposable
 {
     [Inject]
     private ITodayTaskService TodayTaskService { get; set; } = null!;
@@ -35,6 +35,18 @@ public partial class Today : ComponentBase
     private bool _busy;
     private bool _biliChecked;
     private DateTimeOffset? _lastRefresh;
+    private readonly CancellationTokenSource _queryLifetime = new();
+    private bool _disposed;
+    private int _refreshVersion;
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+        _refreshVersion++;
+        _queryLifetime.Cancel();
+        _queryLifetime.Dispose();
+    }
 
     private bool _autoEnable;
     private int _intervalHours = 2;
@@ -53,11 +65,13 @@ public partial class Today : ComponentBase
         _loadingLocal = true;
         try
         {
-            _accounts = await TodayTaskService.GetTodayStatusAsync(includeBili: false);
+            var accounts = await TodayTaskService.GetTodayStatusAsync(includeBili: false, cancellationToken: _queryLifetime.Token);
+            if (!_disposed) _accounts = accounts;
         }
+        catch (OperationCanceledException) when (_disposed) { }
         catch (Exception ex)
         {
-            Snackbar.Add($"加载今日任务失败：{ex.Message}", Severity.Error);
+            if (!_disposed) Snackbar.Add($"加载今日任务失败：{ex.Message}", Severity.Error);
         }
         finally
         {
@@ -71,7 +85,7 @@ public partial class Today : ComponentBase
     /// </summary>
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (!firstRender)
+        if (!firstRender || _disposed)
         {
             return;
         }
@@ -90,27 +104,35 @@ public partial class Today : ComponentBase
     /// <summary>并发查 B 站，把每日任务四项的真实状态补齐</summary>
     private async Task LoadBiliStatusAsync(bool force)
     {
+        if (_disposed) return;
+        int version = ++_refreshVersion;
         try
         {
-            _accounts = await TodayTaskService.GetTodayStatusAsync(
+            var accounts = await TodayTaskService.GetTodayStatusAsync(
                 includeBili: true,
-                forceRefresh: force
+                forceRefresh: force,
+                cancellationToken: _queryLifetime.Token
             );
+            if (_disposed || version != _refreshVersion) return;
+            _accounts = accounts;
             _biliChecked = true;
             _lastRefresh = DateTimeOffset.Now;
         }
+        catch (OperationCanceledException) when (_disposed) { }
         catch (Exception ex)
         {
-            Snackbar.Add($"查询 B 站状态失败：{ex.Message}", Severity.Warning);
+            if (!_disposed && version == _refreshVersion)
+                Snackbar.Add($"查询 B 站状态失败：{ex.Message}", Severity.Warning);
         }
         finally
         {
-            StateHasChanged();
+            if (!_disposed && version == _refreshVersion) StateHasChanged();
         }
     }
 
     private async Task ManualRefreshAsync()
     {
+        if (_busy || _disposed) return;
         _busy = true;
         try
         {
@@ -128,11 +150,17 @@ public partial class Today : ComponentBase
         TodayTaskItemDto item
     )
     {
+        if (_busy || _disposed) return;
         _busy = true;
         try
         {
             var result = await TodayTaskService.RedoAsync(account.UserId, taskKey, item.ItemKey);
-            Snackbar.Add(result.Message, result.Success ? Severity.Success : Severity.Warning);
+            if (!_disposed) Snackbar.Add(result.Message, result.Success ? Severity.Success : Severity.Warning);
+        }
+        catch (Exception exception)
+        {
+            if (!_disposed)
+                Snackbar.Add($"补做未完成：{Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.DescribeException(exception)}", Severity.Error);
         }
         finally
         {
@@ -144,15 +172,16 @@ public partial class Today : ComponentBase
 
     private async Task RedoAccountAsync(AccountTodayTasksDto account)
     {
+        if (_busy || _disposed) return;
         _busy = true;
         try
         {
             var count = await TodayTaskService.RedoAllForAccountAsync(account.UserId);
-            Snackbar.Add($"已补做 {count} 项", Severity.Success);
+            if (!_disposed) Snackbar.Add($"已处理 {count} 项补做，请查看执行摘要及平台状态", Severity.Info);
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"补做失败：{ex.Message}", Severity.Error);
+            if (!_disposed) Snackbar.Add($"补做失败：{ex.Message}", Severity.Error);
         }
         finally
         {
@@ -164,15 +193,16 @@ public partial class Today : ComponentBase
 
     private async Task RedoAllAsync()
     {
+        if (_busy || _disposed) return;
         _busy = true;
         try
         {
             var count = await TodayTaskService.RedoAllMissingAsync();
-            Snackbar.Add($"已补做 {count} 项", Severity.Success);
+            if (!_disposed) Snackbar.Add($"已处理 {count} 项补做，请查看执行摘要及平台状态", Severity.Info);
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"补做失败：{ex.Message}", Severity.Error);
+            if (!_disposed) Snackbar.Add($"补做失败：{ex.Message}", Severity.Error);
         }
         finally
         {
@@ -184,6 +214,7 @@ public partial class Today : ComponentBase
 
     private async Task SaveSettingsAsync()
     {
+        if (_busy || _disposed) return;
         _busy = true;
         try
         {
@@ -192,11 +223,11 @@ public partial class Today : ComponentBase
                 _intervalHours,
                 _retentionDays
             );
-            Snackbar.Add("设置已保存", Severity.Success);
+            if (!_disposed) Snackbar.Add("设置已保存", Severity.Success);
         }
         catch (Exception ex)
         {
-            Snackbar.Add($"保存失败：{ex.Message}", Severity.Error);
+            if (!_disposed) Snackbar.Add($"保存失败：{ex.Message}", Severity.Error);
         }
         finally
         {

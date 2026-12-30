@@ -1,5 +1,6 @@
 @inject IJSRuntime JSRuntime
 @inherits LayoutComponentBase
+@implements IDisposable
 
 <MudLayout Class="app-login-shell">
     <MudMainContent>
@@ -20,6 +21,9 @@
 @code {
     private readonly MudTheme _theme = AppTheme.Create();
     private bool _isDarkMode;
+    private bool _disposed;
+
+    public void Dispose() => _disposed = true;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -29,7 +33,7 @@
         }
 
         var dark = await AppTheme.IsDarkModePreferredAsync(JSRuntime);
-        if (dark != _isDarkMode)
+        if (!_disposed && dark != _isDarkMode)
         {
             _isDarkMode = dark;
             StateHasChanged();

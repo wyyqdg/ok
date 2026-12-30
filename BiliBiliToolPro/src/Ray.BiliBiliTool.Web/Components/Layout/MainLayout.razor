@@ -7,7 +7,7 @@
 @implements IDisposable
 @inherits LayoutComponentBase
 
-<MudLayout Class="app-shell">
+<MudLayout Class="app-shell" aria-busy="@(_interactive ? "false" : "true")">
     <MudAppBar Elevation="0" Fixed="true" Class="app-topbar">
         @* Rendered below Md only: at Md and up the drawer is persistent and needs no toggle. *@
         <MudIconButton Icon="@Icons.Material.Filled.Menu"
@@ -60,6 +60,8 @@
 @code {
     private bool _isDarkMode;
     private bool _drawerOpen = true;
+    private bool _disposed;
+    private bool _interactive;
     private readonly MudTheme _theme = AppTheme.Create();
 
     protected override void OnInitialized()
@@ -69,6 +71,7 @@
 
     public void Dispose()
     {
+        _disposed = true;
         Navigation.LocationChanged -= OnLocationChanged;
     }
 
@@ -85,20 +88,30 @@
 
     private async Task CloseDrawerOnNavigationAsync()
     {
-        if (!_drawerOpen)
+        if (_disposed || !_drawerOpen)
         {
             return;
         }
 
         // Xs/Sm are the breakpoints below Md, where the drawer is an overlay instead of persistent.
-        var breakpoint = await BrowserViewportService.GetCurrentBreakpointAsync();
-        if (breakpoint is not (Breakpoint.Xs or Breakpoint.Sm))
+        try
         {
-            return;
-        }
+            var breakpoint = await BrowserViewportService.GetCurrentBreakpointAsync();
+            if (_disposed || breakpoint is not (Breakpoint.Xs or Breakpoint.Sm))
+            {
+                return;
+            }
 
-        _drawerOpen = false;
-        await InvokeAsync(StateHasChanged);
+            await InvokeAsync(() =>
+            {
+                if (_disposed) return;
+                _drawerOpen = false;
+                StateHasChanged();
+            });
+        }
+        catch (Exception exception) when (_disposed || exception is JSException or JSDisconnectedException or InvalidOperationException or OperationCanceledException)
+        {
+        }
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
@@ -109,16 +122,17 @@
         }
 
         var dark = await AppTheme.IsDarkModePreferredAsync(JSRuntime);
-        if (dark != _isDarkMode)
+        if (!_disposed)
         {
             _isDarkMode = dark;
+            _interactive = true;
             StateHasChanged();
         }
     }
 
-    private void ToggleDarkMode()
+    private async Task ToggleDarkMode()
     {
         _isDarkMode = !_isDarkMode;
-        JSRuntime.InvokeVoidAsync("localStorage.setItem", "bilitool-dark", _isDarkMode ? "1" : "0");
+        await AppTheme.SaveDarkModePreferenceAsync(JSRuntime, _isDarkMode);
     }
 }

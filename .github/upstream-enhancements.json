@@ -4,6 +4,47 @@
   "reference_repository": "kizunerwe/BiliBiliToolPro",
   "reference_revision": "2f89308eced07b16d0739bf2dc6a2652d11dffa2",
   "files": {
+    "src/Ray.BiliBiliTool.Web/Components/App.razor": {
+      "kind": "modified",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "f1b9f53d039f7a86a84ca44a2903d61e48858540df2dbaed3e34cd4227888713",
+      "upstream_sha256": "38b18f30328f9bb98faa0035856ea73483f0f6f544382c8b2e56db69ecd970cc"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Layout/AppTheme.cs": {
+      "kind": "modified",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "10ca9f704231305655fd3bd1658383a92182ea7d2e14405b3f66022276d1dfc0",
+      "upstream_sha256": "6b8f00d377edcb2d7e06fee1adf250ae932c3551b587a581c48e12034b9db8b3"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Layout/LoginLayout.razor": {
+      "kind": "modified",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "4934c730999fb1bf7602c96e8caf68388f41fba95d6e0c027aa8e010674f3428",
+      "upstream_sha256": "ba3f5f4a1c32e529418cfee7da50b611a2dfd3ebd6d8257c7b2296b40b1b3b93"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Layout/MainLayout.razor": {
+      "kind": "modified",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "02e2883e1b64966615b1e225b7a567fa3e4370c8dbe5daab984330cfc815e7b3",
+      "upstream_sha256": "1ba67e2060da155b6ec6951410b31db86055961505b616edb06e29f005832e63"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Login.razor": {
+      "kind": "modified",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "7c4bf10a71b417f9e3e09ea73ad1e46a68cc11e52dd56444574d6ab5253a781b",
+      "upstream_sha256": "41bf4638aac5a26af55f2134fe26ac0d03e6c64e210713edd958e0c5d232f7a7"
+    },
+    "src/Ray.BiliBiliTool.Web/wwwroot/app.css": {
+      "kind": "modified",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "4b35a5f587929434bc06123cd4f05746f0a9383d7bb5a0ec4a2987265ee65393",
+      "upstream_sha256": "21673f81dc9a72388d5686d3f35ee0f8f5d46020104f75172653c206a9e9db4c"
+    },
+    "test/Ray.BiliBiliTool.Web.ComponentTests/WebCompatibilityEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "8352842b3305bb134a4cf8397407b9c6eb1695fe6ce3f55e182bdd6d7f72cf2e"
+    },
     "src/Ray.BiliBiliTool.Application.Contracts/TaskExecutionFailureScope.cs": {
       "kind": "modified",
       "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
@@ -46,14 +87,14 @@
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Today/Today.razor": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "6c3e8ef1ff9a260e315480cde9beebc577fa866fa4e0634ec2366396bb652304",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "c8028507e5a80473d9df27d271e9ddae94cbb62b23791d51d2f699186fb95324",
       "upstream_sha256": "d2ea7b1e4380e98e0408806ef8ed46e7b6721007c5f590bc840ef676acd40681"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Today/Today.razor.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "4b1be5f0b423fc12feac65afeab07eb8364c2254e465d1488ce994aa755c7905",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
+      "integrated_sha256": "96b70111a0995a9864a95389b5f31fa348e793bbfaf970ba1d2a5b2bc9243367",
       "upstream_sha256": "58371c4f7691a4466cb214653a1d499783fca10e69b50b2f785e67691de442dc"
     },
     "src/Ray.BiliBiliTool.Web/Services/ITodayTaskService.cs": {

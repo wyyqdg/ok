@@ -8,6 +8,7 @@ body {
 }
 
 .app-login-shell .mud-main-content {
+    min-height: 100vh;
     min-height: 100dvh;
     display: flex;
     align-items: center;
@@ -329,12 +330,18 @@ body {
 .task-guide-details dd { margin: 0; font-size: .8125rem; line-height: 1.8; color: var(--mud-palette-text-secondary); overflow-wrap: anywhere; }
 .today-task-introduction { margin: 4px 0 0; max-width: 620px; font-size: .75rem; line-height: 1.7; color: var(--mud-palette-text-secondary); }
 .today-task-heading { min-width: 0; flex: 1 1 260px; }
+.today-task-heading .mud-typography { overflow-wrap: anywhere; }
+.today-task-actions { min-width: 0; flex-wrap: wrap; justify-content: flex-end; }
+.today-task-actions .mud-typography { white-space: nowrap; }
+.mud-dialog .mud-dialog-content { overflow-wrap: anywhere; }
 .today-task-help-link { font-size: .75rem; margin-top: 6px; display: inline-block; }
 @media (max-width: 600px) {
     .task-guide { padding: 16px; }
     .task-guide-details dl { grid-template-columns: minmax(0, 1fr); }
     .task-guide-details summary span { display: block; margin: 4px 0 0 16px; }
     .today-task-row { flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+    .today-task-row .today-task-heading { flex-basis: 100%; }
+    .today-task-actions { width: 100%; }
 }
 
 /* Shared schedule controls also cover prerendered and interactive component trees. */

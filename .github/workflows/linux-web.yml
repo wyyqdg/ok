@@ -123,6 +123,13 @@ jobs:
           }, { once: true });
           socket.addEventListener("error", () => process.exit(1));
           JS
+          if [ "$RID" = "linux-x64" ]; then
+            npm install --prefix "$RUNNER_TEMP/web-browser" --no-save --ignore-scripts --package-lock=false playwright@1.66.1
+            export PLAYWRIGHT_MODULE="$RUNNER_TEMP/web-browser/node_modules/playwright"
+            export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/web-browsers"
+            node "$PLAYWRIGHT_MODULE/cli.js" install --with-deps chromium webkit
+            node "$GITHUB_WORKSPACE/.github/scripts/check-web-browser.cjs" "$ASPNETCORE_URLS"
+          fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: web-${{ matrix.rid }}
@@ -165,7 +172,7 @@ jobs:
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "BiliTool 与贴吧 · Linux $VERSION" \
-              --notes "本版接入漫画/直播剩余错误判定、逐步骤执行摘要、5分钟排行榜缓存和配置UP跨天增量扫描。沿用原网页面板、原任务开关与贴吧，不新增独立页面。请求失败不冒充已签到，查询失败不盲目创建直播分组；摘要区分成功、跳过和失败，失败不会被后续成功覆盖。排行榜失败仅冷却30秒，取消不缓存；扫描保留4页预算，仅对已确认的历史范围启用增量，总数不变仍探测最新页，未确认候选不永久拉黑。BiliTool仍基于官方b7fa477，选择性参考kizunerwe@2f89308，不切换旧框架。原有TV授权、UP友好播放、专用收藏和扫描增强默认关闭，升级不自动启用；充电必须明确填写目标UID。所有改动逐文件哈希审计，测试使用合成账号，不保证平台接口、播放统计或积分到账。程序包自带.NET，无需电脑或服务器编译。x86_64选x64，aarch64选arm64。升级前停服备份并保留整个config/。[补丁说明、部署与升级](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
+              --notes "本版修复Web兼容问题：存储禁用时主题读写不再中断连接，站内导航同步页面标题，移除外部字体依赖，单项补做异常显示提示，旧查询不覆盖最新刷新，窄屏操作区与长摘要可换行。离开页面仅取消状态查询，不因此取消已开始的手动任务。保留原侧栏、原页面、贴吧与此前任务增强，不修改Bili任务逻辑、不自动开启新操作。云端加入Chromium和WebKit的登录、路由、移动侧栏、弹窗、主题和320/768/1280像素布局检查，禁用存储也需可用；空库测试不使用真实平台账号。仍基于官方b7fa477，所有自定义文件逐个哈希审计。程序包自带.NET，不在电脑或服务器编译。x86_64选x64，aarch64选arm64。升级前停服并备份整个config/。[部署与兼容说明](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
           fi
           gh release upload "$tag" --clobber bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz SHA256SUMS
           gh release edit "$tag" --draft=false --latest
