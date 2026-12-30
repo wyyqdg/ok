@@ -49,9 +49,11 @@ public abstract class BaseMultiAccountsAppService(
             logger.LogInformation("######### 账号 {num} #########" + Environment.NewLine, i);
             var ck = cookieStrFactory.GetCookie(i);
             using var failureScope = new TaskExecutionFailureScope();
+            bool activityStarted = false;
             try
             {
                 await cookieTaskGuard.EnsureValidAsync(ck.UserId, ck.ToString(), cancellationToken);
+                activityStarted = true;
                 await DoTaskAccountAsync(ck, cancellationToken);
                 logger.LogInformation("【执行摘要】{summary}", failureScope.Summary);
                 await WriteRecordAsync(
@@ -70,13 +72,13 @@ public abstract class BaseMultiAccountsAppService(
             {
                 //ignore
                 logger.LogWarning("异常：{msg}", e);
-                if (!failureScope.HasFailures || failureScope.Summary is null)
+                if (activityStarted && (!failureScope.HasFailures || failureScope.Summary is null))
                     TaskStepAccumulator.Record("任务执行", TaskStepStatus.Failed,
                         TaskStepAccumulator.DescribeException(e));
                 await WriteRecordAsync(
                     ck,
                     TaskRecordStatus.Failed,
-                    failureScope.Summary,
+                    activityStarted ? failureScope.Summary : TaskStepAccumulator.DescribeException(e),
                     TaskRecordTrigger.Scheduled,
                     cancellationToken
                 );

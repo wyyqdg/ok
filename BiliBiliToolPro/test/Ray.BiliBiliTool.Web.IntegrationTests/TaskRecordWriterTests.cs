@@ -3,9 +3,11 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Ray.BiliBiliTool.Agent;
+using Ray.BiliBiliTool.Application;
 using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.Infrastructure;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 using Ray.BiliBiliTool.Infrastructure.EF;
 using Ray.BiliBiliTool.Web.Services;
@@ -134,8 +136,54 @@ public class TaskRecordWriterTests : IDisposable
         await using var db = await _factory.CreateDbContextAsync();
         var message = Assert.Single(db.TaskRecords).Message;
         Assert.StartsWith("步骤：", message);
-        Assert.DoesNotContain("synthetic-private-token", message);
+        Assert.DoesNotContain("-private-token", message);
         Assert.Contains("***", message);
+    }
+
+    [Fact]
+    public async Task ScheduledCookieExpiryRemainsASeparateGuardRejectionWithoutDuplicateTaskReminders()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001;bili_jct=synthetic;SESSDATA=synthetic",
+        }).Build();
+        var monitor = new CaptureMonitor();
+        var writer = new TaskRecordWriter(_factory, NullLogger<TaskRecordWriter>.Instance, monitor);
+        using var services = new ServiceCollection().AddSingleton<ITaskRecordWriter>(writer).BuildServiceProvider();
+        var previous = Global.ServiceProviderRoot;
+        try
+        {
+            Global.ServiceProviderRoot = services;
+            var activity = new GuardedScheduledTask(configuration);
+            await activity.DoTaskAsync();
+            await activity.DoTaskAsync();
+            Assert.Empty(monitor.TaskKeys);
+            await using var db = await _factory.CreateDbContextAsync();
+            var records = await db.TaskRecords.ToListAsync();
+            Assert.Equal(2, records.Count);
+            Assert.All(records, record =>
+            {
+                Assert.Equal(TaskRecordStatus.Failed, record.Status);
+                Assert.Equal("Cookie 已过期，本次活动已跳过，请在账号管理中重新登录", record.Message);
+            });
+        }
+        finally
+        {
+            Global.ServiceProviderRoot = previous;
+        }
+    }
+
+    private sealed class GuardedScheduledTask(IConfiguration configuration) : BaseMultiAccountsAppService(
+        NullLogger.Instance, new CookieStrFactory<BiliCookie>(configuration), null!, configuration, new ExpiredGuard())
+    {
+        protected override Task DoTaskAccountAsync(BiliCookie cookie, CancellationToken cancellationToken = default) =>
+            throw new InvalidOperationException("Expired credentials must prevent account activities");
+    }
+
+    private sealed class ExpiredGuard : ICookieTaskGuard
+    {
+        public Task EnsureValidAsync(string userId, string cookie, CancellationToken cancellationToken = default) =>
+            Task.FromException(new InvalidOperationException("Cookie 已过期，本次活动已跳过，请在账号管理中重新登录"));
     }
 
     [Theory]

@@ -75,7 +75,7 @@ public class MangaOutcomeEnhancementTests
     public async Task UnconfiguredReadingIsSkippedWithoutCallingTheApi()
     {
         using var steps = new TaskStepAccumulator();
-        await Service((method, arguments) => throw new InvalidOperationException(), new MangaTaskOptions())
+        await Service((method, arguments) => throw new InvalidOperationException(), new MangaTaskOptions { CustomComicId = 0, CustomEpId = 0 })
             .MangaRead(EnhancementTest.Cookie());
         Assert.Equal(TaskStepStatus.Skipped, Assert.Single(steps.Results).Status);
     }

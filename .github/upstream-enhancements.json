@@ -87,12 +87,12 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveOutcomeEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
-      "integrated_sha256": "7cbe05b031f6038dd07d7104b8931aa7411ff3a94da0a21a8026d33fea175799"
+      "integrated_sha256": "d2cc8539f7f4fa232f411742686c8269d57a14f0eaeee9f47c69fdd675f53ece"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/MangaOutcomeEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
-      "integrated_sha256": "620ce94568de7181902e89021341e1271a2faa0b4dd903a25dee3437f3115d43"
+      "integrated_sha256": "986e0bd326dff3f214a611cd9d29f9e6da5cb0a0dc2fcf8f317f0b08107da14c"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/RankingCacheEnhancementTests.cs": {
       "kind": "addition",
@@ -107,7 +107,7 @@
     "test/Ray.BiliBiliTool.Web.IntegrationTests/TaskRecordWriterTests.cs": {
       "kind": "modified",
       "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "5c22b9109011c0581c4b34f0de082a749cac36e5854be1e7aa6163c562b620c3",
+      "integrated_sha256": "539bc83aca20d1b15a1e7a9b97837fbd9ec72cb9b9c2c6b788a024817468e145",
       "upstream_sha256": "860ddc237d35171b80f0c9267da0235c70bc121eebe24ebcc37f70bb3c0fe864"
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TaskRecoveryOutcomeEnhancementTests.cs": {
@@ -256,7 +256,7 @@
     "src/Ray.BiliBiliTool.Application/BaseMultiAccountsAppService.cs": {
       "kind": "modified",
       "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "b57a1f872158c08347c9227c803e4cdec124a88401fedbd8efd6bc036a0bf9e2",
+      "integrated_sha256": "8fc08b6d58529aa3b8a2a3cf5ecb4d423cb06e679b53ba08cedba160f4da2666",
       "upstream_sha256": "44c2445e8f7a6ea846d13f718b0eba773fc5721faa24df1b86aa4f2f4783a36a"
     },
     "src/Ray.BiliBiliTool.Application/ChargeTaskAppService.cs": {

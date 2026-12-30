@@ -150,7 +150,7 @@ public class LiveOutcomeEnhancementTests
 
     private static LiveDomainService Service(Func<string, object?[], object?> handler, IApiApi? api = null) => new(
         NullLogger<LiveDomainService>.Instance, EnhancementTest.Api<ILiveApi>(handler), api!, null!,
-        EnhancementTest.Options(new DailyTaskOptions()), EnhancementTest.Options(new LiveLotteryTaskOptions()),
+        EnhancementTest.Options(new DailyTaskOptions()), EnhancementTest.Options(new LiveLotteryTaskOptions { AutoGroupFollowings = false }),
         EnhancementTest.Options(new LiveFansMedalTaskOptions()), EnhancementTest.Options(new SecurityOptions()),
         EnhancementTest.Options(new Silver2CoinTaskOptions { IsEnable = true }));
 
