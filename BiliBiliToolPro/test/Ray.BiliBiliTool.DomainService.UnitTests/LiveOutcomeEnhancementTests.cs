@@ -159,7 +159,7 @@ public class LiveOutcomeEnhancementTests
 
     private static ListItemDto Room(long roomId) => new()
     {
-        Roomid = roomId, Uid = 456, Title = "synthetic", Uname = "synthetic",
+        Roomid = roomId, Uid = 456, Title = "synthetic", Uname = "synthetic", Parent_name = "synthetic",
         Pendant_info = JsonSerializer.SerializeToElement(new { top = new { pendent_id = 504 } }),
     };
 }

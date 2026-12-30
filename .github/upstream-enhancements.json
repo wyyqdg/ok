@@ -87,7 +87,7 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveOutcomeEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
-      "integrated_sha256": "9f6889f1c6abb3952d9356da34c1f6173f397dea9bb14d1854fed134bdaa0b28"
+      "integrated_sha256": "7cbe05b031f6038dd07d7104b8931aa7411ff3a94da0a21a8026d33fea175799"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/MangaOutcomeEnhancementTests.cs": {
       "kind": "addition",
