@@ -54,10 +54,26 @@ async function login(page) {
     await page.waitForURL(url => url.pathname.toLowerCase() === '/login');
     const returned = [...new URL(page.url()).searchParams].find(([key]) => key.toLowerCase() === 'returnurl');
     assert.equal(returned?.[1], '/Today?compat=1');
+    await page.locator('.app-login-shell[aria-busy="false"]').waitFor();
     await page.locator('input[name="username"]').fill(initialLogin.get('DefaultUserName'));
     await page.locator('input[type="password"]').fill(initialLogin.get('DefaultPassword'));
+    const responses = [];
+    page.on('response', response => {
+        if (new URL(response.url()).pathname === '/auth/login') responses.push(response.status());
+    });
     await page.getByRole('button', { name: '登录', exact: true }).click();
-    await page.waitForURL(url => url.pathname === '/Today');
+    try {
+        await page.waitForURL(url => url.pathname === '/Today');
+    } catch {
+        const diagnostic = await page.evaluate(() => ({
+            pathname: location.pathname,
+            initialized: document.querySelector('.app-login-shell')?.getAttribute('aria-busy'),
+            requiredFields: [...document.querySelectorAll('form input[required]')].map(input => ({
+                type: input.type, present: input.value.length > 0, invalid: !input.validity.valid,
+            })),
+        }));
+        throw new Error('Login did not navigate: ' + JSON.stringify({ ...diagnostic, responses }));
+    }
     await ready(page);
     assert.equal(new URL(page.url()).searchParams.get('compat'), '1');
     assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN');

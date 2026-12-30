@@ -60,6 +60,16 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
     }
 
     [Fact]
+    public void LoginFieldsRemainDisabledUntilBrowserInitializationCompletes()
+    {
+        var storage = JSInterop.Setup<string>("localStorage.getItem", "bilitool-dark");
+        var layout = Render<LoginLayout>();
+        Assert.True(layout.Find(".app-login-fields").HasAttribute("disabled"));
+        storage.SetResult(string.Empty);
+        layout.WaitForAssertion(() => Assert.False(layout.Find(".app-login-fields").HasAttribute("disabled")));
+    }
+
+    [Fact]
     public void LoginLayoutDoesNotFailWhenStorageIsBlocked()
     {
         JSInterop.Setup<string>("localStorage.getItem", "bilitool-dark").SetException(new JSException("Storage is blocked"));

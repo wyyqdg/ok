@@ -19,7 +19,7 @@
     "src/Ray.BiliBiliTool.Web/Components/Layout/LoginLayout.razor": {
       "kind": "modified",
       "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
-      "integrated_sha256": "4934c730999fb1bf7602c96e8caf68388f41fba95d6e0c027aa8e010674f3428",
+      "integrated_sha256": "447cd6f9ed038c5cb86ec8dffce7c98d92e3ec6340b3a3e68f98d6cc2bd447fd",
       "upstream_sha256": "ba3f5f4a1c32e529418cfee7da50b611a2dfd3ebd6d8257c7b2296b40b1b3b93"
     },
     "src/Ray.BiliBiliTool.Web/Components/Layout/MainLayout.razor": {
@@ -31,19 +31,19 @@
     "src/Ray.BiliBiliTool.Web/Components/Pages/Login.razor": {
       "kind": "modified",
       "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
-      "integrated_sha256": "7c4bf10a71b417f9e3e09ea73ad1e46a68cc11e52dd56444574d6ab5253a781b",
+      "integrated_sha256": "105a4b1c055a7e7d0cc7650d514f917253d8436d162e2e99958de9c14cc211fe",
       "upstream_sha256": "41bf4638aac5a26af55f2134fe26ac0d03e6c64e210713edd958e0c5d232f7a7"
     },
     "src/Ray.BiliBiliTool.Web/wwwroot/app.css": {
       "kind": "modified",
       "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
-      "integrated_sha256": "4b35a5f587929434bc06123cd4f05746f0a9383d7bb5a0ec4a2987265ee65393",
+      "integrated_sha256": "dd74c736af067beac3faf2c423d2b27d8741534c89da8861a10ebed07cceb914",
       "upstream_sha256": "21673f81dc9a72388d5686d3f35ee0f8f5d46020104f75172653c206a9e9db4c"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/WebCompatibilityEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
-      "integrated_sha256": "e7f7d07a6ad0dc6fc7aa40005453a6247571f846e524aebc6da6ede07ac06615"
+      "integrated_sha256": "408e16e599690023cf3a426e8e8beb186c3df6bd748e7e96efab223123cdeacb"
     },
     "src/Ray.BiliBiliTool.Application.Contracts/TaskExecutionFailureScope.cs": {
       "kind": "modified",

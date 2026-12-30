@@ -19,8 +19,8 @@
             <MudText Typo="Typo.h5">登录</MudText>
         </MudCardHeader>
         <MudCardContent>
-            <MudTextField @bind-Value="_username" Name="username" Label="用户名" Required="true" RequiredError="Username cannot be empty" />
-            <MudTextField @bind-Value="_password" Name="password" Label="密码" Required="true" RequiredError="Password cannot be empty"
+            <MudTextField @bind-Value="_username" Name="username" Label="用户名" Required="true" RequiredError="Username cannot be empty" Immediate="true" autocomplete="username" />
+            <MudTextField @bind-Value="_password" Name="password" Label="密码" Required="true" RequiredError="Password cannot be empty" Immediate="true" autocomplete="current-password"
                           InputType="@_passwordInput" Adornment="Adornment.End"
                           AdornmentIcon="@_passwordInputIcon" OnAdornmentClick="TogglePasswordVisibility" />
         </MudCardContent>

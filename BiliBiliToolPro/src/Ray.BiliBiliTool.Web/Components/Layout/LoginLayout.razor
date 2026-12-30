@@ -2,13 +2,15 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 
-<MudLayout Class="app-login-shell">
+<MudLayout Class="app-login-shell" aria-busy="@(_interactive ? "false" : "true")">
     <MudMainContent>
         <MudContainer MaxWidth="MaxWidth.Small" Class="app-login-content">
             <MudText Typo="Typo.h4" Align="Align.Center" Class="app-brand">
                 BiliTool<span class="app-brand-dot">.</span>
             </MudText>
-            @Body
+            <fieldset class="app-login-fields" disabled="@(!_interactive)">
+                @Body
+            </fieldset>
         </MudContainer>
     </MudMainContent>
 </MudLayout>
@@ -22,6 +24,7 @@
     private readonly MudTheme _theme = AppTheme.Create();
     private bool _isDarkMode;
     private bool _disposed;
+    private bool _interactive;
 
     public void Dispose() => _disposed = true;
 
@@ -33,9 +36,10 @@
         }
 
         var dark = await AppTheme.IsDarkModePreferredAsync(JSRuntime);
-        if (!_disposed && dark != _isDarkMode)
+        if (!_disposed)
         {
             _isDarkMode = dark;
+            _interactive = true;
             StateHasChanged();
         }
     }

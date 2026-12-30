@@ -19,6 +19,13 @@ body {
     padding-block: 32px;
 }
 
+.app-login-fields {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+}
+
 /* Keep the navigation scrollable without moving the version footer. */
 .app-drawer-body {
     display: flex;
