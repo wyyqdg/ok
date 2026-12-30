@@ -4,6 +4,17 @@
   "reference_repository": "kizunerwe/BiliBiliToolPro",
   "reference_revision": "2f89308eced07b16d0739bf2dc6a2652d11dffa2",
   "files": {
+    "src/BlazingQuartz.Core/History/ExecutionLogStore.cs": {
+      "kind": "modified",
+      "reason": "Use the migrated SQLite EF timestamp mapping for Web scheduler history retention, preserving the UTC retention boundary and cascading detail cleanup with cancellation safety.",
+      "integrated_sha256": "14e483bbbf8f6b7b75ea1752cb58afd4267e570d6f9887f1d31f350f5474fcb2",
+      "upstream_sha256": "2c3de792ddde3bb4e340ae1bcd5a2a89f2564cf1aeef3e9c70d104570018943d"
+    },
+    "test/Ray.BiliBiliTool.Web.IntegrationTests/ExecutionLogCompatibilityTests.cs": {
+      "kind": "addition",
+      "reason": "Use the migrated SQLite EF timestamp mapping for Web scheduler history retention, preserving the UTC retention boundary and cascading detail cleanup with cancellation safety.",
+      "integrated_sha256": "7ded851725ae18a4d26949b33c8b6d5f209cd992996e6fc00a8f6019fdbca530"
+    },
     "src/Ray.BiliBiliTool.Web/Components/App.razor": {
       "kind": "modified",
       "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",

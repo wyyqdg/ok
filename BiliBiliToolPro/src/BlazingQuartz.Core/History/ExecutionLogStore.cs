@@ -9,7 +9,6 @@ namespace BlazingQuartz.Core.History
     {
         private readonly ILogger<ExecutionLogStore> _logger;
         private readonly BiliDbContext _dbContext;
-        private readonly IExecutionLogRawSqlProvider _sqlProvider;
 
         public ExecutionLogStore(
             ILogger<ExecutionLogStore> logger,
@@ -19,7 +18,6 @@ namespace BlazingQuartz.Core.History
         {
             _logger = logger;
             _dbContext = dbContext;
-            _sqlProvider = sqlProvider;
         }
 
         public async Task AddExecutionLog(ExecutionLog log, CancellationToken cancelToken = default)
@@ -37,14 +35,11 @@ namespace BlazingQuartz.Core.History
             CancellationToken cancelToken = default
         )
         {
-            DateTime oldDate = DateTime.UtcNow.Date.AddDays(-(daysToKeep + 1));
-
-            IEnumerable<object> parameters = new List<object> { oldDate };
-            return await _dbContext.Database.ExecuteSqlRawAsync(
-                _sqlProvider.DeleteLogsByDays,
-                parameters,
-                cancelToken
-            );
+            ArgumentOutOfRangeException.ThrowIfNegative(daysToKeep);
+            var oldDate = new DateTimeOffset(DateTime.UtcNow.Date.AddDays(-daysToKeep - 1));
+            return await _dbContext.ExecutionLogs
+                .Where(log => log.DateAddedUtc < oldDate)
+                .ExecuteDeleteAsync(cancelToken);
         }
 
         public async Task SaveChangesAsync(CancellationToken cancelToken = default)
