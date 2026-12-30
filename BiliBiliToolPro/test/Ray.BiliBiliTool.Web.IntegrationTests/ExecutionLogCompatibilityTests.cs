@@ -22,6 +22,7 @@ public sealed class ExecutionLogCompatibilityTests : IAsyncLifetime
             ["ConnectionStrings:Sqlite"] = "Data Source=" + Path.Combine(_directory, "history.db") + ";Pooling=False",
         }).Build();
         _database = new BiliDbContext(configuration);
+        await _database.Database.ExecuteSqlRawAsync("CREATE TABLE IF NOT EXISTS bili_logs (id INTEGER PRIMARY KEY)");
         await _database.Database.MigrateAsync();
         _store = new ExecutionLogStore(NullLogger<ExecutionLogStore>.Instance, _database, new BaseExecutionLogRawSqlProvider());
     }

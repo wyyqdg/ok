@@ -13,7 +13,7 @@
     "test/Ray.BiliBiliTool.Web.IntegrationTests/ExecutionLogCompatibilityTests.cs": {
       "kind": "addition",
       "reason": "Use the migrated SQLite EF timestamp mapping for Web scheduler history retention, preserving the UTC retention boundary and cascading detail cleanup with cancellation safety.",
-      "integrated_sha256": "7ded851725ae18a4d26949b33c8b6d5f209cd992996e6fc00a8f6019fdbca530"
+      "integrated_sha256": "fdc95b7a20c8345dc6c59c0c8260ffef7911c7e6ea5f4b95053afb559f80492a"
     },
     "src/Ray.BiliBiliTool.Web/Components/App.razor": {
       "kind": "modified",
