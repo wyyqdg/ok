@@ -176,5 +176,27 @@ public class RankingCacheEnhancementTests
         Assert.Equal(1, globalReads);
     }
 
+    [Theory]
+    [InlineData("no-response")]
+    [InlineData("missing-count")]
+    [InlineData("business-error")]
+    public async Task InvalidUploadMetadataIsNotAnEmptyChannel(string failure)
+    {
+        var api = EnhancementTest.Api<IApiApi>((method, _) =>
+        {
+            Assert.Equal(nameof(IApiApi.SearchVideosByUpId), method);
+            return Task.FromResult<BiliApiResponse<SearchUpVideosResponse>>(failure == "no-response" ? null! : new()
+            {
+                Code = failure == "business-error" ? -400 : 0,
+                Data = new() { Page = new(), List = new() },
+            });
+        });
+        var service = new VideoDomainService(NullLogger<VideoDomainService>.Instance,
+            EnhancementTest.Options(new DailyTaskOptions()), api);
+        var cookie = EnhancementTest.Cookie();
+        await Assert.ThrowsAsync<BiliBusinessException>(() => service.GetVideoCountOfUp(10, cookie));
+        await Assert.ThrowsAsync<BiliBusinessException>(() => service.GetRandomVideoOfUp(10, 1, cookie));
+    }
+
     private static RankingInfo Video(long aid) => new() { Aid = aid, Bvid = "BVsynthetic" + aid, Title = "synthetic" };
 }

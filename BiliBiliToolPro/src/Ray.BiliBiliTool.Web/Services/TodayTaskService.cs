@@ -51,7 +51,6 @@ public class TodayTaskService(
     )
     {
         var now = DateTimeOffset.Now;
-        var dateKey = now.ToString("yyyy-MM-dd");
 
         // 1) 账号列表：只读本地配置，不调 B 站
         var rawAccounts = await accountWorkflow.GetAllAccountsAsync();
@@ -61,15 +60,8 @@ public class TodayTaskService(
             .ToList();
 
         var dueInfo = await GetDueInfoAsync(now, cancellationToken);
-        var chargeZone = dueInfo.GetValueOrDefault("ChargeJob").Zone;
-        var (dayStart, dayEnd) = TaskDueTimeCalculator.GetDayBounds(now, chargeZone);
-        var chargeStart = dayStart.ToUniversalTime();
-        var chargeEnd = dayEnd.ToUniversalTime();
         await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var records = await db.TaskRecords
-            .Where(record => record.TaskKey == "ChargeTaskAppService" && chargeZone != null
-                ? record.CreatedAtUtc >= chargeStart && record.CreatedAtUtc < chargeEnd
-                : record.RecordDate == dateKey)
+        var records = await RecordsForDay(db, now, dueInfo.GetValueOrDefault(nameof(ChargeJob)).Zone)
             .ToListAsync(cancellationToken);
 
         // 4) B 站状态：并发查（仅 includeBili 时）
@@ -188,12 +180,21 @@ public class TodayTaskService(
         return result;
     }
 
-    public async Task<TaskRedoResultDto> RedoAsync(
+    public Task<TaskRedoResultDto> RedoAsync(
         long userId,
         string taskKey,
         string? itemKey,
         TaskRecordTrigger trigger = TaskRecordTrigger.Manual,
         CancellationToken cancellationToken = default
+    ) => RedoCoreAsync(userId, taskKey, itemKey, trigger, trigger == TaskRecordTrigger.Manual, cancellationToken);
+
+    private async Task<TaskRedoResultDto> RedoCoreAsync(
+        long userId,
+        string taskKey,
+        string? itemKey,
+        TaskRecordTrigger trigger,
+        bool individualRequest,
+        CancellationToken cancellationToken
     )
     {
         using var notificationScope = new TaskFailureNotificationScope(suppress: true);
@@ -212,6 +213,17 @@ public class TodayTaskService(
         await RedoLock.WaitAsync(cancellationToken);
         try
         {
+            if (!individualRequest && TaskStatusEvaluator.RequiresIndividualRetry(taskKey))
+            {
+                var now = DateTimeOffset.Now;
+                var due = (await GetDueInfoAsync(now, cancellationToken, [task]))[task.JobName];
+                if (!task.IsEnabled(configuration) || !item.IsEnabled(configuration) || !due.IsPastDueTime)
+                    return new(false, "当前配置或计划已变化，未执行补做");
+                await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+                if (await RecordsForDay(db, now, due.Zone).AnyAsync(record =>
+                    record.UserId == userId && record.TaskKey == taskKey, cancellationToken))
+                    return new(false, "已有执行记录，请先核对平台结果，必要时单项补做");
+            }
             return await ExecuteAndRecordAsync(userId, task, item, trigger, cancellationToken);
         }
         finally
@@ -275,13 +287,14 @@ public class TodayTaskService(
         var count = 0;
         foreach (var group in account.Groups)
         {
-            foreach (var item in group.Items.Where(i => i.CanRedo))
+            foreach (var item in group.Items.Where(candidate => candidate.CanRedoInBatch(group.TaskKey)))
             {
-                var r = await RedoAsync(
+                var result = await RedoCoreAsync(
                     account.UserId,
                     group.TaskKey,
                     item.ItemKey,
                     TaskRecordTrigger.Manual,
+                    individualRequest: false,
                     cancellationToken
                 );
                 count++;
@@ -290,7 +303,7 @@ public class TodayTaskService(
                     account.UserId,
                     group.TaskKey,
                     item.ItemKey,
-                    r.Message
+                    result.Message
                 );
             }
         }
@@ -399,15 +412,29 @@ public class TodayTaskService(
     }
 
     /// <summary>每个任务今天有没有触发点、是否已过今天的最后一次触发时间</summary>
+    private static IQueryable<TaskRecord> RecordsForDay(BiliDbContext db, DateTimeOffset now, TimeZoneInfo? chargeZone)
+    {
+        var dateKey = now.ToString("yyyy-MM-dd");
+        if (chargeZone is null)
+            return db.TaskRecords.Where(record => record.RecordDate == dateKey);
+        var (dayStart, dayEnd) = TaskDueTimeCalculator.GetDayBounds(now, chargeZone);
+        var chargeStart = dayStart.ToUniversalTime();
+        var chargeEnd = dayEnd.ToUniversalTime();
+        return db.TaskRecords.Where(record => record.TaskKey == "ChargeTaskAppService"
+            ? record.CreatedAtUtc >= chargeStart && record.CreatedAtUtc < chargeEnd
+            : record.RecordDate == dateKey);
+    }
+
     private async Task<Dictionary<string, DueInfo>> GetDueInfoAsync(
         DateTimeOffset now,
-        CancellationToken cancellationToken
+        CancellationToken cancellationToken,
+        IEnumerable<TaskDefinition>? tasks = null
     )
     {
         var result = new Dictionary<string, DueInfo>();
         var scheduler = await schedulerFactory.GetScheduler(cancellationToken);
 
-        foreach (var task in TaskCatalog.All)
+        foreach (var task in tasks ?? TaskCatalog.All)
         {
             var jobKey = new JobKey(task.JobName, Constants.BiliJobGroup);
             string? cron = null;

@@ -55,18 +55,20 @@ public sealed class PersistentCoinCandidateService(
                     return null;
                 }
                 int total = pagination.Count;
+                int expected = (int)Math.Clamp(total - (page - 1L) * 30, 0, 30);
+                if (items.Count != expected
+                    || items.Any(video => video is null || video.Aid <= 0 || string.IsNullOrWhiteSpace(video.Bvid))
+                    || items.Select(video => video.Aid).Distinct().Count() != items.Count)
+                {
+                    logger.LogWarning("【配置UP】{up} 第{page}页列表与总数不一致，保留断点且不认定扫描完成", upId, page);
+                    return null;
+                }
                 if (cursor.VideoCount != total && page != 1)
                 {
                     cursor = NewScan(cursor, total, incremental: false, today);
                     await state.SetAsync(cookie.UserId, upId, cursor, cancellationToken);
                     logger.LogInformation("【配置UP】{up} 投稿总数变化，重新按当前方向校验扫描范围", upId);
                     continue;
-                }
-                int expected = (int)Math.Clamp(total - (page - 1L) * 30, 0, 30);
-                if (items.Count != expected || items.Any(video => video is null || video.Aid <= 0 || string.IsNullOrWhiteSpace(video.Bvid)))
-                {
-                    logger.LogWarning("【配置UP】{up} 第{page}页列表与总数不一致，保留断点且不认定扫描完成", upId, page);
-                    return null;
                 }
                 if (cursor.Day != today || !cursor.VideoCount.HasValue)
                 {

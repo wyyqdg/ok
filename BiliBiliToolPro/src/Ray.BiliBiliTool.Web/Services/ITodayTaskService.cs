@@ -30,6 +30,9 @@ public sealed class TodayTaskItemDto
 
     /// <summary>是否允许自动补做（分享恒为 false，见 TaskStatusEvaluator.CanAutoRedo）</summary>
     public bool CanAutoRedo { get; init; }
+
+    public bool CanRedoInBatch(string taskKey) =>
+        CanRedo && (!AttemptedToday || !TaskStatusEvaluator.RequiresIndividualRetry(taskKey));
 }
 
 /// <summary>一个任务（页面上的一组）</summary>

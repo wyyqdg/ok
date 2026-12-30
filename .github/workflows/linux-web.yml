@@ -172,7 +172,7 @@ jobs:
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "BiliTool 与贴吧 · Linux $VERSION" \
-              --notes "基于官方 b7fa477，逐项比较参考分支后适配 Web，保留官方 WBI、设备处理、天选、稍后再看和原页面。新增可选分区榜、扩大候选、从早到晚扫描、跳过 100 级及以上粉丝牌、按时区月末充电，默认均关闭。专栏与视频共用投币预算，改进批量取关核对、多账号失败汇总、执行记录和补做判定。升级前停服并备份整个 config/，不要覆盖数据。x86_64 选 x64，aarch64 选 arm64，程序自带 .NET。[功能与取舍](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/bili-enhancements.md) · [部署说明](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
+              --notes "基于官方 b7fa477，逐项比较参考分支后适配 Web，保留官方 WBI、设备处理、天选、稍后再看和原页面。新增可选分区榜、扩大候选、从早到晚扫描、跳过 100 级及以上粉丝牌、按时区月末充电，默认均关闭。专栏与视频共用投币预算，投稿总数缺失或同页重复不改写扫描断点。已尝试的充电、取关不随整卡或一键补做重复执行；排队后再次核对执行记录，保留单项补做。改进多账号失败汇总。升级前停服并备份整个 config/，不要覆盖数据。x86_64 选 x64，aarch64 选 arm64，程序自带 .NET。[功能与取舍](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/bili-enhancements.md) · [部署说明](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
           fi
           gh release upload "$tag" --clobber bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz SHA256SUMS
           gh release edit "$tag" --draft=false --latest

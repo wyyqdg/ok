@@ -110,8 +110,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/ITodayTaskService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "f9cd3d5e3def98d7421a325dd4160dda93b27204d2a439d848cd607c7b8a9b0e",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
+      "integrated_sha256": "a37af613c8bef360a9647281104ddd69ffcd1b647af3f7404f6f9cb45356f050",
       "upstream_sha256": "74457f7116f91cbb27634a13f07fe8ec78c1ad456a4069a39e72209431ec0f36"
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskRecordWriter.cs": {
@@ -122,8 +122,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/TodayTaskService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
-      "integrated_sha256": "c7b389492db1fac5f403fd3d38cdf9e3639f42996a25995a6aa806fa4c0cc05d",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
+      "integrated_sha256": "6730d9545c18f0f7ed673bef1f4a1e8b74a179e26d6208e2fc066a035b0f3386",
       "upstream_sha256": "8e7731f85c7f9cc4fec19b57b8a09530fbabe2cdfec002862866a72ee842e38c"
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/TaskStepSummaryEnhancementTests.cs": {
@@ -133,8 +133,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CrossDayCoinScanEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors.",
-      "integrated_sha256": "c444cdbd05d4a3ac43a9f5ea2a4e0cb4c2cc998b02579e89dce857eb56292c28"
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors. Reject missing upload totals and malformed candidate pages without falsely marking a source empty or resetting its cursor.",
+      "integrated_sha256": "fb7d76f479ecfdba9f2ade9db700797ac7a880f754bd085073822e1f72366b87"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveOutcomeEnhancementTests.cs": {
       "kind": "addition",
@@ -148,8 +148,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/RankingCacheEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients. Isolate optional regional watch and share rankings from the cached site-wide donation list.",
-      "integrated_sha256": "d95205899dff783a34cdd9dd82d263b7aac7911ea6493b226f2b23480ee42559"
+      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients. Isolate optional regional watch and share rankings from the cached site-wide donation list. Reject missing upload totals and malformed candidate pages without falsely marking a source empty or resetting its cursor.",
+      "integrated_sha256": "c60fd43ad2ac04c867a1dc6c354d7b9dbd130ab70768582a3742364cde2236e3"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/TaskStepSummaryEnhancementTests.cs": {
       "kind": "addition",
@@ -158,8 +158,8 @@
     },
     "test/Ray.BiliBiliTool.Web.IntegrationTests/TaskRecordWriterTests.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "539bc83aca20d1b15a1e7a9b97837fbd9ec72cb9b9c2c6b788a024817468e145",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
+      "integrated_sha256": "34416365ea4e0b11416076b1d67cbf5c9c40f14861d1696b25a63472adb804f4",
       "upstream_sha256": "860ddc237d35171b80f0c9267da0235c70bc121eebe24ebcc37f70bb3c0fe864"
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TaskRecoveryOutcomeEnhancementTests.cs": {
@@ -382,8 +382,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PersistentCoinCandidateService.cs": {
       "kind": "addition",
-      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors.",
-      "integrated_sha256": "a861cf39d4a0985b0f2bf14bbfbff26f45d48e28bde1787d826d4a5d19182ec7"
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors. Reject missing upload totals and malformed candidate pages without falsely marking a source empty or resetting its cursor.",
+      "integrated_sha256": "efc4910b9f23a084739b67cf07f129247c18af096014e3b6ba1514dfde9e4fe0"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PlaybackSessionService.cs": {
       "kind": "addition",
@@ -444,8 +444,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/VideoDomainService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Isolate optional regional watch and share rankings from the cached site-wide donation list.",
-      "integrated_sha256": "41a5ef0fd4543f383955b1feae3049259a61e037443c12f8874b2dea8970546e",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Isolate optional regional watch and share rankings from the cached site-wide donation list. Reject missing upload totals and malformed candidate pages without falsely marking a source empty or resetting its cursor.",
+      "integrated_sha256": "364b7ac8fad0e855b2b68a106088ee0eab02e3b2e153d3a36a3af901257fa8c2",
       "upstream_sha256": "5d34f59458a1ffbb6e4e504f167bb669cd83e324129eed3e555020c8fa509c68"
     },
     "src/Ray.BiliBiliTool.DomainService/VipPrivilegeDomainService.cs": {
@@ -530,8 +530,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskHelpCatalog.cs": {
       "kind": "modified",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration. Expose optional regional rankings, expanded candidates and scan direction in existing task configuration and help.",
-      "integrated_sha256": "bb65c6fd2d831611f25224ce41f6c682e4df79ac49af2ffbeb3f1a8ca912227f",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration. Expose optional regional rankings, expanded candidates and scan direction in existing task configuration and help. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
+      "integrated_sha256": "dce2c57f16b55625779ffae180d7876dfb4fe73330dda049807e3bc54fe95d24",
       "upstream_sha256": "25d04ab6152bde7159439fc8d283e90701df5bb28d0725905764df7d837ad0dc"
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskRecoveryExecutor.cs": {
@@ -902,8 +902,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskStatusEvaluator.cs": {
       "kind": "modified",
-      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
-      "integrated_sha256": "67165a71bb5bd34c0d6265256d73dfd75d098f813973b6d23d97c59c49a8496f",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
+      "integrated_sha256": "53e23643b8e5d1f66c397b182e84e26a6e3cb6ce8d9658254f8df217e53d186f",
       "upstream_sha256": "609abb666c264c3d1387495b0441e36ddb04c12ce94d52e8fb6845092c50b97d"
     },
     "src/Ray.BiliBiliTool.Web/Services/TodayTaskDtos.cs": {
@@ -938,8 +938,8 @@
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TaskStatusEvaluatorTests.cs": {
       "kind": "modified",
-      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
-      "integrated_sha256": "eef18a0cff2066be714f14ac6f138f17b2d9f24744d145a863834b8c17744e74",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk.",
+      "integrated_sha256": "28a79baf36b1809193164ca2baa4ecdaf53ce131294a6a3ce395ce000e103ef4",
       "upstream_sha256": "fb79db03043aa2223dfc8c906ca724200e37f5fcf8064fd29c9c07fe691aa17b"
     },
     "src/Ray.BiliBiliTool.Application.Contracts/IAccountBatchAppService.cs": {
@@ -966,6 +966,12 @@
       "kind": "addition",
       "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
       "integrated_sha256": "747270cfbaedce05aaabc445af7c795741ebbddb7b5a95aadfbabc2fec539903"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/BiliPageResult.cs": {
+      "kind": "modified",
+      "reason": "Reject missing upload totals and malformed candidate pages without falsely marking a source empty or resetting its cursor.",
+      "integrated_sha256": "b34391c814edc82081111078edc714255e7c8d9d460a78c7a040aa33b2740aa8",
+      "upstream_sha256": "3b0013c38e50c3743cc905b70c5f2e58c3e7176e3929554f3b776fde45308bb5"
     }
   }
 }

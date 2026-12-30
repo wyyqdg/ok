@@ -96,7 +96,10 @@ public static class TaskStatusEvaluator
     public static bool CanAutoRedo(TodayTaskItemContext ctx, TodayTaskItemResult result) =>
         result.State is TodayTaskItemState.NotDone or TodayTaskItemState.Failed
         && ctx.Item.ItemKey != TaskCatalog.ShareItemKey
-        && (ctx.Records.Count == 0 || ctx.Task.TaskKey is not ("ChargeTaskAppService" or "UnfollowBatchedTaskAppService"));
+        && (ctx.Records.Count == 0 || !RequiresIndividualRetry(ctx.Task.TaskKey));
+
+    internal static bool RequiresIndividualRetry(string taskKey) =>
+        taskKey is "ChargeTaskAppService" or "UnfollowBatchedTaskAppService";
 
     private static bool IsCompleted(TodayTaskItemContext ctx) =>
         ctx.Item.Source switch

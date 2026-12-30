@@ -5,7 +5,7 @@ public class BiliPageResult
     /// <summary>
     /// 视频总数量
     /// </summary>
-    public int Count { get; set; }
+    public int Count { get; set; } = -1;
 
     /// <summary>
     /// 页码

@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using Quartz;
 using Ray.BiliBiliTool.Agent;
 using Ray.BiliBiliTool.Application;
 using Ray.BiliBiliTool.Application.Contracts;
@@ -10,7 +11,9 @@ using Ray.BiliBiliTool.Domain;
 using Ray.BiliBiliTool.Infrastructure;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 using Ray.BiliBiliTool.Infrastructure.EF;
+using Ray.BiliBiliTool.Web.Jobs;
 using Ray.BiliBiliTool.Web.Services;
+using Ray.BiliBiliTool.Web.Services.Pages.BiliAccount;
 using Xunit;
 
 namespace Ray.BiliBiliTool.Web.IntegrationTests;
@@ -58,6 +61,74 @@ public class TaskRecordWriterTests : IDisposable
         if (File.Exists(_dbPath))
         {
             File.Delete(_dbPath);
+        }
+    }
+
+    [Fact]
+    public async Task ChargeRecoveryUsesTriggerDayAndRechecksWritesAfterTheStatusSnapshot()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001",
+            ["ChargeTaskConfig:IsEnable"] = "true",
+        }).Build();
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddSingleton<IConfiguration>(config);
+        services.AddQuartz();
+        await using var provider = services.BuildServiceProvider();
+        var factory = provider.GetRequiredService<ISchedulerFactory>();
+        var scheduler = await factory.GetScheduler();
+        try
+        {
+            const string key = "ChargeTaskAppService";
+            var now = DateTimeOffset.UtcNow;
+            var offset = TimeSpan.FromHours(12 - now.Hour);
+            var zone = TimeZoneInfo.CreateCustomTimeZone("charge-test", offset, "charge-test", "charge-test");
+            var start = new DateTimeOffset(now.ToOffset(offset).Date, offset).ToUniversalTime();
+            await scheduler.ScheduleJob(
+                JobBuilder.Create<ChargeJob>().WithIdentity(ChargeJob.Key).Build(),
+                TriggerBuilder.Create().ForJob(ChargeJob.Key)
+                    .WithCronSchedule("0 0 1 * * ?", schedule => schedule.InTimeZone(zone)).Build());
+            var today = new TodayTaskService(new CookieStrFactory<BiliCookie>(config), config, _factory,
+                factory, null!, null!, new BiliAccountPageWorkflow(config, null!), null!, null!, null!,
+                NullLogger<TodayTaskService>.Instance);
+            async Task<TodayTaskItemDto> ReadAsync()
+            {
+                var account = Assert.Single(await today.GetTodayStatusAsync(includeBili: false));
+                return Assert.Single(account.Groups.Single(group => group.TaskKey == key).Items);
+            }
+
+            await using var db = await _factory.CreateDbContextAsync();
+            db.TaskRecords.Add(new TaskRecord
+            {
+                UserId = 1001, TaskKey = key, Status = TaskRecordStatus.Success,
+                RecordDate = DateTimeOffset.Now.ToString("yyyy-MM-dd"), CreatedAtUtc = start.AddSeconds(-1),
+            });
+            await db.SaveChangesAsync();
+            var missed = await ReadAsync();
+            Assert.True(missed.CanAutoRedo);
+            Assert.True(missed.CanRedoInBatch(key));
+
+            db.TaskRecords.Add(new TaskRecord
+            {
+                UserId = 1001, TaskKey = key, Status = TaskRecordStatus.Failed,
+                RecordDate = DateTimeOffset.Now.AddDays(-1).ToString("yyyy-MM-dd"), CreatedAtUtc = start,
+            });
+            await db.SaveChangesAsync();
+            var retry = await today.RedoAsync(1001, key, null, TaskRecordTrigger.Auto);
+            Assert.False(retry.Success);
+            Assert.Contains("已有执行记录", retry.Message);
+            var attempted = await ReadAsync();
+            Assert.Equal(TodayTaskItemState.Failed, attempted.State);
+            Assert.True(attempted.CanRedo);
+            Assert.False(attempted.CanAutoRedo);
+            Assert.False(attempted.CanRedoInBatch(key));
+            Assert.Equal(2, await db.TaskRecords.CountAsync());
+        }
+        finally
+        {
+            await scheduler.Shutdown();
         }
     }
 

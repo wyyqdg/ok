@@ -103,14 +103,11 @@ public class VideoDomainService(
             ck.ToString()
         );
 
-        if (re.Code != 0)
-        {
-            throw new BiliBusinessException(re.Message);
-        }
-
-        if (re.Data?.List?.Vlist is null)
-            throw new BiliBusinessException("获取 UP 投稿失败：响应缺少视频列表");
-        return re.Data.List.Vlist.FirstOrDefault();
+        if (re?.Code != 0 || re.Data?.Page is not { Count: >= 0 } page || re.Data.List?.Vlist is not { } videos)
+            throw new BiliBusinessException($"获取 UP 投稿失败：缺少有效响应或分页（业务码 {re?.Code}）");
+        if ((page.Pn > 0 && page.Pn != req.pn) || videos.Count != (req.pn <= page.Count ? 1 : 0))
+            throw new BiliBusinessException("获取 UP 投稿失败：返回的视频与请求页不一致");
+        return videos.FirstOrDefault();
     }
 
     /// <summary>
@@ -126,13 +123,8 @@ public class VideoDomainService(
             req,
             ck.ToString()
         );
-        if (re.Code != 0)
-        {
-            throw new BiliBusinessException(re.Message);
-        }
-
-        if (re.Data?.Page is null || re.Data.Page.Count < 0)
-            throw new BiliBusinessException("获取 UP 投稿数量失败：响应缺少有效分页信息");
+        if (re?.Code != 0 || re.Data?.Page is not { Count: >= 0 })
+            throw new BiliBusinessException($"获取 UP 投稿数量失败：缺少有效分页信息（业务码 {re?.Code}）");
         return re.Data.Page.Count;
     }
 

@@ -300,6 +300,18 @@ public class TaskStatusEvaluatorTests
             Records = [Rec(TaskRecordStatus.Failed, null)],
         };
         Assert.False(TaskStatusEvaluator.CanAutoRedo(context, TaskStatusEvaluator.Evaluate(context)));
+        var attempted = new TodayTaskItemDto
+        {
+            DisplayName = task.DisplayName, State = TodayTaskItemState.Failed, StateText = "失败", AttemptedToday = true,
+        };
+        Assert.False(attempted.CanRedoInBatch(taskKey));
+        Assert.True(attempted.CanRedo);
+        Assert.True(attempted.CanRedoInBatch("MangaTaskAppService"));
+        var missed = new TodayTaskItemDto
+        {
+            DisplayName = task.DisplayName, State = TodayTaskItemState.NotDone, StateText = "漏做",
+        };
+        Assert.True(missed.CanRedoInBatch(taskKey));
     }
 
     [Fact]

@@ -99,6 +99,8 @@ public class CrossDayCoinScanEnhancementTests : IDisposable
     [InlineData("business")]
     [InlineData("network")]
     [InlineData("empty")]
+    [InlineData("count-missing")]
+    [InlineData("duplicate")]
     public async Task FailedDailyProbePreservesThePreviouslyConfirmedSnapshot(string failure)
     {
         await SeedAsync(126);
@@ -160,6 +162,19 @@ public class CrossDayCoinScanEnhancementTests : IDisposable
         var selected = await Service(Videos(91), eligibleAid: 91).FindAsync(EnhancementTest.Cookie(), CancellationToken.None);
         Assert.Equal(91, selected!.Aid);
         Assert.Equal(new[] { 2, 1 }, _pages);
+    }
+
+    [Fact]
+    public async Task MalformedPageCannotResetCursorWhenTotalChanges()
+    {
+        await Store.SetAsync("123", 10, new(Store.Today, Page: 2, Offset: 3)
+        {
+            VideoCount = 90, ScanThroughPage = 3,
+        }, CancellationToken.None);
+        var before = await File.ReadAllTextAsync(StateFile);
+        Assert.Null(await Service(Videos(91), pageFailure: "empty").FindAsync(EnhancementTest.Cookie(), CancellationToken.None));
+        Assert.Equal(new[] { 2 }, _pages);
+        Assert.Equal(before, await File.ReadAllTextAsync(StateFile));
     }
 
     [Fact]
@@ -246,11 +261,18 @@ public class CrossDayCoinScanEnhancementTests : IDisposable
                 int page = ((SearchVideosByUpIdDto)arguments[0]!).pn;
                 _pages.Add(page);
                 if (pageFailure == "network") return Task.FromException<BiliApiResponse<SearchUpVideosResponse>>(new HttpRequestException());
+                if (pageFailure == "count-missing")
+                    return Task.FromResult(new BiliApiResponse<SearchUpVideosResponse>
+                    {
+                        Code = 0, Data = new() { Page = new() { Pn = page, Ps = 30 }, List = new() },
+                    });
+                var items = videos.Skip((page - 1) * 30).Take(30).ToList();
+                if (pageFailure == "duplicate") items[^1] = items[0];
                 return Task.FromResult(new BiliApiResponse<SearchUpVideosResponse>
                 {
                     Code = pageFailure == "business" ? -412 : 0,
                     Data = new() { Page = new() { Pn = page, Ps = 30, Count = videos.Count },
-                        List = new() { Vlist = pageFailure == "empty" ? [] : videos.Skip((page - 1) * 30).Take(30).ToList() } },
+                        List = new() { Vlist = pageFailure == "empty" ? [] : items } },
                 });
             }
             if (method == nameof(IApiApi.GetDonatedCoinsForVideo))
