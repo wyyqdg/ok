@@ -32,12 +32,13 @@ public class CoinSelectionEnhancementTests : IDisposable
     }
 
     [Fact]
-    public async Task NewBiliDay_RestartsTheScanRatherThanPermanentlySkippingNewUploads()
+    public async Task NewBiliDay_RetainsThePreviousSnapshotUntilNewMetadataIsConfirmed()
     {
         var original = await Store().GetAsync("123", 10, CancellationToken.None);
         await Store().SetAsync("123", 10, original with { Page = 5 }, CancellationToken.None);
         _clock.Now = _clock.Now.AddDays(1);
-        Assert.Equal(1, (await Store().GetAsync("123", 10, CancellationToken.None)).Page);
+        Assert.Equal(5, (await Store().GetAsync("123", 10, CancellationToken.None)).Page);
+        Assert.NotEqual(Store().Today, (await Store().GetAsync("123", 10, CancellationToken.None)).Day);
     }
 
     [Fact]
@@ -112,7 +113,7 @@ public class CoinSelectionEnhancementTests : IDisposable
         Assert.Equal(100, (await service.FindAsync(EnhancementTest.Cookie(), CancellationToken.None))!.Aid);
         Assert.Equal(new long[] { 10, 20, 30, 40, 50 }, queries);
         _clock.Now = _clock.Now.AddDays(1);
-        Assert.False((await Store().GetAsync("123", 10, CancellationToken.None)).Exhausted);
+        Assert.NotEqual(Store().Today, (await Store().GetAsync("123", 10, CancellationToken.None)).Day);
     }
 
     [Fact]

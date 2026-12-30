@@ -125,6 +125,61 @@ public class TaskRecordWriterTests : IDisposable
     }
 
     [Fact]
+    public async Task WriteAsync_RedactsCredentialsAndKeepsTheStepSummary()
+    {
+        var writer = new TaskRecordWriter(_factory, NullLogger<TaskRecordWriter>.Instance);
+        await writer.WriteAsync(1001, "MangaTaskAppService", null, TaskRecordStatus.Failed,
+            "步骤：成功 1 / 跳过 0 / 失败 1；请求：失败（access_key=synthetic-private-token）",
+            TaskRecordTrigger.Manual);
+        await using var db = await _factory.CreateDbContextAsync();
+        var message = Assert.Single(db.TaskRecords).Message;
+        Assert.StartsWith("步骤：", message);
+        Assert.DoesNotContain("synthetic-private-token", message);
+        Assert.Contains("***", message);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RedoAsync_PersistsAllStepResultsIncludingSuppressedFailures(bool failed)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001;bili_jct=synthetic;SESSDATA=synthetic",
+        }).Build();
+        using var services = new ServiceCollection().AddSingleton<IAccountTaskAppService>(new ReportingRecoveryTask(failed)).BuildServiceProvider();
+        var cookies = new CookieStrFactory<BiliCookie>(config);
+        var executor = new TaskRecoveryExecutor(cookies, config, null!, null!, null!, null!, services,
+            NullLogger<TaskRecoveryExecutor>.Instance, new AllowGuard());
+        var writer = new TaskRecordWriter(_factory, NullLogger<TaskRecordWriter>.Instance);
+        var today = new TodayTaskService(cookies, config, _factory, null!, null!, null!, null!, null!, executor, writer,
+            NullLogger<TodayTaskService>.Instance);
+        var result = await today.RedoAsync(1001, "MangaTaskAppService", null);
+        Assert.Equal(!failed, result.Success);
+        await using var db = await _factory.CreateDbContextAsync();
+        var record = Assert.Single(db.TaskRecords);
+        Assert.Equal(failed ? TaskRecordStatus.Failed : TaskRecordStatus.Success, record.Status);
+        Assert.Contains("漫画签到：成功", record.Message);
+        Assert.Contains("漫画阅读：跳过", record.Message);
+        Assert.Equal(failed, record.Message!.Contains("读取权益：失败"));
+    }
+
+    private sealed class ReportingRecoveryTask(bool failed) : IAccountTaskAppService
+    {
+        public string TaskKey => "MangaTaskAppService";
+        public Task DoTaskAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public async Task DoTaskForAccountAsync(long userId, CancellationToken cancellationToken = default)
+        {
+            using var account = new TaskExecutionFailureScope();
+            await Task.Yield();
+            Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record("漫画签到", Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Succeeded);
+            Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record("漫画阅读", Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Skipped, "未配置目标");
+            if (failed)
+                Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record("读取权益", Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Failed, "服务端未确认");
+        }
+    }
+
+    [Fact]
     public async Task FailedRecordsEnterSummary_SuccessAndCookieExpiryDoNot()
     {
         var monitor = new CaptureMonitor();

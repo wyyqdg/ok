@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Ray.BiliBiliTool.Application.Contracts;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.Infrastructure;
 using Rougamo;
 using Rougamo.Context;
@@ -13,7 +14,8 @@ namespace Ray.BiliBiliTool.Application.Attributes;
 public class TaskInterceptorAttribute(
     string? taskName = null,
     TaskLevel taskLevel = TaskLevel.Two,
-    bool rethrowWhenException = true
+    bool rethrowWhenException = true,
+    bool recordResult = true
 ) : MoAttribute
 {
     private readonly ILogger _logger = Global.ServiceProviderRoot!.GetRequiredService<
@@ -42,6 +44,12 @@ public class TaskInterceptorAttribute(
         );
     }
 
+    public override void OnSuccess(MethodContext context)
+    {
+        if (recordResult && taskLevel != TaskLevel.One && taskName is not null)
+            TaskStepAccumulator.Record(taskName, TaskStepStatus.Succeeded);
+    }
+
     public override void OnException(MethodContext context)
     {
         if (context.Exception is OperationCanceledException)
@@ -51,6 +59,9 @@ public class TaskInterceptorAttribute(
         }
 
         TaskExecutionFailureScope.MarkFailed();
+        if (recordResult && taskLevel != TaskLevel.One)
+            TaskStepAccumulator.Record(taskName ?? context.Method.Name, TaskStepStatus.Failed,
+                TaskStepAccumulator.DescribeException(context.Exception!));
         if (rethrowWhenException)
         {
             _logger.LogError("程序发生异常：{msg}", context.Exception?.Message ?? "");

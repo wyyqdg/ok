@@ -10,6 +10,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.LiveTraceApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Dtos;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure;
@@ -49,6 +50,7 @@ public class LiveDomainService(
     /// 开始抽奖前最后一个关注的up
     /// </summary>
     private long _lastFollowUpId;
+    private int _joinedLotteryCount;
 
     /// <summary>
     /// 直播签到
@@ -57,19 +59,18 @@ public class LiveDomainService(
     {
         var response = await liveApi.Sign(ck.ToString());
 
-        if (response.Code == 0)
+        if (response?.Code == 0 && response.Data is not null)
         {
             logger.LogInformation("【签到结果】成功");
             logger.LogInformation(
                 "【本次获取】{text},{special}",
-                response.Data!.Text,
+                response.Data.Text,
                 response.Data.SpecialText
             );
         }
         else
         {
-            logger.LogInformation("【签到结果】失败");
-            logger.LogInformation("【原因】{msg}", response.Message);
+            throw new BiliBusinessException($"直播签到未获有效成功响应（业务码 {response?.Code}）");
         }
     }
 
@@ -84,6 +85,7 @@ public class LiveDomainService(
         if (!_silver2CoinTaskOptions.IsEnable)
         {
             logger.LogInformation("已配置为关闭，跳过");
+            TaskStepAccumulator.Record("银瓜子兑换硬币", TaskStepStatus.Skipped, "配置未开启");
             return false;
         }
 
@@ -92,14 +94,9 @@ public class LiveDomainService(
         BiliApiResponse<LiveWalletStatusResponse> queryStatus = await liveApi.GetLiveWalletStatus(
             ck.ToString()
         );
-        if (queryStatus.Code != 0 || queryStatus.Data is null)
+        if (queryStatus?.Code != 0 || queryStatus.Data is null)
         {
-            logger.LogWarning(
-                "获取直播钱包信息失败：{message}({code})",
-                queryStatus.Message,
-                queryStatus.Code
-            );
-            return false;
+            throw new BiliBusinessException($"获取直播钱包信息失败（业务码 {queryStatus?.Code}）");
         }
 
         logger.LogInformation("【银瓜子余额】 {silver}", queryStatus.Data.Silver);
@@ -107,12 +104,15 @@ public class LiveDomainService(
         logger.LogInformation("【今日剩余兑换次数】 {left}", queryStatus.Data.Silver_2_coin_left);
 
         if (queryStatus.Data.Silver_2_coin_left <= 0)
+        {
+            TaskStepAccumulator.Record("银瓜子兑换硬币", TaskStepStatus.Skipped, "今日没有剩余兑换次数");
             return false;
+        }
 
         logger.LogInformation("开始尝试兑换...");
         Silver2CoinRequest request = new(ck.BiliJct);
         var response = await liveApi.Silver2Coin(request, ck.ToString());
-        if (response.Code == 0)
+        if (response?.Code == 0 && response.Data is not null)
         {
             result = true;
             logger.LogInformation("【兑换结果】成功兑换 {coin} 枚硬币", response.Data?.Coin);
@@ -120,8 +120,7 @@ public class LiveDomainService(
         }
         else
         {
-            logger.LogInformation("【兑换结果】失败");
-            logger.LogInformation("【原因】{reason}", response.Message);
+            throw new BiliBusinessException($"银瓜子兑换未获有效成功响应（业务码 {response?.Code}）");
         }
 
         return result;
@@ -135,6 +134,8 @@ public class LiveDomainService(
     public async Task TianXuan(BiliCookie ck)
     {
         _tianXuanFollowed = new List<ListItemDto>();
+        _joinedLotteryCount = 0;
+        int failures = 0;
 
         if (_liveLotteryTaskOptions.AutoGroupFollowings)
         {
@@ -146,20 +147,14 @@ public class LiveDomainService(
         BiliApiResponse<GetArteaListResponse> areaResponse = await liveApi.GetAreaList(
             ck.ToString()
         );
-        if (areaResponse.Code != 0 || areaResponse.Data?.Data is null)
+        if (areaResponse?.Code != 0 || areaResponse.Data?.Data is null)
         {
-            logger.LogWarning(
-                "获取直播分区失败：{message}({code})",
-                areaResponse.Message,
-                areaResponse.Code
-            );
-            return;
+            throw new BiliBusinessException($"获取直播分区失败（业务码 {areaResponse?.Code}）");
         }
 
         List<AreaDto> areaList = areaResponse.Data.Data;
 
         //遍历分区
-        int count = 0;
         foreach (var area in areaList)
         {
             logger.LogInformation("【扫描分区】{area}..." + Environment.NewLine, area.Name);
@@ -180,12 +175,13 @@ public class LiveDomainService(
                     request,
                     ck.ToString()
                 );
-                if (listResponse.Code != 0 || listResponse.Data is null)
+                if (listResponse?.Code != 0 || listResponse.Data?.List is null)
                 {
+                    failures++;
                     logger.LogWarning(
                         "获取分区直播间列表失败：{message}({code})",
-                        listResponse.Message,
-                        listResponse.Code
+                        listResponse?.Message,
+                        listResponse?.Code
                     );
                     break;
                 }
@@ -196,9 +192,16 @@ public class LiveDomainService(
                 {
                     if (!IsTianXuanPendant(item.Pendant_info))
                         continue;
-                    count++;
-
-                    await TryJoinTianXuan(item, ck);
+                    try
+                    {
+                        await TryJoinTianXuan(item, ck);
+                    }
+                    catch (OperationCanceledException) { throw; }
+                    catch (Exception exception)
+                    {
+                        failures++;
+                        logger.LogWarning("直播间抽奖未完成：{reason}", TaskStepAccumulator.DescribeException(exception));
+                    }
                 }
 
                 if (reData.List.Count < 99)
@@ -206,11 +209,15 @@ public class LiveDomainService(
             }
         }
 
-        if (count == 0)
+        if (failures > 0)
+            throw new BiliBusinessException($"直播抽奖有 {failures} 项请求未获确认，已确认参与 {_joinedLotteryCount} 场；未自动重试参与请求");
+        if (_joinedLotteryCount == 0)
         {
             logger.LogInformation("未搜索到直播间");
+            TaskStepAccumulator.Record("抽奖", TaskStepStatus.Skipped, "没有符合条件的免费抽奖");
             return;
         }
+        TaskStepAccumulator.Record("抽奖", TaskStepStatus.Succeeded, $"已确认参与 {_joinedLotteryCount} 场，不代表中奖");
     }
 
     /// <summary>
@@ -257,14 +264,12 @@ public class LiveDomainService(
                 return;
             }
 
-            CheckTianXuanDto? check = (
-                await liveApi.CheckTianXuan(target.Roomid, ck.ToString())
-            ).Data;
+            var checkResponse = await liveApi.CheckTianXuan(target.Roomid, ck.ToString());
+            CheckTianXuanDto? check = checkResponse?.Data;
 
-            if (check == null)
+            if (checkResponse?.Code != 0 || check == null)
             {
-                logger.LogDebug("数据异常，跳过");
-                return;
+                throw new BiliBusinessException($"获取天选信息失败（业务码 {checkResponse?.Code}），未参与抽奖");
             }
 
             if (check.Status != TianXuanStatus.Enable)
@@ -317,21 +322,22 @@ public class LiveDomainService(
                 Csrf = ck.BiliJct,
             };
             var re = await liveApi.Join(request, ck.ToString());
-            if (re.Code == 0)
+            if (re?.Code == 0)
             {
+                _joinedLotteryCount++;
                 logger.LogInformation("【抽奖】成功 √" + Environment.NewLine);
                 if (check.Require_type == RequireType.Follow)
                     _tianXuanFollowed.AddIfNotExist(target, x => x.Uid == target.Uid);
                 return;
             }
 
-            logger.LogInformation("【抽奖】失败");
-            logger.LogInformation("【原因】{msg}" + Environment.NewLine, re.Message);
+            throw new BiliBusinessException($"抽奖参与未获成功确认（业务码 {re?.Code}），本次不重试");
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            logger.LogWarning("【异常】{msg}，{detail}" + Environment.NewLine, ex.Message, ex);
-            //ignore
+            logger.LogWarning("【抽奖异常】{reason}", TaskStepAccumulator.DescribeException(ex));
+            throw;
         }
     }
 
@@ -343,6 +349,7 @@ public class LiveDomainService(
         if (!_tianXuanFollowed.Any())
         {
             logger.LogInformation("未关注主播");
+            TaskStepAccumulator.Record("自动分组关注的主播", TaskStepStatus.Skipped, "本次没有新增的抽奖关注");
             return;
         }
 
@@ -360,6 +367,7 @@ public class LiveDomainService(
 
         if (!targetUps.Any())
         {
+            TaskStepAccumulator.Record("自动分组关注的主播", TaskStepStatus.Skipped, "没有需要移动分组的新增关注");
             return;
         }
 
@@ -375,14 +383,13 @@ public class LiveDomainService(
         );
         var re = await apiApi.CopyUpsToGroup(req, ck.ToString(), referer);
 
-        if (re.Code == 0)
+        if (re?.Code == 0)
         {
             logger.LogInformation("【分组结果】全部成功");
         }
         else
         {
-            logger.LogWarning("【分组结果】失败");
-            logger.LogWarning("【原因】{msg}", re.Message);
+            throw new BiliBusinessException($"主播分组未获成功确认（业务码 {re?.Code}），未自动重试");
         }
     }
 
@@ -396,7 +403,8 @@ public class LiveDomainService(
             new GetFollowingsRequest(long.Parse(ck.UserId), FollowingsOrderType.TimeDesc),
             ck.ToString()
         );
-        return followings.Data?.List.FirstOrDefault()?.Mid ?? 0;
+        EnsureFollowingsValid(followings);
+        return followings.Data!.List.FirstOrDefault()?.Mid ?? 0;
     }
 
     /// <summary>
@@ -413,6 +421,7 @@ public class LiveDomainService(
             ck.ToString()
         );
 
+        EnsureFollowingsValid(followings);
         foreach (UpInfoDto item in followings.Data?.List ?? [])
         {
             if (item.Mid == _lastFollowUpId)
@@ -444,7 +453,9 @@ public class LiveDomainService(
         long groupId = 0;
         string referer = string.Format(RelationApiConstant.GetTagsReferer, ck.UserId);
         var groups = await apiApi.GetTags(ck.ToString(), referer);
-        var tianXuanGroup = groups.Data?.FirstOrDefault(x => x.Name == "天选时刻");
+        if (groups?.Code != 0 || groups.Data is null)
+            throw new BiliBusinessException($"获取关注分组失败（业务码 {groups?.Code}），未盲目创建分组");
+        var tianXuanGroup = groups.Data.FirstOrDefault(x => x.Name == "天选时刻");
         if (tianXuanGroup == null)
         {
             logger.LogInformation("“天选时刻”分组不存在，尝试创建...");
@@ -453,14 +464,9 @@ public class LiveDomainService(
                 new CreateTagRequest { Tag = "天选时刻", Csrf = ck.BiliJct },
                 ck.ToString()
             );
-            if (createRe.Code != 0 || createRe.Data is null)
+            if (createRe?.Code != 0 || createRe.Data is null || createRe.Data.Tagid <= 0)
             {
-                logger.LogWarning(
-                    "创建“天选时刻”分组失败：{message}({code})",
-                    createRe.Message,
-                    createRe.Code
-                );
-                return 0;
+                throw new BiliBusinessException($"创建天选时刻分组失败（业务码 {createRe?.Code}），未执行分组移动");
             }
 
             groupId = createRe.Data.Tagid;
@@ -472,7 +478,16 @@ public class LiveDomainService(
             groupId = tianXuanGroup.Tagid;
         }
 
+        if (groupId <= 0)
+            throw new BiliBusinessException("天选时刻分组编号无效，未执行分组移动");
         return groupId;
+    }
+
+    private static void EnsureFollowingsValid(BiliApiResponse<GetFollowingsResponse>? response)
+    {
+        if (response?.Code != 0 || response.Data?.List is null
+            || response.Data.Total > 0 && response.Data.List.Count == 0)
+            throw new BiliBusinessException($"获取关注列表失败（业务码 {response?.Code}），未执行后续关注分组操作");
     }
 
     #endregion

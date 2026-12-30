@@ -26,6 +26,9 @@ public interface IVideoDomainService : IDomainService
     /// <returns></returns>
     Task<RankingInfo> GetRandomVideoOfRanking();
 
+    Task<RankingInfo> GetRandomVideoOfRanking(CancellationToken cancellationToken) =>
+        GetRandomVideoOfRanking().WaitAsync(cancellationToken);
+
     /// <summary>
     /// 从某个指定UP下获取随机视频
     /// </summary>
@@ -62,13 +65,22 @@ public interface IVideoDomainService : IDomainService
     /// <param name="dailyTaskStatus"></param>
     Task ShareVideo(VideoInfoDto videoInfo, BiliCookie ck);
 
+    Task ShareVideo(VideoInfoDto videoInfo, BiliCookie cookie, CancellationToken cancellationToken) =>
+        ShareVideo(videoInfo, cookie).WaitAsync(cancellationToken);
+
     /// <summary>
     /// 取一个用于观看/分享的随机视频（「今日任务」页面补做单项时使用）
     /// </summary>
     Task<VideoInfoDto> GetRandomVideoForWatchAndShare(BiliCookie ck);
 
+    Task<VideoInfoDto> GetRandomVideoForWatchAndShare(BiliCookie cookie, CancellationToken cancellationToken) =>
+        GetRandomVideoForWatchAndShare(cookie).WaitAsync(cancellationToken);
+
     /// <summary>
     /// 打开视频（上报一次播放进度，补做分享前使用）
     /// </summary>
     Task<bool> OpenVideo(VideoInfoDto videoInfo, BiliCookie ck);
+
+    Task<bool> OpenVideo(VideoInfoDto videoInfo, BiliCookie cookie, CancellationToken cancellationToken) =>
+        OpenVideo(videoInfo, cookie).WaitAsync(cancellationToken);
 }

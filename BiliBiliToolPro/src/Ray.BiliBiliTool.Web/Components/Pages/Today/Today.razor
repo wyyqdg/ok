@@ -151,6 +151,10 @@
                                         <div class="today-task-heading">
                                             <MudText Typo="Typo.body2">@(single ? group.DisplayName : item.DisplayName)</MudText>
                                             <Ray.BiliBiliTool.Web.Components.Comps.TaskBrief TaskKey="@group.TaskKey" ItemKey="@item.ItemKey" />
+                                            @if (!string.IsNullOrWhiteSpace(item.ExecutionSummary))
+                                            {
+                                                <MudLink Typo="Typo.caption" OnClick="@(() => ShowExecutionSummaryAsync(item))">执行摘要</MudLink>
+                                            }
                                         </div>
 
                                         <div class="d-flex align-center gap-2">

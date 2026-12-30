@@ -8,6 +8,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddDomainServices(this IServiceCollection services)
     {
         services.AddSingleton<Ray.BiliBiliTool.DomainService.Enhancements.CoinSelectionStateStore>();
+        services.AddSingleton<Ray.BiliBiliTool.DomainService.Enhancements.RankingVideoCache>();
         services.Scan(scan =>
             scan.FromAssemblyOf<IAccountDomainService>()
                 .AddClasses(classes => classes.AssignableTo<IDomainService>())

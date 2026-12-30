@@ -6,6 +6,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.NavApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 
 namespace Ray.BiliBiliTool.DomainService;
@@ -32,6 +33,7 @@ public class VipPrivilegeDomainService(
         if (!_vipPrivilegeOptions.IsEnable)
         {
             logger.LogInformation("已配置为关闭，跳过");
+            TaskStepAccumulator.Record("领取大会员福利", TaskStepStatus.Skipped, "配置未开启");
             return false;
         }
 
@@ -40,6 +42,7 @@ public class VipPrivilegeDomainService(
         if (vipType != VipType.Annual)
         {
             logger.LogInformation("普通会员和月度大会员每月不赠送B币券，不需要领取权益喽");
+            TaskStepAccumulator.Record("领取大会员福利", TaskStepStatus.Skipped, "当前账号不是年度大会员");
             return false;
         }
 
@@ -74,6 +77,8 @@ public class VipPrivilegeDomainService(
             catch (Exception exception)
             {
                 failed = true;
+                TaskStepAccumulator.Record(GetPrivilegeName(type), TaskStepStatus.Failed,
+                    TaskStepAccumulator.DescribeException(exception));
                 logger.LogError("{privilege}领取未完成（{error}）", GetPrivilegeName(type), exception.GetType().Name);
             }
         }
@@ -99,11 +104,13 @@ public class VipPrivilegeDomainService(
         if (response?.Code == 0)
         {
             logger.LogInformation("【结果】成功");
+            TaskStepAccumulator.Record(name, TaskStepStatus.Succeeded, "领取接口已确认");
             return true;
         }
         if (response?.Code == 69801)
         {
             logger.LogInformation("【结果】本月已领取，跳过");
+            TaskStepAccumulator.Record(name, TaskStepStatus.Skipped, "本月已领取");
             return false;
         }
         throw new BiliBusinessException($"{name}领取未成功（业务码 {response?.Code}）");

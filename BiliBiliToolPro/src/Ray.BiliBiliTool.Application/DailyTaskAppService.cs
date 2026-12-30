@@ -11,6 +11,7 @@ using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Application.Diagnostics;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.DomainService.Interfaces;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 using Ray.BiliBiliTool.Infrastructure.Enums;
 
@@ -89,6 +90,7 @@ public class DailyTaskAppService(
                 if (!_dailyTaskOptions.IsEnable)
                 {
                     logger.LogInformation("已配置为关闭，跳过");
+                    TaskStepAccumulator.Record("每日任务", TaskStepStatus.Skipped, "配置未开启");
                     return;
                 }
 
@@ -101,7 +103,11 @@ public class DailyTaskAppService(
                 if (dailyTaskInfo is not null)
                     await WatchAndShareVideo(dailyTaskInfo, ck, cancellationToken);
                 else
+                {
                     logger.LogWarning("每日任务状态未知，跳过观看和分享，继续其他独立步骤");
+                    TaskStepAccumulator.Record("观看视频", TaskStepStatus.Skipped, "每日状态查询失败，未执行");
+                    TaskStepAccumulator.Record("分享视频", TaskStepStatus.Skipped, "每日状态查询失败，未执行");
+                }
 
                 cancellationToken.ThrowIfCancellationRequested();
                 await AddCoins(userInfo, ck, cancellationToken);
@@ -137,7 +143,7 @@ public class DailyTaskAppService(
     /// </summary>
     /// <param name="ck">BiliBili cookie containing authentication credentials</param>
     /// <returns>Daily task status including watch, share, and coin donation completion state</returns>
-    [TaskInterceptor(rethrowWhenException: false)]
+    [TaskInterceptor("查询每日任务状态", rethrowWhenException: false)]
     private async Task<DailyTaskInfo> GetDailyTaskStatus(BiliCookie ck)
     {
         return await accountDomainService.GetDailyTaskStatus(ck);
@@ -151,13 +157,15 @@ public class DailyTaskAppService(
     /// </summary>
     /// <param name="dailyTaskInfo">Current task status used to determine which operations are needed</param>
     /// <param name="ck">BiliBili cookie containing authentication credentials</param>
-    [TaskInterceptor("观看、分享视频", rethrowWhenException: false)]
+    [TaskInterceptor("观看、分享视频", rethrowWhenException: false, recordResult: false)]
     private async Task WatchAndShareVideo(DailyTaskInfo dailyTaskInfo, BiliCookie ck, CancellationToken cancellationToken = default)
     {
         // Configuration-driven conditional: skip if both watch and share are disabled
         if (!_dailyTaskOptions.IsWatchVideo && !_dailyTaskOptions.IsShareVideo)
         {
             logger.LogInformation("已配置为关闭，跳过任务");
+            TaskStepAccumulator.Record("观看视频", TaskStepStatus.Skipped, "配置未开启");
+            TaskStepAccumulator.Record("分享视频", TaskStepStatus.Skipped, "配置未开启");
             return;
         }
 
@@ -183,6 +191,7 @@ public class DailyTaskAppService(
                 "已达到停止投币等级 Lv.{level}，跳过投币",
                 _dailyTaskOptions.EffectiveCoinDonationStopLevel
             );
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "账号已达到配置的停止投币等级");
             return;
         }
 
@@ -204,6 +213,8 @@ public class DailyTaskAppService(
             catch (Exception exception)
             {
                 TaskExecutionFailureScope.MarkFailed();
+                TaskStepAccumulator.Record("专栏投币", TaskStepStatus.Failed,
+                    TaskStepAccumulator.DescribeException(exception));
                 logger.LogWarning("专栏投币未完成（{error}），转入视频投币并保留失败记录", exception.GetType().Name);
             }
             cancellationToken.ThrowIfCancellationRequested();
@@ -227,7 +238,7 @@ public class DailyTaskAppService(
     /// </summary>
     /// <param name="userInfo">User account information including VIP status</param>
     /// <param name="ck">BiliBili cookie containing authentication credentials</param>
-    [TaskInterceptor("领取大会员福利", rethrowWhenException: false)]
+    [TaskInterceptor("领取大会员福利", rethrowWhenException: false, recordResult: false)]
     private async Task ReceiveVipPrivilege(UserInfo userInfo, BiliCookie ck)
     {
         var suc = await vipPrivilegeDomainService.ReceiveVipPrivilege(userInfo, ck);
@@ -239,6 +250,7 @@ public class DailyTaskAppService(
             {
                 await accountDomainService.LoginByCookie(ck);
             }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 logger.LogError("领取福利成功，但之后刷新用户信息时异常，信息：{msg}", ex.Message);

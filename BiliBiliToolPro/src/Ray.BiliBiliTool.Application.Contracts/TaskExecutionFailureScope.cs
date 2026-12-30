@@ -1,15 +1,19 @@
+using Ray.BiliBiliTool.Domain.Tasks;
+
 namespace Ray.BiliBiliTool.Application.Contracts;
 
-// Intercepted failures must survive exception suppression without retaining exception details.
 public sealed class TaskExecutionFailureScope : IDisposable
 {
     private static readonly AsyncLocal<TaskExecutionFailureScope?> Current = new();
     private readonly TaskExecutionFailureScope? _parent = Current.Value;
+    private readonly TaskStepAccumulator _steps = new();
     private int _failureCount;
 
     public TaskExecutionFailureScope() => Current.Value = this;
 
-    public bool HasFailures => Volatile.Read(ref _failureCount) > 0;
+    public bool HasFailures => Volatile.Read(ref _failureCount) > 0 || _steps.HasFailures;
+
+    public string? Summary => _steps.Summary;
 
     public static void MarkFailed()
     {
@@ -17,5 +21,9 @@ public sealed class TaskExecutionFailureScope : IDisposable
             Interlocked.Increment(ref scope._failureCount);
     }
 
-    public void Dispose() => Current.Value = _parent;
+    public void Dispose()
+    {
+        _steps.Dispose();
+        Current.Value = _parent;
+    }
 }

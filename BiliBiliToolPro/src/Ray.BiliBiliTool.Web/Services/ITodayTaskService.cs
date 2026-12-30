@@ -5,6 +5,7 @@ namespace Ray.BiliBiliTool.Web.Services;
 /// <summary>页面上单个检查项的展示数据</summary>
 public sealed class TodayTaskItemDto
 {
+    public string? ExecutionSummary { get; set; }
     public string? ItemKey { get; init; }
     public required string DisplayName { get; init; }
     public required TodayTaskItemState State { get; init; }

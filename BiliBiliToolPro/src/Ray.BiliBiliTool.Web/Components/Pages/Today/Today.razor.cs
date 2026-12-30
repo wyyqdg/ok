@@ -20,6 +20,16 @@ public partial class Today : ComponentBase
     [Inject]
     private ISnackbar Snackbar { get; set; } = null!;
 
+    [Inject]
+    private IDialogService DialogService { get; set; } = null!;
+
+    private async Task ShowExecutionSummaryAsync(TodayTaskItemDto item)
+    {
+        if (!string.IsNullOrWhiteSpace(item.ExecutionSummary))
+            await DialogService.ShowMessageBoxAsync("执行摘要 · " + item.DisplayName, item.ExecutionSummary,
+                yesText: "关闭", options: new DialogOptions { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true });
+    }
+
     private List<AccountTodayTasksDto> _accounts = [];
     private bool _loadingLocal;
     private bool _busy;

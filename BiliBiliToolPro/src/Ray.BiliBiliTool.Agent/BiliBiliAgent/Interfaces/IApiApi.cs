@@ -273,7 +273,7 @@ public interface IApiApi
     /// </summary>
     [Headers("Referer: https://www.bilibili.com/", "Origin: https://www.bilibili.com", "dnt: 1")]
     [Get("/x/web-interface/ranking/v2?rid=0&type=all")]
-    Task<BiliApiResponse<Ranking>> GetRegionRankingVideosV2();
+    Task<BiliApiResponse<Ranking>> GetRegionRankingVideosV2(CancellationToken cancellationToken = default);
 
     #endregion
 

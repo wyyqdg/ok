@@ -45,14 +45,18 @@ public class MangaTaskAppService(
                 if (!mangaTaskOptions.CurrentValue.IsEnable)
                 {
                     logger.LogInformation("已配置为关闭，跳过");
+                    Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record("漫画任务",
+                        Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Skipped, "配置未开启");
                     return;
                 }
 
                 await SetCookiesAsync(ck, cancellationToken);
-                await Login(ck);
+                await Login(ck).WaitAsync(cancellationToken);
 
-                await MangaSign(ck);
-                await MangaRead(ck);
+                cancellationToken.ThrowIfCancellationRequested();
+                await MangaSign(ck).WaitAsync(cancellationToken);
+                cancellationToken.ThrowIfCancellationRequested();
+                await MangaRead(ck).WaitAsync(cancellationToken);
             }
         );
     }

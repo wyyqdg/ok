@@ -4,6 +4,117 @@
   "reference_repository": "kizunerwe/BiliBiliToolPro",
   "reference_revision": "2f89308eced07b16d0739bf2dc6a2652d11dffa2",
   "files": {
+    "src/Ray.BiliBiliTool.Application.Contracts/TaskExecutionFailureScope.cs": {
+      "kind": "modified",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "56c2127dbcf7eee54b9b0481c6e5ef908bbb8181fc51f964d7d96efca68865e3",
+      "upstream_sha256": "fdbd164d91848d2813b8e2cf29c7dacb36b4e49beb2c7a98f75538d1afb1fc2e"
+    },
+    "src/Ray.BiliBiliTool.Application/LiveLotteryTaskAppService.cs": {
+      "kind": "modified",
+      "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
+      "integrated_sha256": "dcfb165804077c8509fb13a7e2ee4a5b270669c7ac6a349e86b2d469c96516b2",
+      "upstream_sha256": "b5bfeb50fd4d2242f0b6adb07d144146626468c408ce35752d4b2d68e5ccfb89"
+    },
+    "src/Ray.BiliBiliTool.Application/MangaTaskAppService.cs": {
+      "kind": "modified",
+      "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
+      "integrated_sha256": "a3e60222f629943320aaf24a77aa700178d90e5d832202e2d724b91c846b2d38",
+      "upstream_sha256": "0f48cd2b49a7e8dd4cc5e0ef71802a5e73f73f96125605bf872d6fd35074831a"
+    },
+    "src/Ray.BiliBiliTool.Application/VipPrivilegeTaskAppService.cs": {
+      "kind": "modified",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "da144245f15ddf6b193ec9df44c1458d2969057e951175e5296dc788de85022f",
+      "upstream_sha256": "9729305b0cab752408b0c3b4fe980370eb180cb1c308a1ac65b99c1bc2892db0"
+    },
+    "src/Ray.BiliBiliTool.Domain/Tasks/TaskStepAccumulator.cs": {
+      "kind": "addition",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "a7fba488377e60c6160f913733d014d0ec8a411db65512273dd6dce0bc86bea3"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/RankingVideoCache.cs": {
+      "kind": "addition",
+      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients.",
+      "integrated_sha256": "e071da61ad078179ebb3f9f88d78a99e32822e1862bd28defffea72fdedd46f2"
+    },
+    "src/Ray.BiliBiliTool.DomainService/MangaDomainService.cs": {
+      "kind": "modified",
+      "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
+      "integrated_sha256": "23af2895c249a004956d99c613f18616c2f9dc8270801f173ccf1f9e99ff5893",
+      "upstream_sha256": "2e40da063db4c227277492c1dccd4c967fa5fe7e24f33e8e0fa76ad0577e8dc3"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Today/Today.razor": {
+      "kind": "modified",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "6c3e8ef1ff9a260e315480cde9beebc577fa866fa4e0634ec2366396bb652304",
+      "upstream_sha256": "d2ea7b1e4380e98e0408806ef8ed46e7b6721007c5f590bc840ef676acd40681"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Today/Today.razor.cs": {
+      "kind": "modified",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "4b1be5f0b423fc12feac65afeab07eb8364c2254e465d1488ce994aa755c7905",
+      "upstream_sha256": "58371c4f7691a4466cb214653a1d499783fca10e69b50b2f785e67691de442dc"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/ITodayTaskService.cs": {
+      "kind": "modified",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "f9cd3d5e3def98d7421a325dd4160dda93b27204d2a439d848cd607c7b8a9b0e",
+      "upstream_sha256": "74457f7116f91cbb27634a13f07fe8ec78c1ad456a4069a39e72209431ec0f36"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/TaskRecordWriter.cs": {
+      "kind": "modified",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "67c45c7c679e871c7abe8299d652a32d1487062c4fa6af37e217825925b9ceb5",
+      "upstream_sha256": "f9bcbff00127948186b037f62b464f8eab3ff3b7f17ae9ae1b9860d15b01b4b0"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/TodayTaskService.cs": {
+      "kind": "modified",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "ab07104bc9b7cdad8aa3be942b172b9f2b81a66559cbdba590f403a97b43d22b",
+      "upstream_sha256": "8e7731f85c7f9cc4fec19b57b8a09530fbabe2cdfec002862866a72ee842e38c"
+    },
+    "test/Ray.BiliBiliTool.Application.UnitTests/TaskStepSummaryEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "3a54f80c256fb6a91f80f02af827fb0ccb1d65c7d275b9bf3645c2aec6072cda"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/CrossDayCoinScanEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics.",
+      "integrated_sha256": "14c9be5c65de74942d5c7924424484bf9a221fd1fec30685941d8c478a44bea9"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveOutcomeEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
+      "integrated_sha256": "9f6889f1c6abb3952d9356da34c1f6173f397dea9bb14d1854fed134bdaa0b28"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/MangaOutcomeEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
+      "integrated_sha256": "620ce94568de7181902e89021341e1271a2faa0b4dd903a25dee3437f3115d43"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/RankingCacheEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients.",
+      "integrated_sha256": "fc74a46d3bcf47acf65e9c7ac9eb27aae39dd042f5fbc858aefa1ed5bc3c992b"
+    },
+    "test/Ray.BiliBiliTool.Web.ComponentTests/TaskStepSummaryEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "656c8c03f205a94264a4c64eeca1cff09b4ca571a6875517bcd0daab0c08e12a"
+    },
+    "test/Ray.BiliBiliTool.Web.IntegrationTests/TaskRecordWriterTests.cs": {
+      "kind": "modified",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "5c22b9109011c0581c4b34f0de082a749cac36e5854be1e7aa6163c562b620c3",
+      "upstream_sha256": "860ddc237d35171b80f0c9267da0235c70bc121eebe24ebcc37f70bb3c0fe864"
+    },
+    "test/Ray.BiliBiliTool.Web.UnitTests/TaskRecoveryOutcomeEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "e035959ba65716826118b3d24b2cd9d6e39b3bfd169c2480ea25cd36584f130a"
+    },
     "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/Video/VideoDetail.cs": {
       "kind": "modified",
       "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
@@ -12,8 +123,8 @@
     },
     "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/IApiApi.cs": {
       "kind": "modified",
-      "reason": "Add a per-video share Referer and optional cancellation parameters for video heartbeat and charge requests.",
-      "integrated_sha256": "4d2e5b4ac7a4a8de51b2f626ef54b71fe882a76978f5520d8472da56b31dd400",
+      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients.",
+      "integrated_sha256": "8f1a3a158064d8c7b1676f4e593eefa70118a94accbff914d962f51c3f4b60b0",
       "upstream_sha256": "ce318bd90dc5e1688991030d080b1118a62c6adb04834e46ff67755127898144"
     },
     "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/IGaiaApi.cs": {
@@ -138,14 +249,14 @@
     },
     "src/Ray.BiliBiliTool.Application/Attributes/TaskInterceptorAttribute.cs": {
       "kind": "modified",
-      "reason": "Never swallow cancellation in best-effort task steps; retain the existing per-flow failure scope.",
-      "integrated_sha256": "54bc9487a447138cf772db058111de9b2299feb515faef4a60ffe9021bfc2697",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "0cd71763ffa2b7061107ea310a528fb67f7b46447e10618ea1e5d4f0a6004ef5",
       "upstream_sha256": "ae19c81fdf3d294f8edaa403ba7ad5a435acd3c63351f12d0f8d90c90c87fc19"
     },
     "src/Ray.BiliBiliTool.Application/BaseMultiAccountsAppService.cs": {
       "kind": "modified",
-      "reason": "Keep optional bounded account delays and stage missing device-cookie updates on an isolated UID-checked copy before persisting.",
-      "integrated_sha256": "513d293287a1c999918a7c96d69c651b6c9b2363beb2d34bede2994684f87892",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "b57a1f872158c08347c9227c803e4cdec124a88401fedbd8efd6bc036a0bf9e2",
       "upstream_sha256": "44c2445e8f7a6ea846d13f718b0eba773fc5721faa24df1b86aa4f2f4783a36a"
     },
     "src/Ray.BiliBiliTool.Application/ChargeTaskAppService.cs": {
@@ -156,8 +267,8 @@
     },
     "src/Ray.BiliBiliTool.Application/DailyTaskAppService.cs": {
       "kind": "modified",
-      "reason": "Propagate cancellation; continue independent steps after unknown task status or article failure without concealing the failure.",
-      "integrated_sha256": "73898091ab9b4d998fc940a3b3fb83419d77f6d2dd2f3ed40a6ae5c376d9a526",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "a314c1a25e4ed0c84a2f0fecb5610b55040f94563ecaa1ca17d2fdd42381994a",
       "upstream_sha256": "0d2fc0e1681f7550bd3dc07aee2d64fa7a122595934bf641cae440bd3d711297"
     },
     "src/Ray.BiliBiliTool.Application/VipBigPointAppService.cs": {
@@ -198,14 +309,14 @@
     },
     "src/Ray.BiliBiliTool.DomainService/DonateCoinDomainService.cs": {
       "kind": "modified",
-      "reason": "Guard opt-in pre-donation playback/favorite and persistent configured-UP scan; retain limits/fallbacks and reset account-specific caches.",
-      "integrated_sha256": "376c891953cecff92f0cd27d61c7880ec6bad082eef385a01682cf51a33a1222",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "22616c8ac33548b377a9b2952e0f56de57a27f2a5742bc2b2faa12314a68d875",
       "upstream_sha256": "84afda0f4aa8b1cb2ece2272d4fbec32466d64a62d24adf80c219a91e3733bde"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/CoinSelectionStateStore.cs": {
       "kind": "addition",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "77238a07919876e802966be76cbe360fc3964f05015b6dcd1f9afefc2b5570f0"
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics.",
+      "integrated_sha256": "73a098fe589beed8d58ad4d6cc53b642cfee52317a76825daacdc13f8516700e"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/EnhancementDelay.cs": {
       "kind": "addition",
@@ -219,8 +330,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PersistentCoinCandidateService.cs": {
       "kind": "addition",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "60e56813962e6acccdeea84e90597cc3c69f4bc59124d35fbeeacb164ca9e25e"
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics.",
+      "integrated_sha256": "2627413e4c61eb7f2fdbdca45066b598b2f21f3ba1604d069bcbb928b0862afe"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PlaybackSessionService.cs": {
       "kind": "addition",
@@ -239,8 +350,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/Extensions/ServiceCollectionExtensions.cs": {
       "kind": "modified",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "cc246062df643862f3742a252f06624da5b0532309b49f197e04d54bebc7244b",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "ac3e66722c3fa9c6e11839a33a72950addccac159da88093701f3c920947fa39",
       "upstream_sha256": "764a7889e2806a75e6d6f6124d65c4476609d51d318ffa19f7e3e85f4b5675a6"
     },
     "src/Ray.BiliBiliTool.DomainService/Interfaces/IChargeDomainService.cs": {
@@ -257,14 +368,14 @@
     },
     "src/Ray.BiliBiliTool.DomainService/Interfaces/IVideoDomainService.cs": {
       "kind": "modified",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "1a1e314761e253177aee6d0cf7aca3a45035a8ac0c204e667054d146e6919334",
+      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients.",
+      "integrated_sha256": "8688ca404b4774c4ae95cba8f9aaeb1d4ece6ee2af89cf4cad99b05528918aed",
       "upstream_sha256": "5d84d4cb7806dd6b43bba9d0bda9a00f4b02fd47b7f8767da9846fa28c5ca51f"
     },
     "src/Ray.BiliBiliTool.DomainService/LiveDomainService.cs": {
       "kind": "modified",
-      "reason": "Correctly parse live Set-Cookie headers, require valid account-specific device cookies, skip disabled preflight and recognize variable lottery pendants.",
-      "integrated_sha256": "35f7a4a6602ac41a0096c00feb03f75ddb2a0874a52abc3095d332520c3e30da",
+      "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
+      "integrated_sha256": "cd6b3dc048a0febc80c731d0f8783e8b847485557fae45f18634c83bad191391",
       "upstream_sha256": "37334b5eaf0cf85b1b2f54f69d0898f67c155dbc63eb8a6d08a125d567f7a1a9"
     },
     "src/Ray.BiliBiliTool.DomainService/LiveFansMedalTaskRunner.cs": {
@@ -281,14 +392,14 @@
     },
     "src/Ray.BiliBiliTool.DomainService/VideoDomainService.cs": {
       "kind": "modified",
-      "reason": "Keep opt-in playback routing; validate source and heartbeat responses, avoid disabled requests, and attach the current video share Referer.",
-      "integrated_sha256": "0cc2205250a5591453f17be29462a272f5aba3cd3cbeaec653b96bc92de4e1f2",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "5935df7faa29792690b680f734cbdf1e3f62c181c993a899e31966b0a554443b",
       "upstream_sha256": "5d34f59458a1ffbb6e4e504f167bb669cd83e324129eed3e555020c8fa509c68"
     },
     "src/Ray.BiliBiliTool.DomainService/VipPrivilegeDomainService.cs": {
       "kind": "modified",
-      "reason": "Attempt both membership benefits and distinguish already claimed, confirmed success and true failure.",
-      "integrated_sha256": "11a0df41a996980f3b1b10294eb38342198d08ccb21f58298a4af89a41d80d4b",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "4e47eecb4c94d267e3c17a38f18416d1fa2d3ac96e1745ce49a8992c13653a42",
       "upstream_sha256": "d7618d1b2da21c9b0abd2843e8f1722242418391b3c17e904ed876498da1791a"
     },
     "src/Ray.BiliBiliTool.Infrastructure/Cookie/CookieInfo.cs": {
@@ -373,8 +484,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskRecoveryExecutor.cs": {
       "kind": "modified",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "1d915e7dd9c11e1dbd6b7ed405f26cbce742038647b2c4fd16e9e447652edd55",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "775d9fc50773fa54e55f1b6c44485ee4f6222c608c6abfa0d0e201d054c55748",
       "upstream_sha256": "b331afcf11419e1b05006a3a08e7c72c465cc99c373437f66f96b87e2a70e0f4"
     },
     "src/Ray.BiliBiliTool.Web/appsettings.json": {
@@ -410,8 +521,8 @@
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/TaskOutcomeEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "0e1374cff4bc65568283480235bd6d46800d8dd8d5d954d916aa36799d738858"
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
+      "integrated_sha256": "5c047f783dec91a0cb9ea6cd243e57762b4be6b8234c65c61374737b299ac45e"
     },
     "test/Ray.BiliBiliTool.Config.UnitTests/BiliEnhancementOptionsTests.cs": {
       "kind": "addition",
@@ -430,8 +541,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CoinSelectionEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "b40a5149f45ba84a6fc242b87dd639e97b7522174a7c99f9bb8a219629959aa8"
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics.",
+      "integrated_sha256": "92c81abfe7ef7c6100bc2ad84112caa2ab2296f28b485bace52975ad9c1c22bf"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CookiePersistenceEnhancementTests.cs": {
       "kind": "addition",

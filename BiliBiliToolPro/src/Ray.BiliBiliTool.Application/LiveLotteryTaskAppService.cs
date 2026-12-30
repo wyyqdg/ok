@@ -65,7 +65,7 @@ public class LiveLotteryTaskAppService(
         await accountDomainService.LoginByCookie(ck);
     }
 
-    [TaskInterceptor("抽奖")]
+    [TaskInterceptor("抽奖", rethrowWhenException: false)]
     private async Task LotteryTianXuan(BiliCookie ck)
     {
         await liveDomainService.TianXuan(ck);
@@ -81,6 +81,8 @@ public class LiveLotteryTaskAppService(
         else
         {
             logger.LogInformation("配置未开启，跳过");
+            Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record("自动分组关注的主播",
+                Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Skipped, "配置未开启");
         }
     }
 }

@@ -165,7 +165,7 @@ jobs:
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "BiliTool 与贴吧 · Linux $VERSION" \
-              --notes "本版补齐任务失败与取消传播、分享页面 Referer、设备 Cookie 精确保存、直播心跳链恢复及天选挂件兼容。B 币券充电默认关闭，必须明确填写接收 UID，不再隐式使用预设对象；留言失败不会触发重复充电。升级后先核对充电设置，已有配置不会被擅自覆盖。BiliTool 基于官方 b7fa477，保留原有网页面板与贴吧；按模块参考 kizunerwe@2f89308，增加默认关闭的 TV 授权剧集流程、UP 友好播放会话、专用收藏夹、配置 UP 扫描断点及多账号等待。凭据按 UID 隔离，服务端未确认时如实失败；不宣称保证播放统计或积分到账。所有有意修改与新增源文件逐个哈希审计，其余上游逐文件校验。程序包自带 .NET，无需服务器编译。x86_64 选 x64，aarch64 选 arm64。升级前停服备份 config/，旧 Node 网关请停用。[补丁说明、部署与升级](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
+              --notes "本版接入漫画/直播剩余错误判定、逐步骤执行摘要、5分钟排行榜缓存和配置UP跨天增量扫描。沿用原网页面板、原任务开关与贴吧，不新增独立页面。请求失败不冒充已签到，查询失败不盲目创建直播分组；摘要区分成功、跳过和失败，失败不会被后续成功覆盖。排行榜失败仅冷却30秒，取消不缓存；扫描保留4页预算，仅对已确认的历史范围启用增量，总数不变仍探测最新页，未确认候选不永久拉黑。BiliTool仍基于官方b7fa477，选择性参考kizunerwe@2f89308，不切换旧框架。原有TV授权、UP友好播放、专用收藏和扫描增强默认关闭，升级不自动启用；充电必须明确填写目标UID。所有改动逐文件哈希审计，测试使用合成账号，不保证平台接口、播放统计或积分到账。程序包自带.NET，无需电脑或服务器编译。x86_64选x64，aarch64选arm64。升级前停服备份并保留整个config/。[补丁说明、部署与升级](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
           fi
           gh release upload "$tag" --clobber bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz SHA256SUMS
           gh release edit "$tag" --draft=false --latest

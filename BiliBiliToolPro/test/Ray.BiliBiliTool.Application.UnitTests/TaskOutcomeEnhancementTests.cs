@@ -66,7 +66,9 @@ public class TaskOutcomeEnhancementTests
         var service = new DailyTaskAppService(NullLogger<DailyTaskAppService>.Instance, account, video, article, coins,
             vip, Monitor(new DailyTaskOptions { IsEnable = true, IsDonateCoinForArticle = articleFailure }), null!,
             configuration, new CookieStrFactory<BiliCookie>(configuration), new Guard());
-        await Assert.ThrowsAsync<InvalidOperationException>(() => service.DoTaskForAccountAsync(123));
+        var failure = await Assert.ThrowsAsync<InvalidOperationException>(() => service.DoTaskForAccountAsync(123));
+        Assert.Contains(articleFailure ? "专栏投币" : "查询每日任务状态", failure.Message);
+        Assert.Contains("步骤：", failure.Message);
         Assert.Equal(new[] { "coins", "vip" }, calls);
     }
 

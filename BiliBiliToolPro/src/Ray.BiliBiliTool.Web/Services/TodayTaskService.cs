@@ -160,6 +160,9 @@ public class TodayTaskService(
                             State = evaluated.State,
                             StateText = pending ? "检测中" : Describe(evaluated.State),
                             Message = pending ? null : evaluated.Message,
+                            ExecutionSummary = taskRecords.LastOrDefault(record =>
+                                record.TaskItemKey is null || record.TaskItemKey == item.ItemKey)?.Message is { } summary
+                                && summary.StartsWith("步骤：", StringComparison.Ordinal) ? summary : null,
                             CompletedAt = evaluated.CompletedAt,
                             AutoAttempts = evaluated.AutoAttempts,
                             AttemptedToday = taskRecords.Count > 0,
@@ -356,13 +359,23 @@ public class TodayTaskService(
     )
     {
         string? error = null;
+        using var steps = new Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator();
         try
         {
             await recoveryExecutor.ExecuteAsync(userId, task, item, cancellationToken);
+            if (steps.Results.Count == 0)
+                Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record(item.DisplayName,
+                    Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Succeeded, "执行接口已返回，实际完成以平台状态为准");
+            if (steps.HasFailures) error = steps.Summary;
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
-            error = ex.Message;
+            if (!steps.HasFailures)
+                Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record(item.DisplayName,
+                    Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Failed,
+                    Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.DescribeException(ex));
+            error = steps.Summary;
         }
 
         // 记录写入交给 ITaskRecordWriter：它内部会吞掉写库异常。
@@ -372,13 +385,13 @@ public class TodayTaskService(
             task.TaskKey,
             item.ItemKey,
             error is null ? TaskRecordStatus.Success : TaskRecordStatus.Failed,
-            error,
+            steps.Summary,
             trigger,
             cancellationToken
         );
 
         return error is null
-            ? new TaskRedoResultDto(true, $"{item.DisplayName}：执行完成")
+            ? new TaskRedoResultDto(true, $"{item.DisplayName}：执行结束，请查看执行摘要及平台确认状态")
             : new TaskRedoResultDto(false, $"{item.DisplayName}：{error}");
     }
 

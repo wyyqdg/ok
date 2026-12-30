@@ -4,6 +4,8 @@ using Ray.BiliBiliTool.Agent;
 using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Config.Options;
+using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 
@@ -52,25 +54,17 @@ public class TaskRecoveryExecutor(
 
             case "Watch":
             {
-                var video = await videoDomainService.GetRandomVideoForWatchAndShare(ck);
+                var video = await videoDomainService.GetRandomVideoForWatchAndShare(ck, cancellationToken);
                 await videoDomainService.WatchVideo(video, ck, cancellationToken);
                 break;
             }
 
             case TaskCatalog.ShareItemKey:
             {
-                var video = await videoDomainService.GetRandomVideoForWatchAndShare(ck);
-                try
-                {
-                    await videoDomainService.OpenVideo(video, ck);
-                }
-                catch (Exception ex)
-                {
-                    // 打开失败不阻断分享，与 WatchAndShareVideo 里既有行为保持一致
-                    logger.LogWarning(ex, "补做分享前打开视频失败");
-                }
-
-                await videoDomainService.ShareVideo(video, ck);
+                var video = await videoDomainService.GetRandomVideoForWatchAndShare(ck, cancellationToken);
+                if (!await videoDomainService.OpenVideo(video, ck, cancellationToken))
+                    throw new BiliBusinessException("补做分享前打开视频未获确认，未继续分享");
+                await videoDomainService.ShareVideo(video, ck, cancellationToken);
                 break;
             }
 
@@ -83,6 +77,7 @@ public class TaskRecoveryExecutor(
                     if (donationOptions.ShouldSkipCoinDonation(account.Level_info?.Current_level))
                     {
                         logger.LogInformation("已达到停止投币等级，跳过补做投币");
+                        TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "账号已达到配置的停止投币等级");
                         break;
                     }
                 }

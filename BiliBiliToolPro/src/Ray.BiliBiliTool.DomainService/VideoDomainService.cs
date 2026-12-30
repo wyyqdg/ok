@@ -8,6 +8,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.Video;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Dtos;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 
@@ -21,7 +22,8 @@ public class VideoDomainService(
     IOptionsMonitor<DailyTaskOptions> dailyTaskOptions,
     IApiApi apiApi,
     Ray.BiliBiliTool.DomainService.Enhancements.IPlaybackSessionService? playbackSession = null,
-    Ray.BiliBiliTool.DomainService.Enhancements.IFavoriteCollectionService? favoriteCollection = null
+    Ray.BiliBiliTool.DomainService.Enhancements.IFavoriteCollectionService? favoriteCollection = null,
+    Ray.BiliBiliTool.DomainService.Enhancements.RankingVideoCache? rankingCache = null
 ) : IVideoDomainService
 {
     private readonly DailyTaskOptions _dailyTaskOptions = dailyTaskOptions.CurrentValue;
@@ -48,19 +50,21 @@ public class VideoDomainService(
     /// 从排行榜获取随机视频
     /// </summary>
     /// <returns></returns>
-    public async Task<RankingInfo> GetRandomVideoOfRanking()
-    {
-        var apiResponse = await apiApi.GetRegionRankingVideosV2();
-        if (apiResponse?.Code != 0 || apiResponse.Data?.List is not { Count: > 0 })
-        {
-            throw new BiliBusinessException(
-                $"获取排行榜失败或列表为空（业务码 {apiResponse?.Code}）"
-            );
-        }
+    public Task<RankingInfo> GetRandomVideoOfRanking() => GetRandomVideoOfRanking(CancellationToken.None);
 
+    public async Task<RankingInfo> GetRandomVideoOfRanking(CancellationToken cancellationToken)
+    {
+        async Task<IReadOnlyList<RankingInfo>> LoadAsync(CancellationToken token)
+        {
+            var response = await apiApi.GetRegionRankingVideosV2(token);
+            if (response?.Code != 0 || response.Data?.List is not { Count: > 0 })
+                throw new BiliBusinessException($"获取排行榜失败或列表为空（业务码 {response?.Code}）");
+            return response.Data.List;
+        }
+        var videos = rankingCache is null ? await LoadAsync(cancellationToken)
+            : await rankingCache.GetOrLoadAsync(LoadAsync, cancellationToken);
         logger.LogDebug("获取排行榜成功");
-        var data = apiResponse.Data.List[Random.Shared.Next(apiResponse.Data.List.Count)];
-        return data;
+        return videos[Random.Shared.Next(videos.Count)];
     }
 
     public async Task<UpVideoInfo?> GetRandomVideoOfUp(long upId, int total, BiliCookie ck)
@@ -121,22 +125,58 @@ public class VideoDomainService(
         cancellationToken.ThrowIfCancellationRequested();
         var watch = _dailyTaskOptions.IsWatchVideo && !dailyTaskStatus.Watch;
         var share = _dailyTaskOptions.IsShareVideo && !dailyTaskStatus.Share;
+        if (!watch)
+            TaskStepAccumulator.Record("观看视频", TaskStepStatus.Skipped, dailyTaskStatus.Watch ? "B 站已确认今日完成" : "配置未开启");
+        if (!share)
+            TaskStepAccumulator.Record("分享视频", TaskStepStatus.Skipped, dailyTaskStatus.Share ? "B 站已确认今日完成" : "配置未开启");
         if (!watch && !share)
         {
             logger.LogInformation("观看和分享已完成或已关闭，跳过选源和请求");
             return;
         }
 
-        var video = await GetRandomVideoForWatchAndShare(cookie);
+        VideoInfoDto video;
+        try
+        {
+            video = await GetRandomVideoForWatchAndShare(cookie, cancellationToken);
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception exception)
+        {
+            TaskStepAccumulator.Record("视频选源", TaskStepStatus.Failed, TaskStepAccumulator.DescribeException(exception));
+            throw;
+        }
         cancellationToken.ThrowIfCancellationRequested();
         logger.LogInformation("【随机视频】{title}", video.Title);
         if (watch)
-            await WatchVideo(video, cookie, cancellationToken);
+        {
+            try
+            {
+                await WatchVideo(video, cookie, cancellationToken);
+                TaskStepAccumulator.Record("观看视频", TaskStepStatus.Succeeded, "播放上报接口已确认，实际经验以 B 站记录为准");
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception exception)
+            {
+                TaskStepAccumulator.Record("观看视频", TaskStepStatus.Failed, TaskStepAccumulator.DescribeException(exception));
+                if (share) TaskStepAccumulator.Record("分享视频", TaskStepStatus.Skipped, "观看未获确认，未继续分享");
+                throw;
+            }
+        }
         if (share)
         {
-            if (!watch && !await OpenVideo(video, cookie, cancellationToken))
-                throw new BiliBusinessException("打开视频失败，未继续分享");
-            await ShareVideo(video, cookie, cancellationToken);
+            try
+            {
+                if (!watch && !await OpenVideo(video, cookie, cancellationToken))
+                    throw new BiliBusinessException("打开视频失败，未继续分享");
+                await ShareVideo(video, cookie, cancellationToken);
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception exception)
+            {
+                TaskStepAccumulator.Record("分享视频", TaskStepStatus.Failed, TaskStepAccumulator.DescribeException(exception));
+                throw;
+            }
         }
     }
 
@@ -209,7 +249,7 @@ public class VideoDomainService(
     public Task ShareVideo(VideoInfoDto videoInfo, BiliCookie cookie) =>
         ShareVideo(videoInfo, cookie, CancellationToken.None);
 
-    private async Task ShareVideo(VideoInfoDto videoInfo, BiliCookie cookie, CancellationToken cancellationToken)
+    public async Task ShareVideo(VideoInfoDto videoInfo, BiliCookie cookie, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!long.TryParse(videoInfo.Aid, out var aid) || aid <= 0)
@@ -224,6 +264,7 @@ public class VideoDomainService(
         if (response?.Code == -403)
         {
             logger.LogWarning("视频分享被-403拒绝（账号级风控标记），跳过当日分享，aid：{aid}", aid);
+            TaskStepAccumulator.Record("分享视频", TaskStepStatus.Skipped, "接口返回 -403，本次不重试；未认定今日分享已完成");
             return;
         }
         if (response?.Code != 0)
@@ -232,12 +273,13 @@ public class VideoDomainService(
             throw new BiliBusinessException($"视频分享失败（业务码 {response?.Code}），本次不重试");
         }
         logger.LogInformation("视频分享成功（接口已确认），实际经验以 B 站记录为准");
+        TaskStepAccumulator.Record("分享视频", TaskStepStatus.Succeeded, "分享接口已确认，实际经验以 B 站记录为准");
     }
 
     public Task<bool> OpenVideo(VideoInfoDto videoInfo, BiliCookie cookie) =>
         OpenVideo(videoInfo, cookie, CancellationToken.None);
 
-    private async Task<bool> OpenVideo(VideoInfoDto videoInfo, BiliCookie ck, CancellationToken cancellationToken)
+    public async Task<bool> OpenVideo(VideoInfoDto videoInfo, BiliCookie ck, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var request = new UploadVideoHeartbeatRequest
@@ -276,15 +318,19 @@ public class VideoDomainService(
     /// 获取一个视频用来观看并分享
     /// </summary>
     /// <returns></returns>
-    public async Task<VideoInfoDto> GetRandomVideoForWatchAndShare(BiliCookie ck)
+    public Task<VideoInfoDto> GetRandomVideoForWatchAndShare(BiliCookie ck) =>
+        GetRandomVideoForWatchAndShare(ck, CancellationToken.None);
+
+    public async Task<VideoInfoDto> GetRandomVideoForWatchAndShare(BiliCookie ck, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         //先从配置的或关注的up中取
-        var video = await GetRandomVideoOfFollowingUps(ck);
+        var video = await GetRandomVideoOfFollowingUps(ck).WaitAsync(cancellationToken);
         if (video != null)
             return video;
 
         //然后从排行榜中取
-        var t = await GetRandomVideoOfRanking();
+        var t = await GetRandomVideoOfRanking(cancellationToken);
         return new VideoInfoDto
         {
             Aid = t.Aid.ToString(),

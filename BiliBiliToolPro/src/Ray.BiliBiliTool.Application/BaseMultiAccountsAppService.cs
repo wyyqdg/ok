@@ -5,6 +5,7 @@ using Ray.BiliBiliTool.Agent;
 using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
@@ -47,15 +48,16 @@ public abstract class BaseMultiAccountsAppService(
             }
             logger.LogInformation("######### 账号 {num} #########" + Environment.NewLine, i);
             var ck = cookieStrFactory.GetCookie(i);
+            using var failureScope = new TaskExecutionFailureScope();
             try
             {
                 await cookieTaskGuard.EnsureValidAsync(ck.UserId, ck.ToString(), cancellationToken);
-                using var failureScope = new TaskExecutionFailureScope();
                 await DoTaskAccountAsync(ck, cancellationToken);
+                logger.LogInformation("【执行摘要】{summary}", failureScope.Summary);
                 await WriteRecordAsync(
                     ck,
                     failureScope.HasFailures ? TaskRecordStatus.Failed : TaskRecordStatus.Success,
-                    failureScope.HasFailures ? "任务检查项执行失败，请查看面板执行记录" : null,
+                    failureScope.Summary,
                     TaskRecordTrigger.Scheduled,
                     cancellationToken
                 );
@@ -68,10 +70,13 @@ public abstract class BaseMultiAccountsAppService(
             {
                 //ignore
                 logger.LogWarning("异常：{msg}", e);
+                if (!failureScope.HasFailures || failureScope.Summary is null)
+                    TaskStepAccumulator.Record("任务执行", TaskStepStatus.Failed,
+                        TaskStepAccumulator.DescribeException(e));
                 await WriteRecordAsync(
                     ck,
                     TaskRecordStatus.Failed,
-                    e.Message,
+                    failureScope.Summary,
                     TaskRecordTrigger.Scheduled,
                     cancellationToken
                 );
@@ -97,7 +102,7 @@ public abstract class BaseMultiAccountsAppService(
                 using var failureScope = new TaskExecutionFailureScope();
                 await DoTaskAccountAsync(ck, cancellationToken);
                 if (failureScope.HasFailures)
-                    throw new InvalidOperationException("任务检查项执行失败，请查看面板执行记录");
+                    throw new InvalidOperationException(failureScope.Summary ?? "任务检查项执行失败，请查看面板执行记录");
                 return;
             }
         }

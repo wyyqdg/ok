@@ -59,7 +59,7 @@ public class TaskRecordWriter(
                     TaskItemKey = taskItemKey,
                     RecordDate = TodayDateKey(),
                     Status = status,
-                    Message = Truncate(message, 512),
+                    Message = message is null ? null : Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.CleanText(message),
                     Trigger = trigger,
                 }
             );
@@ -77,6 +77,4 @@ public class TaskRecordWriter(
         }
     }
 
-    private static string? Truncate(string? value, int max) =>
-        value is null || value.Length <= max ? value : value[..max];
 }

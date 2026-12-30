@@ -72,7 +72,7 @@ public class VipPrivilegeTaskAppService(
     /// <summary>
     /// 每月领取大会员福利
     /// </summary>
-    [TaskInterceptor("领取", rethrowWhenException: false)]
+    [TaskInterceptor("领取", rethrowWhenException: false, recordResult: false)]
     private async Task ReceiveVipPrivilege(UserInfo userInfo, BiliCookie ck)
     {
         var suc = await vipPrivilegeDomainService.ReceiveVipPrivilege(userInfo, ck);
@@ -84,6 +84,7 @@ public class VipPrivilegeTaskAppService(
             {
                 await accountDomainService.LoginByCookie(ck);
             }
+            catch (OperationCanceledException) { throw; }
             catch (Exception ex)
             {
                 logger.LogError("领取福利成功，但之后刷新用户信息时异常，信息：{msg}", ex.Message);

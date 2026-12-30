@@ -9,6 +9,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.Video;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using UpInfoDto = Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.UpInfo.UpInfo;
 
@@ -66,12 +67,16 @@ public class DonateCoinDomainService(
         catch (InvalidOperationException ex)
         {
             logger.LogWarning("获取今日已投币数失败，跳过本次投币：{message}", ex.Message);
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "今日投币数量查询失败，未执行投币");
             return;
         }
 
         int protectedCoins = _dailyTaskOptions.NumberOfProtectedCoins;
         if (needCoins <= 0)
+        {
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "今日目标已完成或目标数量为零");
             return;
+        }
 
         //投币前硬币余额
         decimal coinBalance;
@@ -82,6 +87,7 @@ public class DonateCoinDomainService(
         catch (InvalidOperationException ex)
         {
             logger.LogWarning("获取硬币余额失败，跳过本次投币：{message}", ex.Message);
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "硬币余额查询失败，未执行投币");
             return;
         }
 
@@ -94,12 +100,14 @@ public class DonateCoinDomainService(
         if (coinBalance <= 0)
         {
             logger.LogInformation("因硬币余额不足，今日暂不执行投币任务");
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "硬币余额不足");
             return;
         }
 
         if (coinBalance <= protectedCoins)
         {
             logger.LogInformation("因硬币余额达到或低于保留值，今日暂不执行投币任务");
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "余额达到保留值，未使用受保护硬币");
             return;
         }
 
@@ -164,17 +172,29 @@ public class DonateCoinDomainService(
         }
 
         if (success == needCoins)
+        {
             logger.LogInformation("视频投币任务完成");
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Succeeded, $"接口已确认 {success} 次投币");
+        }
         else
+        {
             logger.LogInformation("投币尝试超过10次，已终止");
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Failed, $"已确认 {success}/{needCoins} 次投币，已停止本轮尝试");
+        }
 
         if (success < needCoins && (_dailyTaskOptions.IsUpFriendlyMode || _dailyTaskOptions.EnablePersistentCoinSelection))
             throw new BiliBusinessException("本次增强投币未达到目标数量，请查看跳过或失败原因");
 
-        logger.LogInformation(
-            "【硬币余额】{coin}",
-            (await accountApi.GetCoinBalanceAsync(ck.ToString()))?.Data?.Money ?? 0
-        );
+        try
+        {
+            var balance = await accountApi.GetCoinBalanceAsync(ck.ToString());
+            if (balance?.Code == 0 && balance.Data is not null)
+                logger.LogInformation("【硬币余额】{coin}", balance.Data.Money);
+            else
+                logger.LogWarning("刷新硬币余额失败，保留已确认的投币结果");
+        }
+        catch (OperationCanceledException) { throw; }
+        catch (Exception) { logger.LogWarning("刷新硬币余额失败，保留已确认的投币结果"); }
     }
 
     /// <summary>
@@ -210,7 +230,7 @@ public class DonateCoinDomainService(
             return result;
 
         //最后从排行榜尝试5次
-        result = await TryGetCanDonateVideoByRegion(5, ck);
+        result = await TryGetCanDonateVideoByRegion(5, ck, cancellationToken);
 
         return result;
     }
@@ -235,6 +255,7 @@ public class DonateCoinDomainService(
                 $"https://www.bilibili.com/video/{video.Bvid}/?spm_id_from=333.1007.tianma.1-1-1.click&vd_source=80c1601a7003934e7a90709c18dfcffd";
             result = await apiApi.AddCoinForVideo(request, ck.ToString(), referer);
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception)
         {
             return false;
@@ -371,13 +392,14 @@ public class DonateCoinDomainService(
     /// </summary>
     /// <param name="tryCount"></param>
     /// <returns></returns>
-    private async Task<UpVideoInfo?> TryGetCanDonateVideoByRegion(int tryCount, BiliCookie ck)
+    private async Task<UpVideoInfo?> TryGetCanDonateVideoByRegion(int tryCount, BiliCookie ck, CancellationToken cancellationToken)
     {
         try
         {
             for (int i = 0; i < tryCount; i++)
             {
-                RankingInfo video = await videoDomainService.GetRandomVideoOfRanking();
+                cancellationToken.ThrowIfCancellationRequested();
+                RankingInfo video = await videoDomainService.GetRandomVideoOfRanking(cancellationToken);
                 if (!await IsCanDonate(video.Aid.ToString(), ck))
                     continue;
                 return new UpVideoInfo()
@@ -389,6 +411,7 @@ public class DonateCoinDomainService(
                 };
             }
         }
+        catch (OperationCanceledException) { throw; }
         catch (Exception e)
         {
             //ignore
