@@ -1,5 +1,7 @@
 using Bunit;
 using Bunit.TestDoubles;
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
@@ -80,14 +82,15 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
     }
 
     [Fact]
-    public void LeavingTodayCancelsItsPendingStatusQuery()
+    public async Task LeavingTodayCancelsItsPendingStatusQuery()
     {
         _today.DelayFirstRemote = true;
-        var page = Render<Today>();
+        var host = Render<PageHost>();
+        var page = host.FindComponent<Today>();
         page.WaitForState(() => _today.RemoteQueries == 1);
         var token = _today.QueryToken;
-        page.Dispose();
-        Assert.True(token.IsCancellationRequested);
+        await host.InvokeAsync(host.Instance.HidePage);
+        host.WaitForAssertion(() => Assert.True(token.IsCancellationRequested));
         Assert.Empty(((IServiceProvider)Services).GetRequiredService<ISnackbar>().ShownSnackbars);
     }
 
@@ -95,12 +98,13 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
     public async Task LeavingTodayDoesNotCancelAnAlreadyStartedManualTask()
     {
         _today.PendingRedo = new();
-        var page = Render<Today>();
+        var host = Render<PageHost>();
+        var page = host.FindComponent<Today>();
         page.WaitForAssertion(() => Assert.Contains("新结果", page.Markup));
         var activity = page.FindAll("button").Single(button => button.TextContent.Trim() == "补做").ClickAsync(new MouseEventArgs());
         page.WaitForState(() => _today.Executions == 1);
         int queries = _today.RemoteQueries;
-        page.Dispose();
+        await host.InvokeAsync(host.Instance.HidePage);
         Assert.False(_today.ActionToken.CanBeCanceled);
         _today.PendingRedo.SetResult(new TaskRedoResultDto(true, "执行完成"));
         await activity;
@@ -125,6 +129,24 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? arguments) => ValueTask.FromException<TValue>(failure);
         public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? arguments) =>
             ValueTask.FromException<TValue>(failure);
+    }
+
+    public sealed class PageHost : ComponentBase
+    {
+        private bool _visible = true;
+
+        public void HidePage()
+        {
+            _visible = false;
+            StateHasChanged();
+        }
+
+        protected override void BuildRenderTree(RenderTreeBuilder builder)
+        {
+            if (!_visible) return;
+            builder.OpenComponent<Today>(0);
+            builder.CloseComponent();
+        }
     }
 
     private sealed class TodayService : ITodayTaskService

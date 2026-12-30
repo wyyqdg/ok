@@ -13,12 +13,12 @@
         <MudIconButton Icon="@Icons.Material.Filled.Menu"
                        Class="d-flex d-md-none"
                        OnClick="ToggleDrawer" Color="Color.Inherit"
-                       HtmlAttributes="@(new Dictionary<string, object> { { "title", "菜单" }, { "aria-label", "打开或关闭菜单" } })"/>
+                       title="菜单" aria-label="打开或关闭菜单"/>
         <MudText Typo="Typo.h6" Class="app-brand ml-3">BiliTool<span class="app-brand-dot">.</span></MudText>
         <MudSpacer/>
         <MudIconButton Icon="@Icons.Material.Filled.Brightness4"
                        OnClick="ToggleDarkMode" Color="Color.Inherit"
-                       HtmlAttributes="@(new Dictionary<string, object> { { "title", "切换暗色模式" }, { "aria-label", "切换暗色模式" } })"/>
+                       title="切换暗色模式" aria-label="切换暗色模式"/>
         <MudButton Href="about" Color="Color.Inherit">关于项目</MudButton>
         <AuthorizeView>
             <Authorized>

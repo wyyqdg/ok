@@ -25,7 +25,7 @@
     "src/Ray.BiliBiliTool.Web/Components/Layout/MainLayout.razor": {
       "kind": "modified",
       "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
-      "integrated_sha256": "02e2883e1b64966615b1e225b7a567fa3e4370c8dbe5daab984330cfc815e7b3",
+      "integrated_sha256": "071047bd40a5df4dcf2023a56b789373b1bfb541363684ff4102c13f627f98a9",
       "upstream_sha256": "1ba67e2060da155b6ec6951410b31db86055961505b616edb06e29f005832e63"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Login.razor": {
@@ -43,7 +43,7 @@
     "test/Ray.BiliBiliTool.Web.ComponentTests/WebCompatibilityEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility.",
-      "integrated_sha256": "91740404fe22d1ab0258fa93c3d177223fbd4f9b5d6827fb566a8c0787cf7c9d"
+      "integrated_sha256": "e7f7d07a6ad0dc6fc7aa40005453a6247571f846e524aebc6da6ede07ac06615"
     },
     "src/Ray.BiliBiliTool.Application.Contracts/TaskExecutionFailureScope.cs": {
       "kind": "modified",
