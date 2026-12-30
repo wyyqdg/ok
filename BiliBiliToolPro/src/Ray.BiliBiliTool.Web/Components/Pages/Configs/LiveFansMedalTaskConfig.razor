@@ -9,7 +9,8 @@
 <PageTitle>直播粉丝牌任务配置</PageTitle>
 
 <MudContainer Class="app-config-page">
-    <PageHero Size="Size.Small" Title="直播粉丝牌任务配置" Description="设置粉丝牌任务的开关与执行选项。" />
+    <PageHero Size="Size.Small" Title="直播粉丝牌任务配置"
+              Description="卡片显示 B 站的每日进度，程序不会自动送礼或投喂灯牌。要自定弹幕次数，请在下方启用任务，关闭「跟随 B 站每日任务量」，再到「互动设置」修改并保存。" />
     <Ray.BiliBiliTool.Web.Components.Comps.TaskGuide TaskKey="LiveFansMedalAppService" Enabled="@(_isLoading ? (bool?)null : _config.IsEnable)" />
 
     @if (_isLoading)
@@ -63,8 +64,8 @@
                         <MudSwitch T="bool" @bind-Value="_config.FollowDailyTaskLimit" Label="跟随 B 站每日任务量" Color="Color.Primary" />
                         <MudText Typo="Typo.body2" Color="Color.Secondary">
                             @(_config.FollowDailyTaskLimit
-                                ? "读取每个粉丝牌当天剩余的任务量，完成已开启的点赞、弹幕和观看任务。观看时长由 B 站当前任务要求决定。"
-                                : "按下面设置的次数和时长执行，每个粉丝牌分别计算。已完成的任务会自动跳过。")
+                    ? "按每个粉丝牌的剩余任务量执行。例如「发弹幕」进度为 3/5 时，最多再发 2 条。关闭此开关可自定次数和时长。"
+                    : "下面的次数和时长是每个粉丝牌每次执行的上限。达到 B 站当日目标后会提前停止。")
                         </MudText>
                         <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">默认不限制粉丝牌等级；亲密度储蓄已满时暂停升级任务。</MudText>
                     </MudCardContent>

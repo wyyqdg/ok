@@ -9,6 +9,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.LiveTraceApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService;
 
 namespace Ray.BiliBiliTool.DomainService.UnitTests;
@@ -52,6 +53,19 @@ public class LiveFansMedalTaskTests
             LiveFansMedalTaskPlanner.Plan(Tasks(action, title, progress), action).Remaining
         );
 
+    [Theory]
+    [InlineData("sendDanmu", "发弹幕", "每日上限 0/5", 5)]
+    [InlineData("sendDanmu", "发送弹幕", "每日上限 3 / 5", 2)]
+    [InlineData("sendDanmu", "发弹幕", "每日上限 5/5", 0)]
+    [InlineData("like", "点赞", "每日上限 1/3", 2)]
+    [InlineData("lightMedal", "投喂粉丝灯牌", "每日上限 0/1", 1)]
+    public void Planner_CountOnlyTitlesUseOneActionPerRemainingUnit(
+        string action, string title, string progress, int expected)
+    {
+        var plan = LiveFansMedalTaskPlanner.Plan(Tasks(action, title, progress), action);
+        Assert.Equal(new LiveFansMedalPlan(expected, 1), plan);
+    }
+
     [Fact]
     public void Planner_CompletedAndSavingsFullTasksNeedNoInteraction()
     {
@@ -76,10 +90,29 @@ public class LiveFansMedalTaskTests
     [InlineData("点赞若干次", "每日上限 0/10")]
     [InlineData("点赞30次", "新的未知进度")]
     [InlineData("点赞30次", "每日上限 0/100000")]
-    public void Planner_ChangedRequirementsAreReported(string title, string progress) =>
-        Assert.Throws<InvalidOperationException>(() =>
-            LiveFansMedalTaskPlanner.Plan(Tasks("like", title, progress), "like")
-        );
+    [InlineData("点赞30次", "每日上限 0/99999999999999999999999999999999999")]
+    [InlineData("点赞1441次", "每日上限 0/5")]
+    [InlineData("点赞0次", "每日上限 0/5")]
+    public void Planner_ChangedRequirementsAreReported(string title, string progress)
+    {
+        var data = Tasks("like", title, progress);
+        var error = Assert.Throws<UnsupportedMedalTaskException>(() =>
+            LiveFansMedalTaskPlanner.Plan(data, "like"));
+        Assert.Same(data.Task_info[0], error.TaskInfo);
+    }
+
+    [Theory]
+    [InlineData("watchLive", "观看直播", "每日上限 0/5")]
+    [InlineData("gift", "投喂礼物", "+1亲密度/电池")]
+    [InlineData("sendDanmu", "发弹幕", "完成即可点亮")]
+    [InlineData("sendDanmu", "发弹幕", "每日上限 0/1001")]
+    [InlineData("sendDanmu", "发弹幕", "每日上限 0/0")]
+    [InlineData("sendDanmu", "发弹幕", "每日上限 0.5/5")]
+    public void Planner_DoesNotGuessAmountsOrDuration(string action, string title, string progress)
+    {
+        Assert.Throws<UnsupportedMedalTaskException>(() =>
+            LiveFansMedalTaskPlanner.Plan(Tasks(action, title, progress, false), action));
+    }
 
     [Fact]
     public void Configuration_OldLevel20SwitchIsIgnoredAndBudgetsRemain()
@@ -290,6 +323,115 @@ public class LiveFansMedalTaskTests
             env.Runner.RunAsync(env.Cookie, "like")
         );
         Assert.Empty(env.Likes);
+    }
+
+    [Fact]
+    public async Task Runner_UnknownMedalDoesNotHideOrInterruptOtherMedals()
+    {
+        var environment = new Environment();
+        using var steps = new TaskStepAccumulator();
+        var unknown = Medal(20);
+        unknown.Medal.Medal_name = "异常牌";
+        environment.Panel = _ => new() { List = [unknown, Medal(21)] };
+        environment.TaskData = (anchorId, _) => anchorId == 20
+            ? Tasks("sendDanmu", "未知弹幕要求\r\ntoken=" + nameof(unknown), "未知进度")
+            : Tasks("sendDanmu", "发弹幕", $"每日上限 {environment.Danmaku}/5");
+
+        await environment.Runner.RunAsync(environment.Cookie, "sendDanmu");
+
+        Assert.Equal(1, environment.Danmaku);
+        Assert.Equal(3, environment.TaskReads);
+        Assert.False(steps.HasFailures);
+        Assert.Contains("跳过 1 个粉丝牌", steps.Summary);
+        var warning = Assert.Single(environment.Logger.Messages, message => message.Contains("异常牌"));
+        Assert.Contains("未知弹幕要求", warning);
+        Assert.Contains("未知进度", warning);
+        Assert.Contains("token=***", warning);
+        Assert.DoesNotContain(nameof(unknown), warning);
+        Assert.DoesNotContain("\n", warning);
+        Assert.DoesNotContain("\r", warning);
+    }
+
+    [Theory]
+    [InlineData(true, 0, 1, 5)]
+    [InlineData(true, 3, 1, 2)]
+    [InlineData(false, 0, 2, 2)]
+    [InlineData(false, 4, 8, 1)]
+    [InlineData(true, 5, 1, 0)]
+    public async Task Runner_CountOnlyDanmakuRespectsProgressAndCustomBudget(
+        bool followDaily, int completed, int budget, int expected)
+    {
+        var environment = new Environment();
+        environment.Options.FollowDailyTaskLimit = followDaily;
+        environment.Options.SendDanmakuNumber = budget;
+        environment.TaskData = (_, _) =>
+            Tasks("sendDanmu", "发弹幕", $"每日上限 {completed + environment.Danmaku}/5");
+
+        await environment.Runner.RunAsync(environment.Cookie, "sendDanmu");
+
+        Assert.Equal(expected, environment.Danmaku);
+        Assert.Equal(expected + 1, environment.TaskReads);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task Runner_UnsupportedTaskStopsOnlyThatActionEvenOnRefresh(int validReads)
+    {
+        var environment = new Environment();
+        using var steps = new TaskStepAccumulator();
+        environment.Options.FollowDailyTaskLimit = true;
+        environment.TaskData = (_, read) => read <= validReads
+            ? Tasks("sendDanmu", "发弹幕", "每日上限 0/5")
+            : Tasks("sendDanmu", "新任务格式", "未知进度");
+
+        await environment.Runner.RunAsync(environment.Cookie, "sendDanmu");
+
+        Assert.Equal(validReads, environment.Danmaku);
+        Assert.Equal(validReads + 1, environment.TaskReads);
+        Assert.Equal(TaskStepStatus.Skipped, Assert.Single(steps.Results).Status);
+        Assert.Contains(environment.Logger.Messages, message => message.Contains("新任务格式"));
+    }
+
+    [Fact]
+    public async Task Runner_GiftTasksAreDisplayOnlyAndNeverGenerateInteractions()
+    {
+        var environment = new Environment();
+        environment.Options.FollowDailyTaskLimit = true;
+        environment.TaskData = (_, _) => new()
+        {
+            Is_lighted = true,
+            Task_info =
+            [
+                new() { Jump_type = "lightMedal", Title = "投喂粉丝灯牌", Sub_title = "每日上限 0/1" },
+                new() { Jump_type = "gift", Title = "投喂礼物", Sub_title = "+1亲密度/电池" },
+            ],
+        };
+
+        await environment.Runner.RunAsync(environment.Cookie, "sendDanmu");
+        await environment.Runner.RunAsync(environment.Cookie, "like");
+        await environment.Runner.RunAsync(environment.Cookie, "watchLive");
+
+        Assert.Equal(3, environment.TaskReads);
+        Assert.Equal(0, environment.Danmaku);
+        Assert.Empty(environment.Likes);
+        Assert.Equal(0, environment.Enters);
+    }
+
+    [Fact]
+    public async Task Runner_UnsupportedTaskDoesNotSwallowAnIndependentRequestFailure()
+    {
+        var environment = new Environment();
+        environment.Panel = _ => new() { List = [Medal(20), Medal(21)] };
+        environment.TaskData = (anchorId, _) => anchorId == 20
+            ? Tasks("like", "未知任务", "未知进度")
+            : throw new InvalidOperationException("synthetic request failure");
+
+        var error = await Assert.ThrowsAsync<BiliBusinessException>(() =>
+            environment.Runner.RunAsync(environment.Cookie, "like"));
+
+        Assert.StartsWith("1 个粉丝牌", error.Message);
+        Assert.Empty(environment.Likes);
     }
 
     [Fact]
@@ -536,6 +678,7 @@ public class LiveFansMedalTaskTests
         public ILiveApi Api { get; }
         public ILiveTraceApi Trace { get; }
         public LiveFansMedalTaskRunner Runner { get; }
+        public EnhancementLogger<LiveFansMedalTaskRunner> Logger { get; } = new();
         public List<int> Likes { get; } = [];
         public List<HeartBeatRequest> Heartbeats { get; } = [];
         public List<TimeSpan> Delays { get; } = [];
@@ -651,7 +794,7 @@ public class LiveFansMedalTaskTests
             Runner = new(
                 Api,
                 Trace,
-                NullLogger.Instance,
+                Logger,
                 Options,
                 "offline-test",
                 (duration, token) =>

@@ -213,11 +213,17 @@ public class ScheduleConfigurationTests : ComponentTestBase
             var page = Render<LiveFansMedalTaskConfig>();
             Assert.DoesNotContain("粉丝牌等级 >= 20", page.Markup);
             Assert.Contains("执行目标", page.Markup);
+            Assert.Contains("不会自动送礼", page.Find(".app-config-page").TextContent);
+            var danmakuCount = page.FindComponents<MudBlazor.MudNumericField<int>>()
+                .Single(field => field.Instance.Label == "每个粉丝牌的弹幕次数");
+            Assert.False(danmakuCount.Instance.Disabled);
+            Assert.Equal(1, danmakuCount.Instance.Value);
             var switches = page.FindComponents<MudBlazor.MudSwitch<bool>>();
             switches
                 .Single(c => c.Instance.Label == "跟随 B 站每日任务量")
                 .Find("input")
                 .Change(true);
+            Assert.True(danmakuCount.Instance.Disabled);
             switches.Single(toggle => toggle.Instance.Label == "跳过 100 级及以上粉丝牌").Find("input").Change(true);
             switches.Single(c => c.Instance.Label == "点赞").Find("input").Change(false);
             switches.Single(c => c.Instance.Label == "弹幕").Find("input").Change(false);

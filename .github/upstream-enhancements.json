@@ -430,10 +430,16 @@
       "integrated_sha256": "487c38f0165b2ca16edd041d6eb405e70d061ddb464c8dbeba0ad3ec575d437d",
       "upstream_sha256": "37334b5eaf0cf85b1b2f54f69d0898f67c155dbc63eb8a6d08a125d567f7a1a9"
     },
+    "src/Ray.BiliBiliTool.DomainService/LiveFansMedalTaskPlanner.cs": {
+      "kind": "modified",
+      "reason": "Recognize count-only medal titles with bounded daily progress, keep explicit durations and separate unsupported task formats from execution failures.",
+      "integrated_sha256": "93804fc87a5ca349e1b57fe5da79a7ba2604ecbdd79f800766afa25d1b595b9b",
+      "upstream_sha256": "1a9626abff4b405d132be915302a7999f22c276f4d0c007fc150690fa464c2cc"
+    },
     "src/Ray.BiliBiliTool.DomainService/LiveFansMedalTaskRunner.cs": {
       "kind": "modified",
-      "reason": "Bound heartbeat-chain recovery, preserve confirmed watch duration and stable session identity, and propagate cancellation. Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
-      "integrated_sha256": "2f55df22aaaa57a1e755c04729f305ec4c940784fc9acfc716ef72c8b3575739",
+      "reason": "Bound heartbeat-chain recovery, preserve confirmed watch duration and stable session identity, and propagate cancellation. Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions. Skip only unsupported medal actions, log sanitized task fields and summarize affected medals.",
+      "integrated_sha256": "adb5b5489502e746c02e8a70505afee2aa3de8a27ed742e04c9056ac226038ac",
       "upstream_sha256": "264bb32fc223264969dd25337f44a6a7ed9398c54bce7726205d5af12bdb5134"
     },
     "src/Ray.BiliBiliTool.DomainService/LoginDomainService.cs": {
@@ -623,8 +629,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveFansMedalTaskTests.cs": {
       "kind": "modified",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
-      "integrated_sha256": "593b961a0d79f832507ce75dc7e12eae27b6f7c53910964bd8ae847c00fb6ee3",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions. Cover remaining counts, custom caps, refreshes, display-only gift rows and partial failures.",
+      "integrated_sha256": "60f592556f3c21af9fe0e0952eaffacfe0451e47e81209e2d172adba7f2836e3",
       "upstream_sha256": "f1a16a361513ddc47a54ba9c42471cc1e681c5b3383e2ea46ec4a7a04602c9bb"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveLotteryPendantTests.cs": {
@@ -671,8 +677,8 @@
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/ScheduleConfigurationTests.cs": {
       "kind": "modified",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
-      "integrated_sha256": "eb57548065cc4d571a30f26404d3fc64d0a6180425c5757c3f6550904a8d4039",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync. Verify the default danmaku count and its availability in custom mode.",
+      "integrated_sha256": "9c6be4e0f41df4a90fd7917deb4f7edd3bf39811a1f16756b4c11ffc63529780",
       "upstream_sha256": "3b4723b0f0914ebac2d6b3237f05a996195ac27a7a7c54e7fe26c63ff658e112"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/TvEnhancementDialogTests.cs": {
@@ -783,8 +789,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/LiveFansMedalTaskConfig.razor": {
       "kind": "modified",
-      "reason": "Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
-      "integrated_sha256": "35fde9044ca809d1ebb13a325c5433bd3b65c712311a59dc5ad1150a9ca5c216",
+      "reason": "Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions. Explain where to change per-medal limits and that gift rows only display platform progress.",
+      "integrated_sha256": "24e058a1094c6d1b6bdee12a6e2760b186c379c38e6bd54726689ce220edb3b9",
       "upstream_sha256": "2ca7f621bbaad4cea7e96f3f32a4c9238e146795f44b8c0c0914e4176e1c0ecf"
     },
     "src/Ray.BiliBiliTool.Web/Extensions/ServiceCollectionQuartzConfiguratorExtensions.cs": {

@@ -38,7 +38,8 @@ public class LiveFansMedalTaskRunner(
 
         var medals = await GetMedalsAsync(cookie, token);
         var failures = 0;
-        var planned = 0;
+        var processed = 0;
+        var unsupported = 0;
         // Limit concurrent watch sessions while retaining parallel watching.
         using var watchSlots = new SemaphoreSlim(8);
         async Task ExecuteAsync(FansMedalPanelItem medal)
@@ -64,7 +65,6 @@ public class LiveFansMedalTaskRunner(
                 if (target <= 0)
                     return;
 
-                Interlocked.Increment(ref planned);
                 if (action == "watchLive")
                 {
                     await watchSlots.WaitAsync(token);
@@ -81,10 +81,23 @@ public class LiveFansMedalTaskRunner(
                 {
                     await InteractAsync(cookie, medal, data, action, target, token);
                 }
+                Interlocked.Increment(ref processed);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested)
             {
                 throw;
+            }
+            catch (UnsupportedMedalTaskException exception)
+            {
+                Interlocked.Increment(ref unsupported);
+                logger.LogWarning(
+                    "粉丝牌 {medal} 的{action}任务已跳过：{reason}；标题「{title}」，进度「{progress}」",
+                    TaskStepAccumulator.CleanText(medal.Medal.Medal_name, 64),
+                    ActionName(action),
+                    exception.Message,
+                    TaskStepAccumulator.CleanText(exception.TaskInfo.Title, 120),
+                    TaskStepAccumulator.CleanText(exception.TaskInfo.Sub_title, 120)
+                );
             }
             catch (Exception ex)
             {
@@ -108,16 +121,26 @@ public class LiveFansMedalTaskRunner(
 
         if (failures > 0)
             throw new BiliBusinessException($"{failures} 个粉丝牌的 {action} 任务执行失败");
-        if (planned == 0) RecordSkip(action, medals.Count == 0 ? "没有符合筛选条件的粉丝牌" : "没有待执行的任务量");
+        if (unsupported > 0)
+            TaskStepAccumulator.Record(
+                ActionName(action),
+                processed > 0 ? TaskStepStatus.Succeeded : TaskStepStatus.Skipped,
+                $"跳过 {unsupported} 个粉丝牌：无法识别任务格式，详见日志"
+            );
+        else if (processed == 0)
+            RecordSkip(action, medals.Count == 0 ? "没有符合筛选条件的粉丝牌" : "没有待执行的任务量");
     }
 
-    internal static void RecordSkip(string action, string reason) => TaskStepAccumulator.Record(action switch
+    internal static void RecordSkip(string action, string reason) =>
+        TaskStepAccumulator.Record(ActionName(action), TaskStepStatus.Skipped, reason);
+
+    private static string ActionName(string action) => action switch
     {
         "like" => "点赞直播间",
         "sendDanmu" => "发送弹幕",
         "watchLive" => "直播时长挂机",
         _ => throw new ArgumentOutOfRangeException(nameof(action)),
-    }, TaskStepStatus.Skipped, reason);
+    };
 
     private async Task<List<FansMedalPanelItem>> GetMedalsAsync(
         BiliCookie cookie,
