@@ -13,6 +13,9 @@ public class LiveFansMedalTaskOptions : BaseConfigOptions
     public bool EnableWatch { get; set; } = true;
     public bool DanmakuOnlyWhenOffline { get; set; }
     public bool OnlySelectedAnchors { get; set; }
+    public bool SkipLevel100Medals { get; set; }
+
+    public static bool SkipForLevel(bool enabled, int level) => enabled && level >= 100;
     public string IncludedAnchorIds { get; set; } = "";
 
     public HashSet<long> GetIncludedAnchorIds() => ParseAnchorIds(IncludedAnchorIds);

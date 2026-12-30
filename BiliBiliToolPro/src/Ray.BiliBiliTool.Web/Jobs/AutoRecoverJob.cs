@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using BlazingQuartz.Jobs.Abstractions;
 using Quartz;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain;
@@ -26,13 +27,13 @@ public class AutoRecoverJob(
         Constants.BiliJobGroup
     );
 
-    protected override async Task DoExecuteAsync(IJobExecutionContext context)
+    protected override async Task DoExecuteAsync(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         var config = options.CurrentValue;
 
         await todayTaskService.CleanupExpiredRecordsAsync(
             config.RecordRetentionDays,
-            context.CancellationToken
+            cancellationToken
         );
 
         if (!config.IsEnable)
@@ -44,9 +45,10 @@ public class AutoRecoverJob(
         var status = await todayTaskService.GetTodayStatusAsync(
             includeBili: true,
             forceRefresh: false,
-            cancellationToken: context.CancellationToken
+            cancellationToken: cancellationToken
         );
 
+        int attempted = 0, failed = 0;
         foreach (var account in status)
         {
             if (!account.IsCookieValid)
@@ -71,8 +73,10 @@ public class AutoRecoverJob(
                         group.TaskKey,
                         item.ItemKey,
                         TaskRecordTrigger.Auto,
-                        context.CancellationToken
+                        cancellationToken
                     );
+                    attempted++;
+                    if (!result.Success) failed++;
                     logger.LogInformation(
                         "自动补做 {user}/{task}/{item}：{result}",
                         account.UserId,
@@ -83,5 +87,7 @@ public class AutoRecoverJob(
                 }
             }
         }
+        context.SetIsSuccess(failed == 0);
+        context.Result = $"自动补做 {attempted} 项，执行失败 {failed} 项";
     }
 }

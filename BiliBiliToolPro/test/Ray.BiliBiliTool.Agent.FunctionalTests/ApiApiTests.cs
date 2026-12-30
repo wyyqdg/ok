@@ -71,7 +71,7 @@ public class ApiApiTests : IDisposable
     [Fact]
     public async Task GetDonateCoinExp_Normal_Success()
     {
-        BiliApiResponse<int> re = await _api.GetDonateCoinExpAsync(_ck.ToString());
+        BiliApiResponse<int?> re = await _api.GetDonateCoinExpAsync(_ck.ToString());
 
         re.Code.Should().Be(0);
         re.Data.Should().BeGreaterThanOrEqualTo(0);

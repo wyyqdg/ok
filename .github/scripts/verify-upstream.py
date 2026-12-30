@@ -130,6 +130,8 @@ with tarfile.open(sys.argv[1], "r:gz") as archive:
         actual = normalized(current.read_bytes())
         expected = normalized(archive.extractfile(member).read())
         if path in enhancements:
+            if path in additions and actual.count(additions[path][0]) != 1:
+                failures.append("Missing or duplicated Tieba integration: " + path)
             entry = enhancements[path]
             if entry["kind"] != "modified" or digest(expected) != entry.get("upstream_sha256"):
                 failures.append("Enhancement upstream base mismatch: " + path)

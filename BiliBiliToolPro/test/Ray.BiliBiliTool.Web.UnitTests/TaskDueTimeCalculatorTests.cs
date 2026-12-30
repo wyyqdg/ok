@@ -8,6 +8,16 @@ public class TaskDueTimeCalculatorTests
         new(y, m, d, hh, mm, 0, CnOffset);
 
     [Fact]
+    public void MonthEndUsesTriggerDateAndNotHostDate()
+    {
+        var shanghai = TimeZoneInfo.FindSystemTimeZoneById("Asia/Shanghai");
+        var instant = new DateTimeOffset(2028, 2, 28, 18, 0, 0, TimeSpan.Zero);
+        var fire = Assert.Single(TaskDueTimeCalculator.GetFireTimesOfDay("0 15 1 L * ?", instant, shanghai));
+        Assert.Equal(new DateTimeOffset(2028, 2, 28, 17, 15, 0, TimeSpan.Zero), fire);
+        Assert.Empty(TaskDueTimeCalculator.GetFireTimesOfDay("0 15 1 L * ?", instant.AddDays(1), shanghai));
+    }
+
+    [Fact]
     public void GetFireTimesOfDay_DailyCron_ReturnsSingleFireTime()
     {
         var times = TaskDueTimeCalculator.GetFireTimesOfDay("0 0 15 * * ?", Cn(2026, 9, 18, 8, 0));

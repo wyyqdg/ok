@@ -147,7 +147,7 @@ public class Wallet
 
     //public int Bcoin_balance { get; set; }
 
-    public decimal Coupon_balance { get; set; }
+    public decimal? Coupon_balance { get; set; }
 
     //public int Coupon_due_time { get; set; }
 }

@@ -16,7 +16,7 @@
         <div class="schedule-fields">
             <label>
                 <span>执行周期</span>
-                <span class="schedule-select"><select aria-label="执行周期" value="@_plan.Period" @onchange="ChangePeriodAsync">
+                <span class="schedule-select"><select aria-label="执行周期" disabled="@MonthEndOnly" value="@_plan.Period" @onchange="ChangePeriodAsync">
                     <option value="Daily">每天</option>
                     <option value="Weekly">每周</option>
                     <option value="Monthly">每月</option>
@@ -36,7 +36,7 @@
             @if (_plan.Period is SchedulePeriod.Monthly or SchedulePeriod.Yearly)
             {
                 <label><span>日期</span>
-                    <span class="schedule-select"><select aria-label="日期" value="@_plan.Day" @onchange="ChangeDayAsync">
+                    <span class="schedule-select"><select aria-label="日期" disabled="@MonthEndOnly" value="@_plan.Day" @onchange="ChangeDayAsync">
                         @for (var d = 1; d <= MaxDay; d++) { <option value="@d">@d 日</option> }
                         @if (_plan.Period == SchedulePeriod.Monthly) { <option value="0">最后一天</option> }
                     </select></span>
@@ -112,6 +112,7 @@
     [Parameter] public EventCallback<string?> ValueChanged { get; set; }
     [Parameter] public Expression<Func<string?>>? For { get; set; }
     [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool MonthEndOnly { get; set; }
     [CascadingParameter] private EditContext? FormContext { get; set; }
     private EditContext? _context;
     private ValidationMessageStore? _messages;

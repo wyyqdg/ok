@@ -1,5 +1,6 @@
 using System.Reflection;
 using Microsoft.Extensions.Logging.Abstractions;
+using BlazingQuartz.Jobs.Abstractions;
 using Quartz;
 using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Web.Jobs;
@@ -21,11 +22,41 @@ public class JobFailureNotificationTests
             ? TriggerBuilder.Create().WithCronSchedule("0 0 8 * * ?").Build()
             : TriggerBuilder.Create().WithSimpleSchedule(s => s.WithRepeatCount(0)).Build();
         await job.Execute(context, default);
+        Assert.False(context.GetIsSuccess());
         Assert.Equal(!scheduled, service.Suppressed);
         Assert.Equal(scheduled ? 1 : 0, monitor.Batches);
         Assert.Equal(scheduled ? 1 : 0, monitor.Failures);
         Assert.Equal(0, monitor.ActiveBatches);
         Assert.False(TaskFailureNotificationScope.IsSuppressed);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task BatchOutcomeReachesQuartzWithoutDuplicateNotifications(int failed)
+    {
+        var monitor = new CaptureMonitor();
+        var service = new BatchDailyTask(failed);
+        var job = new DailyJob(NullLogger<DailyJob>.Instance, service, monitor);
+        var context = DispatchProxy.Create<IJobExecutionContext, ContextProxy>();
+        ((ContextProxy)(object)context).Trigger = TriggerBuilder.Create().WithCronSchedule("0 0 8 * * ?").Build();
+        using var cancellation = new CancellationTokenSource();
+        await job.Execute(context, cancellation.Token);
+        Assert.Equal(cancellation.Token, service.Token);
+        Assert.Equal(failed == 0, context.GetIsSuccess());
+        Assert.Contains($"失败 {failed}", context.Result?.ToString());
+        Assert.Equal(0, monitor.Failures);
+    }
+
+    private sealed class BatchDailyTask(int failed) : IDailyTaskAppService, IAccountBatchAppService
+    {
+        public CancellationToken Token { get; private set; }
+        public Task DoTaskAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<AccountBatchResult> RunBatchAsync(CancellationToken cancellationToken = default)
+        {
+            Token = cancellationToken;
+            return Task.FromResult(new AccountBatchResult(2, failed));
+        }
     }
 
     private sealed class FailingDailyTask : IDailyTaskAppService
@@ -74,12 +105,17 @@ public class JobFailureNotificationTests
 
     public class ContextProxy : DispatchProxy
     {
+        private readonly JobDataMap _data = new();
+        private object? _result;
         public ITrigger Trigger { get; set; } = null!;
 
         protected override object? Invoke(MethodInfo? method, object?[]? args) =>
             method!.Name switch
             {
                 "get_Trigger" => Trigger,
+                "get_MergedJobDataMap" => _data,
+                "get_Result" => _result,
+                "set_Result" => _result = args![0],
                 "get_FireInstanceId" => "synthetic-" + Guid.NewGuid().ToString("N"),
                 _ => throw new NotSupportedException(method.Name),
             };

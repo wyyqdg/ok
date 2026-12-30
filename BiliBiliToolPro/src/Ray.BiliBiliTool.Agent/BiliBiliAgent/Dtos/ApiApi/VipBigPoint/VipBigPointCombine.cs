@@ -13,8 +13,11 @@ public class VipBigPointCombine
         // logger.LogInformation("打卡：{signed}", Task_info.Sing_task_item.IsTodaySigned ? "√" : "X");
         foreach (var moduleItem in Task_info.Modules)
         {
+            var visible = moduleItem.common_task_item.Where(item => item.task_code is not ("vipmallbuy" or "tvodbuy" or "dressbuyamount")
+                && !item.title.Contains("购买", StringComparison.Ordinal)).ToList();
+            if (visible.Count == 0) continue;
             logger.LogInformation("-{title}", moduleItem.module_title);
-            foreach (var commonTaskItem in moduleItem.common_task_item)
+            foreach (var commonTaskItem in visible)
             {
                 logger.LogInformation(
                     "---{title}：{status}",

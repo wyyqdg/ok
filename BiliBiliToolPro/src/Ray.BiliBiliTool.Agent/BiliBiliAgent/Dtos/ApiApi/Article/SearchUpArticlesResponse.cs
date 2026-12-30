@@ -3,7 +3,7 @@
 public class SearchUpArticlesResponse
 {
     public List<ArticleInfo> Articles { get; set; } = [];
-    public int Count { get; set; }
+    public int Count { get; set; } = -1;
 }
 
 public class ArticleInfo

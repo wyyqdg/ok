@@ -38,6 +38,42 @@ public class ChargeOutcomeEnhancementTests
             .Charge(user, EnhancementTest.Cookie());
     }
 
+    [Theory]
+    [InlineData(2028, 2, 28, 15, 0)]
+    [InlineData(2028, 2, 28, 16, 1)]
+    [InlineData(2028, 2, 29, 16, 0)]
+    [InlineData(2027, 2, 28, 1, 1)]
+    public async Task MonthEndGuardHonorsBusinessZoneBeforeAnyPayment(int year, int month, int day, int hour, int expected)
+    {
+        var clock = new EnhancementClock { Now = new(year, month, day, hour, 0, 0, TimeSpan.Zero) };
+        var calls = 0;
+        var options = new ChargeTaskOptions { IsEnable = true, AutoChargeUpId = "789", OnlyAtMonthEnd = true };
+        var service = new ChargeDomainService(NullLogger<ChargeDomainService>.Instance,
+            EnhancementTest.Options(new DailyTaskOptions()), EnhancementTest.Options(options),
+            EnhancementTest.Api<IApiApi>((method, _) =>
+            {
+                Assert.Equal(nameof(IApiApi.ChargeV2Async), method);
+                calls++;
+                var result = Result(4);
+                result.Order_no = "";
+                return Task.FromResult(new BiliApiResponse<ChargeV2Response> { Code = 0, Data = result });
+            }), clock);
+        await service.Charge(User(), EnhancementTest.Cookie());
+        Assert.Equal(expected, calls);
+    }
+
+    [Fact]
+    public void MonthEndGuardRejectsUnknownZoneAndConflictingDateWithoutPersistingRandomComments()
+    {
+        var options = new ChargeTaskOptions { IsEnable = true, AutoChargeUpId = "789", OnlyAtMonthEnd = true,
+            Cron = "0 0 12 28 * ?", BusinessTimeZoneId = "Invalid/Zone" };
+        Assert.Equal(2, options.Validate(new(options)).Count());
+        options.BusinessTimeZoneId = "Asia/Shanghai";
+        options.Cron = "0 0 12 L * ?";
+        Assert.NotEmpty(options.GetChargeComment());
+        Assert.Equal("", options.ToConfigDictionary()["ChargeTaskConfig:ChargeComment"]);
+    }
+
     [Fact]
     public async Task MissingWallet_IsNotTreatedAsConfirmedZeroBalance()
     {

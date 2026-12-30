@@ -8,10 +8,7 @@ public class MangaJob(
     ILogger<MangaJob> logger,
     IMangaTaskAppService appService,
     ITaskFailureBatchMonitor? failureMonitor = null
-) : BaseJob<MangaJob>(logger, failureMonitor)
+) : BaseJob<MangaJob>(logger, failureMonitor, appService)
 {
     public static readonly JobKey Key = new(nameof(MangaJob), Constants.BiliJobGroup);
-
-    protected override async Task DoExecuteAsync(IJobExecutionContext context) =>
-        await appService.DoTaskAsync();
 }

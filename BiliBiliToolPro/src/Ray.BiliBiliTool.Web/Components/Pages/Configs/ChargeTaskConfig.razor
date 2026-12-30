@@ -33,10 +33,19 @@
                         <MudItem xs="12" md="6">
                             <MudSwitch T="bool" @bind-Value="_config.IsEnable"
                                 Label="启用任务" Color="Color.Primary" />
+                            <MudSwitch T="bool" Value="_config.OnlyAtMonthEnd" ValueChanged="ChangeMonthEnd"
+                                Label="月末保护" Color="Color.Primary" Disabled="!_config.IsEnable" />
+                            <MudText Typo="Typo.caption">开启后改为每月最后一天，手动执行和补做也受此限制。关闭后可重新选择日期。</MudText>
+                            @if (_config.OnlyAtMonthEnd && _config.IsEnable)
+                            {
+                                <MudTextField T="string" @bind-Value="_config.BusinessTimeZoneId" Label="充电时区"
+                                    For="@(() => _config.BusinessTimeZoneId)" HelperText="例如 Asia/Shanghai；执行时间按此时区计算。" />
+                            }
                         </MudItem>
                         <MudItem xs="12" md="6">
-                            <Ray.BiliBiliTool.Web.Components.Comps.ScheduleTimePicker @bind-Value="_config.Cron"
+                            <Ray.BiliBiliTool.Web.Components.Comps.ScheduleTimePicker MonthEndOnly="_config.OnlyAtMonthEnd" @bind-Value="_config.Cron"
                                 For="@(() => _config.Cron)" Disabled="!_config.IsEnable" />
+                            <ValidationMessage For="@(() => _config.Cron)" />
                         </MudItem>
                     </MudGrid>
                 </MudCardContent>
@@ -88,3 +97,15 @@
         }
     }
 </MudContainer>
+
+@code {
+    private void ChangeMonthEnd(bool enabled)
+    {
+        _config.OnlyAtMonthEnd = enabled;
+        if (!enabled) return;
+        if (!TaskSchedulePlan.TryParse(_config.Cron, out var plan)) plan = new();
+        plan.Period = SchedulePeriod.Monthly;
+        plan.Day = 0;
+        _config.Cron = plan.ToCron();
+    }
+}

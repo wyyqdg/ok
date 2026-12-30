@@ -28,7 +28,9 @@ public class AccountIntervalEnhancementTests
     {
         var activity = Create(90);
         activity.FailFirst = true;
-        await activity.DoTaskAsync();
+        var result = await activity.RunBatchAsync();
+        Assert.Equal(2, result.Total);
+        Assert.Equal(1, result.Failed);
         Assert.Equal(new[] { "123", "456" }, activity.Accounts);
         Assert.Single(activity.Waits);
     }

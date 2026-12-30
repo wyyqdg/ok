@@ -10,6 +10,7 @@ using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Application.Diagnostics;
 using Ray.BiliBiliTool.Config.Options;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
@@ -184,7 +185,13 @@ public class DailyTaskAppService(
     [TaskInterceptor("投币", rethrowWhenException: false)]
     private async Task AddCoins(UserInfo userInfo, BiliCookie ck, CancellationToken cancellationToken = default)
     {
-        // Skip coin donation after reaching the configured account level.
+        if (_dailyTaskOptions.NumberOfCoins <= 0)
+        {
+            TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "投币目标为零");
+            return;
+        }
+        if (_dailyTaskOptions.EffectiveCoinDonationStopLevel > 0 && userInfo.Level_info is null)
+            throw new InvalidOperationException("未取得账号等级，无法判断停止投币条件，未执行投币");
         if (_dailyTaskOptions.ShouldSkipCoinDonation(userInfo.Level_info?.Current_level))
         {
             logger.LogInformation(
@@ -196,38 +203,9 @@ public class DailyTaskAppService(
         }
 
         // Configuration-driven routing: article-first vs video-only donation
-        if (_dailyTaskOptions.IsDonateCoinForArticle)
-        {
-            logger.LogInformation("专栏投币已开启");
-
-            // Fallback pattern: article donation returns false if no suitable articles found, triggering video donation
-            var complete = false;
-            try
-            {
-                complete = await articleDomainService.AddCoinForArticles(ck);
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                TaskExecutionFailureScope.MarkFailed();
-                TaskStepAccumulator.Record("专栏投币", TaskStepStatus.Failed,
-                    TaskStepAccumulator.DescribeException(exception));
-                logger.LogWarning("专栏投币未完成（{error}），转入视频投币并保留失败记录", exception.GetType().Name);
-            }
-            cancellationToken.ThrowIfCancellationRequested();
-            if (!complete)
-            {
-                logger.LogInformation("专栏投币结束，转入视频投币");
-                await donateCoinDomainService.AddCoinsForVideos(ck, cancellationToken);
-            }
-        }
-        else
-        {
-            await donateCoinDomainService.AddCoinsForVideos(ck, cancellationToken);
-        }
+        await CoinDonationBudget.ExecuteAsync(ck,
+            _dailyTaskOptions.IsDonateCoinForArticle ? articleDomainService : null,
+            donateCoinDomainService, logger, cancellationToken);
     }
 
     /// <summary>

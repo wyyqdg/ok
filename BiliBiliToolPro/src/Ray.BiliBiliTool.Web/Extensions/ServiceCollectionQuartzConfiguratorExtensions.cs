@@ -1,5 +1,6 @@
 using Quartz;
 using Quartz.Impl.AdoJobStore;
+using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Web.Jobs;
 using Ray.BiliBiliTool.Web.Services;
 
@@ -150,6 +151,9 @@ public static class ServiceCollectionQuartzConfiguratorExtensions
     )
         where TJob : IJob
     {
+        var zone = key.Equals(ChargeJob.Key)
+            ? configuration.GetSection("ChargeTaskConfig").Get<ChargeTaskOptions>()?.GetScheduleTimeZone()
+            : null;
         quartz.AddJob<TJob>(opts => opts.WithIdentity(key));
         quartz.AddTrigger(opts =>
             opts.ForJob(key)
@@ -157,7 +161,8 @@ public static class ServiceCollectionQuartzConfiguratorExtensions
                 .WithCronSchedule(
                     configCronKey != null
                         ? (configuration[configCronKey] ?? DefaultCron)
-                        : DefaultCron
+                        : DefaultCron,
+                schedule => schedule.InTimeZone(zone ?? TimeZoneInfo.Local)
                 )
         );
     }

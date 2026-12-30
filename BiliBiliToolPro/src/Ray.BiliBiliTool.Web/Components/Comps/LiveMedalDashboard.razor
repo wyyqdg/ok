@@ -33,14 +33,14 @@
         {
             <div class="medal-overview">
                 <div><span>粉丝牌</span><strong>@Snapshot.Medals.Count</strong></div>
-                <div><span>参与任务</span><strong>@Snapshot.Medals.Count(card => Participates(card.AnchorId))</strong></div>
-                <div><span>今日已完成</span><strong>@Snapshot.Medals.Count(card => card.Error is null && card.Tasks.Count > 0 && card.Tasks.All(task => task.Done))</strong></div>
+                <div><span>参与任务</span><strong>@Snapshot.Medals.Count(Participates)</strong></div>
+                <div><span>今日已完成</span><strong>@Snapshot.Medals.Count(card => Participates(card) && card.Error is null && card.Tasks.Count > 0 && card.Tasks.All(task => task.Done))</strong></div>
             </div>
             <div class="medal-card-grid">
                 @foreach (var medal in FilteredMedals)
                 {
                     var excluded = Excluded.Contains(medal.AnchorId);
-                    var participates = Participates(medal.AnchorId);
+                    var participates = Participates(medal);
                     <article class="medal-card @(!participates ? "medal-card-excluded" : "")" data-anchor="@medal.AnchorId">
                         <div class="medal-card-top">
                             <span class="medal-badge">@medal.MedalName <b>Lv.@medal.Level</b></span>
@@ -55,7 +55,7 @@
                             </div>
                         </div>
                         <div class="medal-status-row">
-                            <span class="medal-status @(!participates ? "is-excluded" : "is-participating")">@(excluded ? "已排除" : participates ? "参与任务" : "未加入白名单")</span>
+                            <span class="medal-status @(!participates ? "is-excluded" : "is-participating")">@(excluded ? "已排除" : LevelExcluded(medal) ? "等级已跳过" : participates ? "参与任务" : "未加入白名单")</span>
                             @if (medal.Lighted.HasValue) { <span>@(medal.Lighted.Value ? "粉丝牌已点亮" : "粉丝牌待点亮")</span> }
                             @if (medal.SavingsFull) { <span>亲密度储蓄已满</span> }
                         </div>
@@ -101,7 +101,10 @@
     [Parameter] public string IncludedAnchorIds { get; set; } = "";
     [Parameter] public EventCallback<string> IncludedAnchorIdsChanged { get; set; }
     private HashSet<long> Included => new LiveFansMedalTaskOptions { IncludedAnchorIds = IncludedAnchorIds }.GetIncludedAnchorIds();
-    private bool Participates(long id) => !Excluded.Contains(id) && (!OnlySelectedAnchors || Included.Contains(id));
+    [Parameter] public bool SkipLevel100Medals { get; set; }
+    private bool LevelExcluded(LiveMedalCard card) => LiveFansMedalTaskOptions.SkipForLevel(SkipLevel100Medals, card.Level);
+    private bool Participates(LiveMedalCard card) => !LevelExcluded(card) && !Excluded.Contains(card.AnchorId)
+        && (!OnlySelectedAnchors || Included.Contains(card.AnchorId));
     private Task SetIncluded(long id, ChangeEventArgs args)
     {
         var included = Included;

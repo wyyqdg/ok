@@ -125,6 +125,22 @@ public class LiveFansMedalTaskTests
         Assert.Equal(30, LiveFansMedalTaskPlanner.Plan(data, "like").Remaining);
     }
 
+    [Theory]
+    [InlineData(false, 3)]
+    [InlineData(true, 1)]
+    public async Task LevelFilterPreservesLowerMedalsEvenWhenHigherOnesAreWhitelisted(bool enabled, int expected)
+    {
+        var environment = new Environment();
+        environment.Options.SkipLevel100Medals = enabled;
+        environment.Options.OnlySelectedAnchors = true;
+        environment.Options.IncludedAnchorIds = "99,100,101";
+        environment.Panel = _ => new() { List = [Medal(99), Medal(100)], Special_list = [Medal(101)] };
+        environment.TaskData = (_, _) => Tasks("like", "点赞30次", "每日上限 10/10");
+        await environment.Runner.RunAsync(environment.Cookie, "like");
+        Assert.Equal(expected, environment.TaskReads);
+        Assert.Equal(enabled.ToString().ToLowerInvariant(), environment.Options.ToConfigDictionary()["LiveFansMedalTaskConfig:SkipLevel100Medals"]);
+    }
+
     [Fact]
     public async Task Runner_PaginatesDeduplicatesAndIncludesHighLevelMedals()
     {

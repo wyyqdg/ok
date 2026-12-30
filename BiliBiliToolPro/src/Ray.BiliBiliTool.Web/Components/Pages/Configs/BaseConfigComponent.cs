@@ -109,7 +109,7 @@ public abstract class BaseConfigComponent<T> : ComponentBase
         }
         catch (Exception ex)
         {
-            _saveMessage = new MarkupString($"Failed to save configuration: {ex.Message}");
+            _saveMessage = new MarkupString(System.Net.WebUtility.HtmlEncode(ex.Message));
             _saveSuccess = false;
         }
         finally
@@ -153,15 +153,18 @@ public abstract class BaseConfigComponent<T> : ComponentBase
                 .Create()
                 .WithIdentity(triggerKey)
                 .ForJob(jobKey)
-                .WithCronSchedule(cronExpression)
+                .WithCronSchedule(cronExpression, schedule => schedule.InTimeZone(
+                    (_config as ChargeTaskOptions)?.GetScheduleTimeZone() ?? TimeZoneInfo.Local))
                 .Build();
 
             // 重新调度触发器（替换现有的触发器）
-            await scheduler.RescheduleJob(triggerKey, newTrigger);
+            if (await scheduler.RescheduleJob(triggerKey, newTrigger) is null)
+                throw new InvalidOperationException("未找到对应计划");
         }
         catch (Exception ex)
         {
             Logger.LogError(ex, "Failed to update cron expression for job {JobKey}", jobKey);
+            throw new InvalidOperationException("配置已保存，但执行计划未更新。请检查计划后重新保存或重启服务。", ex);
         }
     }
 

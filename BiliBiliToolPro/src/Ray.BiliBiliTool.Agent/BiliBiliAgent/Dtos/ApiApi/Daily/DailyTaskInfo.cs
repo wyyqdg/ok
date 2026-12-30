@@ -2,12 +2,15 @@
 
 public class DailyTaskInfo
 {
+    [System.Text.Json.Serialization.JsonRequired]
     public bool Login { get; set; }
 
+    [System.Text.Json.Serialization.JsonRequired]
     public bool Watch { get; set; }
 
     public long Coins { get; set; }
 
+    [System.Text.Json.Serialization.JsonRequired]
     public bool Share { get; set; }
 
     public bool Email { get; set; }

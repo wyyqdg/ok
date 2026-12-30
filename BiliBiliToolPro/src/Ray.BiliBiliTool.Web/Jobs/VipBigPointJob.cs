@@ -8,10 +8,7 @@ public class VipBigPointJob(
     ILogger<VipBigPointJob> logger,
     IVipBigPointAppService appService,
     ITaskFailureBatchMonitor? failureMonitor = null
-) : BaseJob<VipBigPointJob>(logger, failureMonitor)
+) : BaseJob<VipBigPointJob>(logger, failureMonitor, appService)
 {
     public static readonly JobKey Key = new(nameof(VipBigPointJob), Constants.BiliJobGroup);
-
-    protected override async Task DoExecuteAsync(IJobExecutionContext context) =>
-        await appService.DoTaskAsync();
 }

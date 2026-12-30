@@ -11,10 +11,20 @@ public static class TaskDueTimeCalculator
     /// <summary>触发时间过后多久才算「真的漏了」</summary>
     public static readonly TimeSpan DefaultGrace = TimeSpan.FromMinutes(10);
 
+    internal static (DateTimeOffset Start, DateTimeOffset End) GetDayBounds(DateTimeOffset day, TimeZoneInfo? zone)
+    {
+        if (zone is not null) day = TimeZoneInfo.ConvertTime(day, zone);
+        var tomorrow = day.Date.AddDays(1);
+        return (
+            new DateTimeOffset(day.Date, zone?.GetUtcOffset(day.Date) ?? day.Offset),
+            new DateTimeOffset(tomorrow, zone?.GetUtcOffset(tomorrow) ?? day.Offset)
+        );
+    }
+
     /// <summary>
     /// 枚举 cron 在指定日期这一天的全部触发时间（升序）。cron 为空/非法时返回空列表。
     /// </summary>
-    public static List<DateTimeOffset> GetFireTimesOfDay(string? cron, DateTimeOffset day)
+    public static List<DateTimeOffset> GetFireTimesOfDay(string? cron, DateTimeOffset day, TimeZoneInfo? zone = null)
     {
         var result = new List<DateTimeOffset>();
         if (string.IsNullOrWhiteSpace(cron))
@@ -40,19 +50,18 @@ public static class TaskDueTimeCalculator
         // 运行时的 now 来自 DateTimeOffset.Now，其 Offset 就是宿主机本地时区，
         // 也就是 Quartz 触发器默认使用的时区，因此这里与调度实际行为一致。
         var expression = parsed.WithTimeZone(
-            TimeZoneInfo.CreateCustomTimeZone(
+            zone ?? TimeZoneInfo.CreateCustomTimeZone(
                 $"BiliCronUtc{(day.Offset < TimeSpan.Zero ? "-" : "+")}{day.Offset.Duration():hh\\:mm}",
                 day.Offset,
                 "BiliCron",
                 "BiliCron"
             )
         );
-        var midnight = new DateTimeOffset(day.Year, day.Month, day.Day, 0, 0, 0, day.Offset);
+        var (midnight, end) = GetDayBounds(day, zone);
 
         // 起点回退 1 秒：Quartz 的 GetNextValidTimeAfter 返回「严格晚于」的时间，
         // 不回退就会漏掉正好落在当天 00:00:00 的那一次触发。
         var start = midnight.AddSeconds(-1);
-        var end = midnight.AddDays(1);
 
         var cursor = expression.GetNextValidTimeAfter(start);
         while (cursor.HasValue && cursor.Value < end)

@@ -8,6 +8,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.NavApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 
 namespace Ray.BiliBiliTool.DomainService;
@@ -16,7 +17,8 @@ public class ChargeDomainService(
     ILogger<ChargeDomainService> logger,
     IOptionsMonitor<DailyTaskOptions> dailyTaskOptions,
     IOptionsMonitor<ChargeTaskOptions> chargeTaskOptions,
-    IApiApi apiApi
+    IApiApi apiApi,
+    TimeProvider? clock = null
 ) : IChargeDomainService
 {
     private readonly ChargeTaskOptions _chargeTaskOptions = chargeTaskOptions.CurrentValue;
@@ -27,19 +29,32 @@ public class ChargeDomainService(
     public async Task Charge(UserInfo userInfo, BiliCookie cookie, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
+        if (_chargeTaskOptions.OnlyAtMonthEnd)
+        {
+            var zone = _chargeTaskOptions.GetScheduleTimeZone()
+                ?? throw new BiliBusinessException("充电时区无效，未执行充电");
+            var today = TimeZoneInfo.ConvertTime((clock ?? TimeProvider.System).GetUtcNow(), zone);
+            if (today.Day != DateTime.DaysInMonth(today.Year, today.Month))
+            {
+                logger.LogInformation("{zone} 当前并非月末，跳过充电", zone.Id);
+                TaskStepAccumulator.Record("B币券充电", TaskStepStatus.Skipped, "指定时区当前不是本月最后一天");
+                return;
+            }
+        }
         if (userInfo.GetVipType() != VipType.Annual)
         {
             logger.LogInformation("不是年度大会员，跳过");
+            TaskStepAccumulator.Record("B币券充电", TaskStepStatus.Skipped, "不是年度大会员");
             return;
         }
 
-        if (userInfo.Wallet is null)
+        if (userInfo.Wallet?.Coupon_balance is not decimal balance || balance < 0)
             throw new BiliBusinessException("未取得 B 币券余额，未执行充电");
-        var balance = userInfo.Wallet.Coupon_balance;
         logger.LogInformation("【B币券】{balance}", balance);
         if (balance < 2)
         {
             logger.LogInformation("余额小于2，跳过充电");
+            TaskStepAccumulator.Record("B币券充电", TaskStepStatus.Skipped, "B 币券不足 2");
             return;
         }
 
@@ -82,7 +97,7 @@ public class ChargeDomainService(
     {
         cancellationToken.ThrowIfCancellationRequested();
         var response = await apiApi.ChargeCommentAsync(
-            new ChargeCommentRequest(orderNumber, _chargeTaskOptions.ChargeComment, cookie.BiliJct),
+            new ChargeCommentRequest(orderNumber, _chargeTaskOptions.GetChargeComment(), cookie.BiliJct),
             cookie.ToString(), cancellationToken);
         if (response?.Code != 0)
             throw new BiliBusinessException($"充电留言未成功（业务码 {response?.Code}）");

@@ -8,10 +8,7 @@ public class VipPrivilegeJob(
     ILogger<VipPrivilegeJob> logger,
     IVipPrivilegeTaskAppService appService,
     ITaskFailureBatchMonitor? failureMonitor = null
-) : BaseJob<VipPrivilegeJob>(logger, failureMonitor)
+) : BaseJob<VipPrivilegeJob>(logger, failureMonitor, appService)
 {
     public static readonly JobKey Key = new(nameof(VipPrivilegeJob), Constants.BiliJobGroup);
-
-    protected override async Task DoExecuteAsync(IJobExecutionContext context) =>
-        await appService.DoTaskAsync();
 }

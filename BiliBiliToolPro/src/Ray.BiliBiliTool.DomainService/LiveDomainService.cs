@@ -513,7 +513,10 @@ public class LiveDomainService(
     {
         cancellationToken.ThrowIfCancellationRequested();
         if (!LiveFansMedalTaskRunner.ShouldRun(liveFansMedalTaskOptions.CurrentValue, action))
+        {
+            LiveFansMedalTaskRunner.RecordSkip(action, "配置未开启或任务量为零");
             return;
+        }
         if (!await CheckLiveCookie(ck, cancellationToken))
             throw new BiliBusinessException("直播 Cookie 配置失败");
         var runner = new LiveFansMedalTaskRunner(

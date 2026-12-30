@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos;
+using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.Relation;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.Video;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
@@ -141,6 +142,38 @@ public class RankingCacheEnhancementTests
         Assert.Equal(12, (await Service().GetRandomVideoOfRanking()).Aid);
         Assert.Equal(12, (await Service().GetRandomVideoOfRanking()).Aid);
         Assert.Equal(1, calls);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RegionalChoiceIsOptionalAndDoesNotPolluteGlobalRanking(bool regional)
+    {
+        using var cache = new RankingVideoCache();
+        int regionalReads = 0, globalReads = 0;
+        var api = EnhancementTest.Api<IApiApi>((method, arguments) =>
+        {
+            if (method == nameof(IApiApi.GetFollowings))
+                return Task.FromResult(new BiliApiResponse<GetFollowingsResponse> { Code = 0, Data = new() });
+            if (method == nameof(IApiApi.GetRegionalRankingAsync))
+            {
+                Assert.Contains(Assert.IsType<int>(arguments[0]), new[] { 1, 3, 4, 5, 36, 119, 155, 160, 181 });
+                Assert.IsType<CancellationToken>(arguments[1]);
+                regionalReads++;
+                return Task.FromResult(new BiliApiResponse<Ranking> { Code = 0, Data = new() { List = [Video(22)] } });
+            }
+            Assert.Equal(nameof(IApiApi.GetRegionRankingVideosV2), method);
+            globalReads++;
+            return Task.FromResult(new BiliApiResponse<Ranking> { Code = 0, Data = new() { List = [Video(11)] } });
+        });
+        var service = new VideoDomainService(NullLogger<VideoDomainService>.Instance,
+            EnhancementTest.Options(new DailyTaskOptions { UseRegionalRanking = regional }), api, rankingCache: cache);
+        Assert.Equal(11, (await service.GetRandomVideoOfRanking()).Aid);
+        var choice = await service.GetRandomVideoForWatchAndShare(EnhancementTest.Cookie());
+        Assert.Equal(regional ? "22" : "11", choice.Aid);
+        Assert.Equal(11, (await service.GetRandomVideoOfRanking()).Aid);
+        Assert.Equal(regional ? 1 : 0, regionalReads);
+        Assert.Equal(1, globalReads);
     }
 
     private static RankingInfo Video(long aid) => new() { Aid = aid, Bvid = "BVsynthetic" + aid, Title = "synthetic" };

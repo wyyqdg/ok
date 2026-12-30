@@ -15,6 +15,8 @@ const routes = [
     ['/Today', 'Components/Pages/Today/Today.razor'],
     ['/BiliAccount', 'Components/Pages/BiliAccount/BiliAccount.razor'],
     ['/Configurations/DailyJobConfig', 'Components/Pages/Configs/DailyJobConfig.razor'],
+    ['/Configurations/ChargeTaskConfig', 'Components/Pages/Configs/ChargeTaskConfig.razor'],
+    ['/Configurations/LiveFansMedalTaskConfig', 'Components/Pages/Configs/LiveFansMedalTaskConfig.razor'],
     ['/Configurations/VipBigPointConfig', 'Components/Pages/Configs/VipBigPointConfig.razor'],
     ['/Tieba', 'Components/Pages/Tieba/Tieba.razor'],
 ];

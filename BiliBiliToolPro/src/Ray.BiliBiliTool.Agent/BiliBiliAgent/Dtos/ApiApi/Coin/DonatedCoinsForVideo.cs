@@ -2,5 +2,6 @@
 
 public class DonatedCoinsForVideo
 {
+    [System.Text.Json.Serialization.JsonRequired]
     public int Multiply { get; set; }
 }

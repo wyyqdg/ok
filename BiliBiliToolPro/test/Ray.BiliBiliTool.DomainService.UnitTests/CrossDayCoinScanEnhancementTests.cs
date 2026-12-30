@@ -162,6 +162,46 @@ public class CrossDayCoinScanEnhancementTests : IDisposable
         Assert.Equal(new[] { 2, 1 }, _pages);
     }
 
+    [Fact]
+    public async Task OldestFirstResumesInsidePartialTailAndContinuesToPreviousPage()
+    {
+        var first = await Service(Videos(62), 1, oldest: true).FindAsync(EnhancementTest.Cookie(), CancellationToken.None);
+        Assert.Equal(1, first!.Aid);
+        Assert.Equal(new[] { 1, 3 }, _pages);
+        var next = await Service(Videos(62), 3, oldest: true).FindAsync(EnhancementTest.Cookie(), CancellationToken.None);
+        Assert.Equal(3, next!.Aid);
+        Assert.Equal(new[] { 1, 3, 3, 2 }, _pages);
+        Assert.Equal(new long[] { 1, 2, 3 }, _checks);
+    }
+
+    [Fact]
+    public async Task ChangingOrderDoesNotReuseOffsetsOrTheSameDayExhaustedFlag()
+    {
+        await Store.SetAsync("123", 10, new(Store.Today, Page: 2, Offset: 2)
+        {
+            Exhausted = true, ScanThroughPage = 2, VideoCount = 32, HasUnconfirmedCandidates = true,
+            VisitedAids = [1], TerminalAids = [2],
+        }, CancellationToken.None);
+        var selected = await Service(Videos(32), 1, oldest: true).FindAsync(EnhancementTest.Cookie(), CancellationToken.None);
+        Assert.Equal(1, selected!.Aid);
+        var newest = await Service(Videos(32), 32).FindAsync(EnhancementTest.Cookie(), CancellationToken.None);
+        Assert.Equal(32, newest!.Aid);
+    }
+
+    [Fact]
+    public async Task OldestFirstRestrictsConfirmedCrossDayHistoryToNewPages()
+    {
+        await Store.SetAsync("123", 10, new(Store.Today.AddDays(-1))
+        {
+            OldestFirst = true, Exhausted = true, ScanThroughPage = 4, VideoCount = 120,
+            TerminalAids = Enumerable.Range(1, 120).Select(number => (long)number).ToArray(),
+        }, CancellationToken.None);
+        var selected = await Service(Videos(155), 121, oldest: true).FindAsync(EnhancementTest.Cookie(), CancellationToken.None);
+        Assert.Equal(121, selected!.Aid);
+        Assert.Equal(new[] { 1, 2 }, _pages);
+        Assert.Equal(121, Assert.Single(_checks));
+    }
+
     private async Task SeedAsync(int total, bool hasUnconfirmed = false, long[]? terminal = null) =>
         await Store.SetAsync("123", 10, new(Store.Today, Page: (total + 29) / 30)
         {
@@ -197,7 +237,7 @@ public class CrossDayCoinScanEnhancementTests : IDisposable
     }
 
     private PersistentCoinCandidateService Service(List<UpVideoInfo> videos, long? eligibleAid = null,
-        string? pageFailure = null, string? candidateFailure = null)
+        string? pageFailure = null, string? candidateFailure = null, bool oldest = false)
     {
         var api = EnhancementTest.Api<IApiApi>((method, arguments) =>
         {
@@ -229,7 +269,7 @@ public class CrossDayCoinScanEnhancementTests : IDisposable
             }
             throw new InvalidOperationException(method);
         });
-        return new(api, EnhancementTest.Options(new DailyTaskOptions { EnablePersistentCoinSelection = true, SupportUpIds = "10" }), Store, _logger);
+        return new(api, EnhancementTest.Options(new DailyTaskOptions { EnablePersistentCoinSelection = true, ScanOldestFirst = oldest, SupportUpIds = "10" }), Store, _logger);
     }
 
     private static List<UpVideoInfo> Videos(int count) => Enumerable.Range(1, count).Reverse().Select(number => Video(number)).ToList();

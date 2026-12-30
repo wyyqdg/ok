@@ -24,6 +24,9 @@ public class DailyTaskOptions : BaseConfigOptions
     public string FavoriteFolderName { get; set; } = "BiliBiliToolPro-UP支持";
 
     public bool EnablePersistentCoinSelection { get; set; }
+    public bool UseRegionalRanking { get; set; }
+    public bool ExpandCoinCandidateSearch { get; set; }
+    public bool ScanOldestFirst { get; set; }
 
     [System.ComponentModel.DataAnnotations.Range(0, 300)]
     public int AccountIntervalMaxSeconds { get; set; }
@@ -130,6 +133,9 @@ public class DailyTaskOptions : BaseConfigOptions
                 { $"{SectionName}:{nameof(UpFriendlyWatchSeconds)}", UpFriendlyWatchSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture) },
                 { $"{SectionName}:{nameof(SelectFavorite)}", SelectFavorite.ToString().ToLowerInvariant() },
                 { $"{SectionName}:{nameof(FavoriteFolderName)}", FavoriteFolderName },
+                { $"{SectionName}:{nameof(UseRegionalRanking)}", UseRegionalRanking.ToString().ToLowerInvariant() },
+                { $"{SectionName}:{nameof(ExpandCoinCandidateSearch)}", ExpandCoinCandidateSearch.ToString().ToLowerInvariant() },
+                { $"{SectionName}:{nameof(ScanOldestFirst)}", ScanOldestFirst.ToString().ToLowerInvariant() },
                 { $"{SectionName}:{nameof(EnablePersistentCoinSelection)}", EnablePersistentCoinSelection.ToString().ToLowerInvariant() },
                 { $"{SectionName}:{nameof(AccountIntervalMaxSeconds)}", AccountIntervalMaxSeconds.ToString(System.Globalization.CultureInfo.InvariantCulture) },
                 { $"{SectionName}:{nameof(IsShareVideo)}", IsShareVideo.ToString().ToLower() },

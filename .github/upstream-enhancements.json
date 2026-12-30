@@ -122,8 +122,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/TodayTaskService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "ab07104bc9b7cdad8aa3be942b172b9f2b81a66559cbdba590f403a97b43d22b",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
+      "integrated_sha256": "c7b389492db1fac5f403fd3d38cdf9e3639f42996a25995a6aa806fa4c0cc05d",
       "upstream_sha256": "8e7731f85c7f9cc4fec19b57b8a09530fbabe2cdfec002862866a72ee842e38c"
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/TaskStepSummaryEnhancementTests.cs": {
@@ -133,8 +133,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CrossDayCoinScanEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics.",
-      "integrated_sha256": "14c9be5c65de74942d5c7924424484bf9a221fd1fec30685941d8c478a44bea9"
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors.",
+      "integrated_sha256": "c444cdbd05d4a3ac43a9f5ea2a4e0cb4c2cc998b02579e89dce857eb56292c28"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveOutcomeEnhancementTests.cs": {
       "kind": "addition",
@@ -148,8 +148,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/RankingCacheEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients.",
-      "integrated_sha256": "fc74a46d3bcf47acf65e9c7ac9eb27aae39dd042f5fbc858aefa1ed5bc3c992b"
+      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients. Isolate optional regional watch and share rankings from the cached site-wide donation list.",
+      "integrated_sha256": "d95205899dff783a34cdd9dd82d263b7aac7911ea6493b226f2b23480ee42559"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/TaskStepSummaryEnhancementTests.cs": {
       "kind": "addition",
@@ -175,8 +175,8 @@
     },
     "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/IApiApi.cs": {
       "kind": "modified",
-      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients.",
-      "integrated_sha256": "8f1a3a158064d8c7b1676f4e593eefa70118a94accbff914d962f51c3f4b60b0",
+      "reason": "Adapt short-lived public ranking caching, request cancellation and existing video operations to the official Refit clients. Allow missing donation experience and send the current account to the article status query.",
+      "integrated_sha256": "e27e79ff7f87117db06a3993a89fdb8b15e1640ecb59f3467fc077260badfd14",
       "upstream_sha256": "ce318bd90dc5e1688991030d080b1118a62c6adb04834e46ff67755127898144"
     },
     "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Interfaces/IGaiaApi.cs": {
@@ -307,8 +307,8 @@
     },
     "src/Ray.BiliBiliTool.Application/BaseMultiAccountsAppService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "8fc08b6d58529aa3b8a2a3cf5ecb4d423cb06e679b53ba08cedba160f4da2666",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "8c90565781cd3b8bd9052a129fed71adef2f88d12728c6aec48479a01ef9570f",
       "upstream_sha256": "44c2445e8f7a6ea846d13f718b0eba773fc5721faa24df1b86aa4f2f4783a36a"
     },
     "src/Ray.BiliBiliTool.Application/ChargeTaskAppService.cs": {
@@ -319,8 +319,8 @@
     },
     "src/Ray.BiliBiliTool.Application/DailyTaskAppService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "a314c1a25e4ed0c84a2f0fecb5610b55040f94563ecaa1ca17d2fdd42381994a",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "74065c8632f58216c3bfdb54584a42ef2ef3609bb4d42d6fb9ddabac43147886",
       "upstream_sha256": "0d2fc0e1681f7550bd3dc07aee2d64fa7a122595934bf641cae440bd3d711297"
     },
     "src/Ray.BiliBiliTool.Application/VipBigPointAppService.cs": {
@@ -331,14 +331,14 @@
     },
     "src/Ray.BiliBiliTool.Config/Options/ChargeTaskOptions.cs": {
       "kind": "modified",
-      "reason": "Disable fresh charging by default and validate an explicit positive recipient before enabling or saving.",
-      "integrated_sha256": "8f3c55f25f95a6c8b8eaf9bb9bb54217a0ba3ea51088af94e6b81ae01ea5f63b",
+      "reason": "Disable fresh charging by default and validate an explicit positive recipient before enabling or saving. Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "1f4e6867e25ad7689b42c5e0a136a5ed6c8d5ee08729f07d1a4864c7299a3bf8",
       "upstream_sha256": "a8a4d459cc113d54bddab64109674f0296e92d12ad85a639ba7c340a90b2f6b2"
     },
     "src/Ray.BiliBiliTool.Config/Options/DailyTaskOptions.cs": {
       "kind": "modified",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "e34d2634f7fc901060264c0c95701da0d72ced7b5d878ec3fa95c985fab80a1a",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration. Expose optional regional rankings, expanded candidates and scan direction in existing task configuration and help.",
+      "integrated_sha256": "13ec0c2e82d243efcfdc475e0f83c6530f9ea98bf8e612a46450587a0d0712bb",
       "upstream_sha256": "0bc0e93d2b3d8d582b8cf2e26dea53ee581b246feb9df5c22f2775c713b412e4"
     },
     "src/Ray.BiliBiliTool.Config/Options/VipBigPointOptions.cs": {
@@ -355,20 +355,20 @@
     },
     "src/Ray.BiliBiliTool.DomainService/ChargeDomainService.cs": {
       "kind": "modified",
-      "reason": "Require an explicit non-self UID and confirmed payment outcome; comment errors never cause an already successful charge to fail.",
-      "integrated_sha256": "270b5774a51db0ffe391168ba741d1725cd39b42a465ccc88836a1aa97b377e7",
+      "reason": "Require an explicit non-self UID and confirmed payment outcome; comment errors never cause an already successful charge to fail. Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "f2e0c86df27a5530f74dbbeaec9e6a142a777087e2d9499a80e47e8744b3675d",
       "upstream_sha256": "078640cb7155e22c40f845ebc2fa05797105dbce8005d87f9758622936bf4fe3"
     },
     "src/Ray.BiliBiliTool.DomainService/DonateCoinDomainService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "22616c8ac33548b377a9b2952e0f56de57a27f2a5742bc2b2faa12314a68d875",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "7330be68a3c665e189e57f225c2edf5150a2140e0cfc92aec683198fdd44bed7",
       "upstream_sha256": "84afda0f4aa8b1cb2ece2272d4fbec32466d64a62d24adf80c219a91e3733bde"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/CoinSelectionStateStore.cs": {
       "kind": "addition",
-      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics.",
-      "integrated_sha256": "73a098fe589beed8d58ad4d6cc53b642cfee52317a76825daacdc13f8516700e"
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors.",
+      "integrated_sha256": "3dd49705b43ebce7b6d04a3995bf85f71dca5ceebe5c21aaa517dc21c3e1b92f"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/EnhancementDelay.cs": {
       "kind": "addition",
@@ -382,8 +382,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PersistentCoinCandidateService.cs": {
       "kind": "addition",
-      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics.",
-      "integrated_sha256": "2627413e4c61eb7f2fdbdca45066b598b2f21f3ba1604d069bcbb928b0862afe"
+      "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors.",
+      "integrated_sha256": "a861cf39d4a0985b0f2bf14bbfbff26f45d48e28bde1787d826d4a5d19182ec7"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PlaybackSessionService.cs": {
       "kind": "addition",
@@ -414,8 +414,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/Interfaces/IDonateCoinDomainService.cs": {
       "kind": "modified",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "2eaa7e9fe4d428ee7b9f54cbcabef72867c87c4a012fb9e75a6a2622dc9e12dd",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration. Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "18dced2966e9b47c55d6a59401235eb1c232e8500bc79e00347e192cb3a13660",
       "upstream_sha256": "49c59df9f2eac14f18e3797193d0b0a785df8c4d02391d76920d8ccd6a1fffaa"
     },
     "src/Ray.BiliBiliTool.DomainService/Interfaces/IVideoDomainService.cs": {
@@ -426,14 +426,14 @@
     },
     "src/Ray.BiliBiliTool.DomainService/LiveDomainService.cs": {
       "kind": "modified",
-      "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps.",
-      "integrated_sha256": "cd6b3dc048a0febc80c731d0f8783e8b847485557fae45f18634c83bad191391",
+      "reason": "Validate business results before acting, preserve partial failures and propagate cancellation in manga and live task steps. Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
+      "integrated_sha256": "487c38f0165b2ca16edd041d6eb405e70d061ddb464c8dbeba0ad3ec575d437d",
       "upstream_sha256": "37334b5eaf0cf85b1b2f54f69d0898f67c155dbc63eb8a6d08a125d567f7a1a9"
     },
     "src/Ray.BiliBiliTool.DomainService/LiveFansMedalTaskRunner.cs": {
       "kind": "modified",
-      "reason": "Bound heartbeat-chain recovery, preserve confirmed watch duration and stable session identity, and propagate cancellation.",
-      "integrated_sha256": "a8aa0f41956497d031d24293a35c896fc2b60f1ebb2135b878e7bb47837244a9",
+      "reason": "Bound heartbeat-chain recovery, preserve confirmed watch duration and stable session identity, and propagate cancellation. Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
+      "integrated_sha256": "2f55df22aaaa57a1e755c04729f305ec4c940784fc9acfc716ef72c8b3575739",
       "upstream_sha256": "264bb32fc223264969dd25337f44a6a7ed9398c54bce7726205d5af12bdb5134"
     },
     "src/Ray.BiliBiliTool.DomainService/LoginDomainService.cs": {
@@ -444,8 +444,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/VideoDomainService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "5935df7faa29792690b680f734cbdf1e3f62c181c993a899e31966b0a554443b",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Isolate optional regional watch and share rankings from the cached site-wide donation list.",
+      "integrated_sha256": "41a5ef0fd4543f383955b1feae3049259a61e037443c12f8874b2dea8970546e",
       "upstream_sha256": "5d34f59458a1ffbb6e4e504f167bb669cd83e324129eed3e555020c8fa509c68"
     },
     "src/Ray.BiliBiliTool.DomainService/VipPrivilegeDomainService.cs": {
@@ -483,14 +483,14 @@
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/BaseConfigComponent.cs": {
       "kind": "modified",
-      "reason": "Clone settings drafts so unsaved enhancement switches cannot activate running tasks.",
-      "integrated_sha256": "d0423ee865b28e9752e6cc54654e5e9087f6090ac21f2db4e028510cada05399",
+      "reason": "Clone settings drafts so unsaved enhancement switches cannot activate running tasks. Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "20f0a60c66865a2da18052ace369807115c2b97b4b1b7146d5ee23bdf7d1837a",
       "upstream_sha256": "ff376f173f559705fc8bfcabf3a54638f492be220f13ff41e35c7eb40740d927"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/ChargeTaskConfig.razor": {
       "kind": "modified",
-      "reason": "Require an explicit recipient and clearly disclose full-coupon charging without an implicit author fallback.",
-      "integrated_sha256": "42f23210135e5ac17c42fa2536186ce6ef84090001d2c8ae6e3fbcf899578282",
+      "reason": "Require an explicit recipient and clearly disclose full-coupon charging without an implicit author fallback. Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "b2a7527f1eb9d8efd7f3f89a6cd1f362499b29e6d2ea9bff1f25efe9230be6e5",
       "upstream_sha256": "4d460ed3a7640175e092082af3a70e5785e71acca0eea2e90b12ceae77930231"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/ChargeTaskConfig.razor.cs": {
@@ -501,8 +501,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/DailyJobConfig.razor": {
       "kind": "modified",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "785760414f5627c20968619794d28eebc54f5e47593e31ed164309baf42d17bc",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration. Expose optional regional rankings, expanded candidates and scan direction in existing task configuration and help.",
+      "integrated_sha256": "c6ae258a4f730c75b649246e92b3fde8d9a7c49c9767ea4f280d4abd90c2e819",
       "upstream_sha256": "ea3399eb391f5fd8d37435fd3ba0c5b7920e6f5efbeee9c333179a397780d2d0"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/VipBigPointConfig.razor": {
@@ -530,14 +530,14 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskHelpCatalog.cs": {
       "kind": "modified",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration.",
-      "integrated_sha256": "77678dc4e2f40ff1fd91651abc84e5860af366d82a5eb4d5e10cc497a59de1ef",
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration. Expose optional regional rankings, expanded candidates and scan direction in existing task configuration and help.",
+      "integrated_sha256": "bb65c6fd2d831611f25224ce41f6c682e4df79ac49af2ffbeb3f1a8ca912227f",
       "upstream_sha256": "25d04ab6152bde7159439fc8d283e90701df5bb28d0725905764df7d837ad0dc"
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskRecoveryExecutor.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "775d9fc50773fa54e55f1b6c44485ee4f6222c608c6abfa0d0e201d054c55748",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
+      "integrated_sha256": "7dcdea48b3aab1e4ad9c0e52ac2715f0025e33c06d6beb7fd6c4cd32c783459e",
       "upstream_sha256": "b331afcf11419e1b05006a3a08e7c72c465cc99c373437f66f96b87e2a70e0f4"
     },
     "src/Ray.BiliBiliTool.Web/appsettings.json": {
@@ -568,8 +568,8 @@
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/AccountIntervalEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "762a074fcde6283a3097669f8a9e1a72df7248a143a57e48e4ab2ac4327d8298"
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "b2d8b23fee63bd9ea5d998767de403eb63651f52c467c63a7024e263c592c34a"
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/TaskOutcomeEnhancementTests.cs": {
       "kind": "addition",
@@ -588,8 +588,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/ChargeOutcomeEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "3acb2d03879daf31a16b4e33c6746d36de8930df129afd0d660a500a975589b0"
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "cc2e84a96b5f477ae577675dd81ca96104d7611386b67c1a10e634533097aa06"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CoinSelectionEnhancementTests.cs": {
       "kind": "addition",
@@ -623,8 +623,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveFansMedalTaskTests.cs": {
       "kind": "modified",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "c3d647a8dbeaa74090ce66020e8ae6d29e8eb1c388933bc0312f07eba63c3697",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
+      "integrated_sha256": "593b961a0d79f832507ce75dc7e12eae27b6f7c53910964bd8ae847c00fb6ee3",
       "upstream_sha256": "f1a16a361513ddc47a54ba9c42471cc1e681c5b3383e2ea46ec4a7a04602c9bb"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveLotteryPendantTests.cs": {
@@ -671,8 +671,8 @@
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/ScheduleConfigurationTests.cs": {
       "kind": "modified",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "9b781cc0ab6f24251c6c0172ba5e2980093119179ce3c85591592bf9becb51c5",
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "eb57548065cc4d571a30f26404d3fc64d0a6180425c5757c3f6550904a8d4039",
       "upstream_sha256": "3b4723b0f0914ebac2d6b3237f05a996195ac27a7a7c54e7fe26c63ff658e112"
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/TvEnhancementDialogTests.cs": {
@@ -684,6 +684,288 @@
       "kind": "addition",
       "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
       "integrated_sha256": "95240f3ae13772341de1e04e476fd4bcc8b476ec43c8f70e07edfa754c8765e7"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/Article/SearchArticleInfoResponse.cs": {
+      "kind": "modified",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "89564465de99a271839b299b7d7d10cd3cd86e2e480b901b02ebee9c632cfe3c",
+      "upstream_sha256": "89057dfe43172939e71bb2f4c84aa9ab4a9b102c15a99a503bd42b86355531a0"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/Article/SearchUpArticlesResponse.cs": {
+      "kind": "modified",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "92ed254b17659ea384431061c53f9927199a19104de65ada71b8ca4989609219",
+      "upstream_sha256": "33a470df7399d1aaf8f41d3ffea51ef0e9d9a4773d854951d0b99a7ea64c5f58"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/Coin/DonatedCoinsForVideo.cs": {
+      "kind": "modified",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "351924846e7f84b15f1912da294acb5ad020cef15be3a25d9d678c6ba88cd644",
+      "upstream_sha256": "348fa034e05e7d4d442d95cc8c9548916faf438a6aae493686558eb193184284"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/Daily/DailyTaskInfo.cs": {
+      "kind": "modified",
+      "reason": "Reject incomplete login, watch or share status instead of treating missing fields as incomplete tasks.",
+      "integrated_sha256": "3a55e548655508905f9bc51133199f32d19c5e2835ec50c470d79c47e93ad35a",
+      "upstream_sha256": "219e1a6a57ffd78150d28658f11db592dc91a5e67b1697bbe71c48b7c37d1261"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/Relation/TagDto.cs": {
+      "kind": "modified",
+      "reason": "Validate account identity, daily progress and the complete group membership before unfollowing anyone.",
+      "integrated_sha256": "9cf7b3bb29f533556efca188fc09c4f5950595f46136db346f002f63b4eb8c65",
+      "upstream_sha256": "9993385a148e910a11a006735af823c3f5a6e5e7bc95f0c087ace4448bb5cdfb"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/ApiApi/VipBigPoint/VipBigPointCombine.cs": {
+      "kind": "modified",
+      "reason": "Exclude purchase-only tasks from the informational VIP progress listing.",
+      "integrated_sha256": "89143d3d137e559463bc26917aa58afb36e0b1bf318d5f0ff01e119757930acd",
+      "upstream_sha256": "a753eab5c3173d135b91a1ec6fdb0196dab4254bc824011e296e4771cc50f104"
+    },
+    "src/Ray.BiliBiliTool.Agent/BiliBiliAgent/Dtos/NavApi/UserInfo.cs": {
+      "kind": "modified",
+      "reason": "Distinguish an absent coupon balance from an explicitly reported zero.",
+      "integrated_sha256": "5369caf4a8d5d4eaf80dd78b439e58865287c1b6fc7d958b48939efbb1a7f190",
+      "upstream_sha256": "8b37b746176081d9d71c333d8abe8c93ce9c41e1ae0ead3f5c06e15582e6d667"
+    },
+    "src/Ray.BiliBiliTool.Application/UnfollowBatchedTaskAppService.cs": {
+      "kind": "modified",
+      "reason": "Validate account identity, daily progress and the complete group membership before unfollowing anyone.",
+      "integrated_sha256": "0eacb610db9c20c66d4f7df8b8d42cc4cdce2785269c9665749ce3c060068cdb",
+      "upstream_sha256": "fc47e280c7e4c887685d56890153367c0531b043eae5a870dfbf864c4f6f4edb"
+    },
+    "src/Ray.BiliBiliTool.Config/Options/LiveFansMedalTaskOptions.cs": {
+      "kind": "modified",
+      "reason": "Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
+      "integrated_sha256": "447e533c9226281e7a92817eb3ff687c559527dedeb887e2d7de7510b0a4301e",
+      "upstream_sha256": "76bc4ba518abcf5ccdf4848e5f3ea1a9e454553519f30dca263bc758123ade48"
+    },
+    "src/Ray.BiliBiliTool.DomainService/AccountDomainService.cs": {
+      "kind": "modified",
+      "reason": "Validate account identity, daily progress and the complete group membership before unfollowing anyone.",
+      "integrated_sha256": "96924e3e6ac9d984c887474f45c944efb552731d3877ec2bc1fc39521e9dd014",
+      "upstream_sha256": "696fb63c2d00c08ff852cc89858d557ff4229d72af3f1386b4f5c3746772ab29"
+    },
+    "src/Ray.BiliBiliTool.DomainService/ArticleDomainService.cs": {
+      "kind": "modified",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "9a5e366e1f624ad75ea94e357573dc98727f5a45d8d265eb7fe63db0742be806",
+      "upstream_sha256": "a5084744ed74a8a8737c6afa4983f76f3f0ab2b6cee03c8801426680035fc037"
+    },
+    "src/Ray.BiliBiliTool.DomainService/CoinDomainService.cs": {
+      "kind": "modified",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "6ef7ed2b9cad84e87a638f91821723508d23e86a12f6927706b7e895ccb3b22f",
+      "upstream_sha256": "81b4a98ecc64567a9cfa332e2cbd2aea9e5f8bdda9b09b1c6c9febe831ae6a25"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Interfaces/IAccountDomainService.cs": {
+      "kind": "modified",
+      "reason": "Validate account identity, daily progress and the complete group membership before unfollowing anyone.",
+      "integrated_sha256": "29b9e2aa4de4e8b82a792a3d3a5be3e54609791405544609d57fa1b1548623a5",
+      "upstream_sha256": "a1e9816e03a934d347e7d06add2df7c072023fbd5cb4a02425abad82a4db50dd"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Interfaces/IArticleDomainService.cs": {
+      "kind": "modified",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "2d460e5749dff1d1ec45d9ae4dfe9da67f27b84b69437f7ce05581e8a4de353d",
+      "upstream_sha256": "942868b6aaa08ef4e7e0e2ae06b783673b1f5952253f79f797c9726d36c2e057"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Comps/LiveMedalDashboard.razor": {
+      "kind": "modified",
+      "reason": "Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
+      "integrated_sha256": "e0c65a3d7ea3b511c0158596eb08cdeb4ef3990c26c8f638bb7f716fac2bb083",
+      "upstream_sha256": "30e5bb56e7a5b1f2d177febe0e0523010544f18b0a41872b0956f9106a16e280"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Comps/ScheduleTimePicker.razor": {
+      "kind": "modified",
+      "reason": "Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "d4ac19760622c3a927ff232e016e6a689dac1f80f1f641aea1eb180c29614cbf",
+      "upstream_sha256": "6f2587e8246e7bf703031761e8cc2b63ce914934b505113e0ca44a511cd8191b"
+    },
+    "src/Ray.BiliBiliTool.Web/Components/Pages/Configs/LiveFansMedalTaskConfig.razor": {
+      "kind": "modified",
+      "reason": "Apply optional level-100 filtering alongside upstream medal lists and distinguish empty and disabled actions.",
+      "integrated_sha256": "35fde9044ca809d1ebb13a325c5433bd3b65c712311a59dc5ad1150a9ca5c216",
+      "upstream_sha256": "2ca7f621bbaad4cea7e96f3f32a4c9238e146795f44b8c0c0914e4176e1c0ecf"
+    },
+    "src/Ray.BiliBiliTool.Web/Extensions/ServiceCollectionQuartzConfiguratorExtensions.cs": {
+      "kind": "modified",
+      "reason": "Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "4c758b43d2209f5977aa69c4270c8677310ee31aaaf102c37dc48ae7257efa5f",
+      "upstream_sha256": "cf7fb470bf8bb954e19dd1dd8eb46eeb6cc72167643538061f522efa85e2842d"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/AutoRecoverJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "6c5b2591bd2d59c85fcb06eea696ff6e49c72ab6afc06e955f7cc5f82b6388a8",
+      "upstream_sha256": "5ee59323044e8978ff876029b3c775f0cf136919eed8ebfa73dbc4c652b2481f"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/BaseJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "565f93c9452936f912945ca122e880c3ba1af9084de722c29875fe7ba8d7730d",
+      "upstream_sha256": "df6b0ef1c18c52070b75d4884581d8480ea3c97b861029c399a7e076333fb0f5"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/ChargeJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "af020407be4e6e6773c85472961298fae2991c536ba60cf6c212faeaccf8e877",
+      "upstream_sha256": "78f9f132b52f2cc516125c0283de1da81e71406c218260db1bb0abe6a0e3f09d"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/DailyJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "e183674fbb521cdead04537748c48aab572351c6ef70709967a11b79b42b30f5",
+      "upstream_sha256": "bb56e93a399b8769a4b1bb8c823ea3e02f6dbc406d1df3c9f2c93cde048e0495"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/LiveFansMedalJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "2c4f2ef3c3cb346185d251722d7ee12d652237bd9233c0c8f31010bbfc0db779",
+      "upstream_sha256": "09d409caa3c0e1ab5d5f3edbd41d6705eb3cc59fe94e336a8ef7ba4556af2d2b"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/LiveLotteryJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "1290c8920e916bc54c5157222aad9a8d43a4c621bb4f86d99fec0e2d76029d52",
+      "upstream_sha256": "b3108e0c040079f0d118f2923c51f004ef03aaa0033244b19393ad761cf6738c"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/LoginJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "db1d5eb7e53a1dfdb225803ddfa29a54500f04e5938b6ebd874c2f0e59ab13ce",
+      "upstream_sha256": "cac7e508c9938758f95fd6a3ecbcdaa9993dd62449c2c7fd6bad26627591d47f"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/MangaJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "b5372d073bfc94a6da85a9f622176254a1ef4e35a3ab99265825eeaa32d9b407",
+      "upstream_sha256": "b0ab6b61ce6f806003be3c1642734a21ca2111131c963e87706aa987d8099c1b"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/MangaPrivilegeJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "533d1243b10a165858cc5c47d93a81f9ce8cf5ee8ff520b8e6f846dd8ee14395",
+      "upstream_sha256": "255ee483a336bb6b65c4d4a6c5365b5c82a544a9aca0be717944c853d8132f1a"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/Silver2CoinJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "d3b1debd95757118d060375fc66b8798bb07364e98e6a7eb9e7be259f3076282",
+      "upstream_sha256": "06838b50f51871f864e5c31d0ad6d7ef7d9aabed38d868b8517a35613fc23534"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/TestBiliJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "f2a809faef8ef9eaa77da31986a925c8f1f68f2ba7ab69b08fe96d13b79323b5",
+      "upstream_sha256": "1f56d8b1fe08d3951a62acc45fc369812758b2bef24f85271504386b66e04316"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/TiebaJob.cs": {
+      "kind": "addition",
+      "reason": "Propagate scheduler cancellation through the existing Tieba job without switching it to the Bili batch runner.",
+      "integrated_sha256": "9c3baa9f94fe7d27a856271b14425d013d67ec35d7ab6ef4da7008eb29a19409"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/UnfollowBatchedJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "d19fe7c01b16ed7a5ad4476f41f2da24c71b7603197af22afed632de25836ff3",
+      "upstream_sha256": "a1fa8970072841a1deee31858eafaa1e7ab12d0dd4f91e54894ad76834b86860"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/VipBigPointJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "214e8e1ddb94509cc59726f79cc73d8f8217d1862707d923bcca16502df4059a",
+      "upstream_sha256": "3b4146472352bafe1631b791c1f7d173a48695c5032254b7fe8a3e6cfea5e0cf"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/VipPrivilegeJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "c5de75a4829c400d565b20183c507f1736e2cffadf5638fb78d8804189a3e5eb",
+      "upstream_sha256": "072f71ffc17ecdb651691ddddf25c51153ba409db7969fb52edd97091286a8a1"
+    },
+    "src/Ray.BiliBiliTool.Web/Jobs/WatchLaterCleanupJob.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "4339a239314f04cf6d8eb07c3304116f37c45466a44a88d3035f27a71ef3822c",
+      "upstream_sha256": "fdb60009d35c1caf5b7a12cd1791c90671fba9f6f1fac4862fc90c6c2e1eb8ef"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/TaskCatalog.cs": {
+      "kind": "modified",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
+      "integrated_sha256": "5c91ca01439bea5a62aee2bc003d0f0f0c7713ba410b77e5b064800ac39cb07d",
+      "upstream_sha256": "e3eda1b771bfcfdced0d11d4df69c51f3c1915cc148f7d5555c20d7d53e351e6"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/TaskDueTimeCalculator.cs": {
+      "kind": "modified",
+      "reason": "Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "c4bebe3d9bc143ac1737434649e652c55653a22afbb76c3e5d18e2f04303af17",
+      "upstream_sha256": "1efa51f971742d1b710726cfbd98840a3b447ff35fb7ecf32dccccc2b5607fab"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/TaskStatusEvaluator.cs": {
+      "kind": "modified",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
+      "integrated_sha256": "67165a71bb5bd34c0d6265256d73dfd75d098f813973b6d23d97c59c49a8496f",
+      "upstream_sha256": "609abb666c264c3d1387495b0441e36ddb04c12ce94d52e8fb6845092c50b97d"
+    },
+    "src/Ray.BiliBiliTool.Web/Services/TodayTaskDtos.cs": {
+      "kind": "modified",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
+      "integrated_sha256": "80a7731a927581c563d993f5d359c866d2f6710fb0154e2b850477564c4b4b4f",
+      "upstream_sha256": "273371367a6c1ae59cf5972cbbb75871d12c5254049b6ab36ae04823d0e47848"
+    },
+    "test/Ray.BiliBiliTool.Agent.FunctionalTests/ApiApiTests.cs": {
+      "kind": "modified",
+      "reason": "Allow missing donation experience and send the current account to the article status query.",
+      "integrated_sha256": "2c1044bf520d1e563ce39c866cc5cc7bb6d84d2e8b1d5bd6c8bbbf41648a85d2",
+      "upstream_sha256": "968c792fe1225261a72efdf90d489c1035b967747f4c2daa3cc6220ab7e08a77"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/CoinDomainServiceNullResponseTests.cs": {
+      "kind": "modified",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "1426943685b011df01edd25777e5fe509d273bee5489fac4b5cd417ecee6aa0f",
+      "upstream_sha256": "587d971ff5b39135c3c336136c75752999b3b81fc0b6347f9d555068972236a6"
+    },
+    "test/Ray.BiliBiliTool.Web.UnitTests/JobFailureNotificationTests.cs": {
+      "kind": "modified",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "31c610aa75ce2bdcd8f92532c79bf684ed970c8831bc0455c69f8023f23456cf",
+      "upstream_sha256": "94721444afd3be9535c4878086cb0b275e58006637f72dd9a1faca314fb6023a"
+    },
+    "test/Ray.BiliBiliTool.Web.UnitTests/TaskDueTimeCalculatorTests.cs": {
+      "kind": "modified",
+      "reason": "Keep optional month-end charging, saved Web schedules, time zones and Quartz execution in sync.",
+      "integrated_sha256": "07bc90089e57c6d91fae18a09e41a3f0fa5ea08cefc105755ac05311af5e0bf8",
+      "upstream_sha256": "c4ffb9c3a72cba374d0339546a6c3c3f72ebef3f925387d85727d41eb86a140d"
+    },
+    "test/Ray.BiliBiliTool.Web.UnitTests/TaskStatusEvaluatorTests.cs": {
+      "kind": "modified",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery.",
+      "integrated_sha256": "eef18a0cff2066be714f14ac6f138f17b2d9f24744d145a863834b8c17744e74",
+      "upstream_sha256": "fb79db03043aa2223dfc8c906ca724200e37f5fcf8064fd29c9c07fe691aa17b"
+    },
+    "src/Ray.BiliBiliTool.Application.Contracts/IAccountBatchAppService.cs": {
+      "kind": "addition",
+      "reason": "Propagate per-account outcomes, cancellation and partial failures to Quartz without aborting unrelated accounts.",
+      "integrated_sha256": "e019141df17dd526a4cfde463c19db332472cf6b948ace2b75a0d2705e6456b0"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/CoinDonationBudget.cs": {
+      "kind": "addition",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "26cac6f355edea1ba86d5629a7c3f5ed77fcaf79c05efbda0ef9c2e786328a0c"
+    },
+    "src/Ray.BiliBiliTool.DomainService/Enhancements/CoinVideoSelector.cs": {
+      "kind": "addition",
+      "reason": "Keep candidate lookups per task and expand following and ranking searches only when explicitly configured.",
+      "integrated_sha256": "466122e200d5ddbc7745ae42d1eeb04f1d03306b6e88b8d5b8e5b59ab56f6e23"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/AccountSafetyEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Validate account identity, daily progress and the complete group membership before unfollowing anyone.",
+      "integrated_sha256": "12fd8ecfc566a06e109808150215eb199f8d200ceb7f5b2f408108e49727d38e"
+    },
+    "test/Ray.BiliBiliTool.DomainService.UnitTests/DonationBudgetEnhancementTests.cs": {
+      "kind": "addition",
+      "reason": "Validate donation responses and share one bounded per-account budget across article and video attempts.",
+      "integrated_sha256": "747270cfbaedce05aaabc445af7c795741ebbddb7b5a95aadfbabc2fec539903"
     }
   }
 }

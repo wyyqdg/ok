@@ -6,6 +6,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.LiveTraceApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 
 namespace Ray.BiliBiliTool.DomainService;
 
@@ -30,10 +31,14 @@ public class LiveFansMedalTaskRunner(
             _ => Math.Clamp(options.HeartBeatNumber, 0, 1440) * 60,
         };
         if (!ShouldRun(options, action))
+        {
+            RecordSkip(action, "配置未开启或任务量为零");
             return;
+        }
 
         var medals = await GetMedalsAsync(cookie, token);
         var failures = 0;
+        var planned = 0;
         // Limit concurrent watch sessions while retaining parallel watching.
         using var watchSlots = new SemaphoreSlim(8);
         async Task ExecuteAsync(FansMedalPanelItem medal)
@@ -42,6 +47,7 @@ public class LiveFansMedalTaskRunner(
             {
                 token.ThrowIfCancellationRequested();
                 var data = await GetTasksAsync(cookie, medal, token);
+                if (LiveFansMedalTaskOptions.SkipForLevel(options.SkipLevel100Medals, data.Level)) return;
                 var plan = LiveFansMedalTaskPlanner.Plan(data, action);
                 var target = Math.Min(
                     plan.Remaining,
@@ -58,6 +64,7 @@ public class LiveFansMedalTaskRunner(
                 if (target <= 0)
                     return;
 
+                Interlocked.Increment(ref planned);
                 if (action == "watchLive")
                 {
                     await watchSlots.WaitAsync(token);
@@ -101,7 +108,16 @@ public class LiveFansMedalTaskRunner(
 
         if (failures > 0)
             throw new BiliBusinessException($"{failures} 个粉丝牌的 {action} 任务执行失败");
+        if (planned == 0) RecordSkip(action, medals.Count == 0 ? "没有符合筛选条件的粉丝牌" : "没有待执行的任务量");
     }
+
+    internal static void RecordSkip(string action, string reason) => TaskStepAccumulator.Record(action switch
+    {
+        "like" => "点赞直播间",
+        "sendDanmu" => "发送弹幕",
+        "watchLive" => "直播时长挂机",
+        _ => throw new ArgumentOutOfRangeException(nameof(action)),
+    }, TaskStepStatus.Skipped, reason);
 
     private async Task<List<FansMedalPanelItem>> GetMedalsAsync(
         BiliCookie cookie,
@@ -122,6 +138,7 @@ public class LiveFansMedalTaskRunner(
                 if (
                     item.Medal.Target_id > 0
                     && item.Room_info.Room_id > 0
+                    && !LiveFansMedalTaskOptions.SkipForLevel(options.SkipLevel100Medals, item.Medal.Level)
                     && !excluded.Contains(item.Medal.Target_id)
                     && (!options.OnlySelectedAnchors || included.Contains(item.Medal.Target_id))
                 )

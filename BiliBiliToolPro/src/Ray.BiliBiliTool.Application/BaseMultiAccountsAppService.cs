@@ -19,7 +19,7 @@ public abstract class BaseMultiAccountsAppService(
     ILoginDomainService loginDomainService,
     IConfiguration configuration,
     ICookieTaskGuard cookieTaskGuard
-) : AppService, IAccountTaskAppService
+) : AppService, IAccountTaskAppService, IAccountBatchAppService
 {
     /// <summary>
     /// 任务键：取具体 AppService 的类型名（如 DailyTaskAppService）。
@@ -27,8 +27,13 @@ public abstract class BaseMultiAccountsAppService(
     /// </summary>
     public string TaskKey => GetType().Name;
 
-    public override async Task DoTaskAsync(CancellationToken cancellationToken = default)
+    public override Task DoTaskAsync(CancellationToken cancellationToken = default) => RunBatchAsync(cancellationToken);
+
+    public async Task<AccountBatchResult> RunBatchAsync(CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+        int failed = 0;
+        int total = 0;
         logger.LogInformation(
             "【账号个数】{count}个" + Environment.NewLine,
             cookieStrFactory.Count
@@ -48,21 +53,16 @@ public abstract class BaseMultiAccountsAppService(
             }
             logger.LogInformation("######### 账号 {num} #########" + Environment.NewLine, i);
             var ck = cookieStrFactory.GetCookie(i);
+            total++;
             using var failureScope = new TaskExecutionFailureScope();
             bool activityStarted = false;
+            string? error = null;
             try
             {
                 await cookieTaskGuard.EnsureValidAsync(ck.UserId, ck.ToString(), cancellationToken);
                 activityStarted = true;
                 await DoTaskAccountAsync(ck, cancellationToken);
                 logger.LogInformation("【执行摘要】{summary}", failureScope.Summary);
-                await WriteRecordAsync(
-                    ck,
-                    failureScope.HasFailures ? TaskRecordStatus.Failed : TaskRecordStatus.Success,
-                    failureScope.Summary,
-                    TaskRecordTrigger.Scheduled,
-                    cancellationToken
-                );
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
@@ -70,20 +70,28 @@ public abstract class BaseMultiAccountsAppService(
             }
             catch (Exception e)
             {
-                //ignore
-                logger.LogWarning("异常：{msg}", e);
+                error = TaskStepAccumulator.DescribeException(e);
+                logger.LogWarning("异常：{msg}", error);
                 if (activityStarted && (!failureScope.HasFailures || failureScope.Summary is null))
-                    TaskStepAccumulator.Record("任务执行", TaskStepStatus.Failed,
-                        TaskStepAccumulator.DescribeException(e));
-                await WriteRecordAsync(
-                    ck,
-                    TaskRecordStatus.Failed,
-                    activityStarted ? failureScope.Summary : TaskStepAccumulator.DescribeException(e),
-                    TaskRecordTrigger.Scheduled,
-                    cancellationToken
-                );
+                    TaskStepAccumulator.Record("任务执行", TaskStepStatus.Failed, error);
             }
+
+            bool accountFailed = error is not null || failureScope.HasFailures;
+            try
+            {
+                await WriteRecordAsync(ck, accountFailed ? TaskRecordStatus.Failed : TaskRecordStatus.Success,
+                    failureScope.Summary ?? error, TaskRecordTrigger.Scheduled, cancellationToken);
+            }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                accountFailed = true;
+                logger.LogError("账号执行记录写入失败：{reason}", TaskStepAccumulator.DescribeException(exception));
+            }
+            if (accountFailed) failed++;
         }
+        var result = new AccountBatchResult(total, failed);
+        logger.LogInformation("【账号汇总】{summary}", result.Summary);
+        return result;
     }
 
     /// <summary>

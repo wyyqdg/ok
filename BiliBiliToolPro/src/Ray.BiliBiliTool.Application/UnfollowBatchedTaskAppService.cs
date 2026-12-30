@@ -48,7 +48,7 @@ public class UnfollowBatchedTaskAppService(
                 }
 
                 await SetCookiesAsync(ck, cancellationToken);
-                await accountDomainService.UnfollowBatched(ck);
+                await accountDomainService.UnfollowBatched(ck, cancellationToken);
             }
         );
     }

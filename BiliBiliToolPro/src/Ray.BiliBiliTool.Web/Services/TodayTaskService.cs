@@ -60,18 +60,21 @@ public class TodayTaskService(
             .Where(a => a.UserId > 0)
             .ToList();
 
-        // 2) 今天的执行记录：一次查完
-        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
-        var records = await db
-            .TaskRecords.Where(r => r.RecordDate == dateKey)
-            .ToListAsync(cancellationToken);
-
-        // 3) 每个 Job 今天有没有触发点、是否已过触发时间（读 Quartz）
         var dueInfo = await GetDueInfoAsync(now, cancellationToken);
+        var chargeZone = dueInfo.GetValueOrDefault("ChargeJob").Zone;
+        var (dayStart, dayEnd) = TaskDueTimeCalculator.GetDayBounds(now, chargeZone);
+        var chargeStart = dayStart.ToUniversalTime();
+        var chargeEnd = dayEnd.ToUniversalTime();
+        await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+        var records = await db.TaskRecords
+            .Where(record => record.TaskKey == "ChargeTaskAppService" && chargeZone != null
+                ? record.CreatedAtUtc >= chargeStart && record.CreatedAtUtc < chargeEnd
+                : record.RecordDate == dateKey)
+            .ToListAsync(cancellationToken);
 
         // 4) B 站状态：并发查（仅 includeBili 时）
         var profiles = new Dictionary<long, BiliAccountProbeResult>();
-        var rewards = new Dictionary<long, (BiliDailyRewardSnapshot? Reward, bool Failed)>();
+        var rewards = new Dictionary<long, RewardQuery>();
         if (includeBili && accounts.Count > 0)
         {
             var userIds = accounts.Select(a => a.UserId).ToList();
@@ -100,17 +103,17 @@ public class TodayTaskService(
             };
 
             rewards.TryGetValue(userId, out var reward);
-            var biliQueryFailed = !includeBili || reward.Failed;
+            var biliQueryFailed = reward.DailyFailed;
             var biliReward = includeBili ? reward.Reward : null;
 
             foreach (var task in TaskCatalog.All)
             {
+                var due = dueInfo.GetValueOrDefault(task.JobName);
                 var taskRecords = records
-                    .Where(r => r.UserId == userId && r.TaskKey == task.TaskKey)
-                    .OrderBy(r => r.Id)
+                    .Where(record => record.UserId == userId && record.TaskKey == task.TaskKey)
+                        .OrderBy(r => r.Id)
                     .ToList();
 
-                var due = dueInfo.GetValueOrDefault(task.JobName);
 
                 var group = new TodayTaskGroupDto
                 {
@@ -123,7 +126,8 @@ public class TodayTaskService(
                 {
                     // 传该任务今天的全部记录：每日任务的子项（登录/观看/分享/投币）定时执行时
                     // 只写任务级记录（TaskItemKey = null），子项级记录只在补做时产生。
-                    var autoAttempts = taskRecords.Count(r =>
+                    var itemRecords = taskRecords.Where(record => record.TaskItemKey is null || record.TaskItemKey == item.ItemKey).ToList();
+                    var autoAttempts = itemRecords.Count(r =>
                         r.TaskItemKey == item.ItemKey && r.Trigger == TaskRecordTrigger.Auto
                     );
 
@@ -144,8 +148,11 @@ public class TodayTaskService(
                         HasFireTimeToday = due.HasFireTimeToday,
                         IsPastDueTime = due.IsPastDueTime,
                         BiliReward = biliReward,
-                        BiliQueryFailed = isBiliItem && !pending && biliQueryFailed,
-                        Records = taskRecords,
+                        BiliQueryFailed = isBiliItem && !pending && (item.ItemKey == "DonateCoin"
+                            ? reward.CoinFailed || (donationOptions.EffectiveCoinDonationStopLevel > 0 && profile?.Level is null)
+                            : biliQueryFailed),
+                        CoinTarget = Math.Clamp(donationOptions.NumberOfCoins, 1, 5),
+                        Records = itemRecords,
                         AutoAttempts = autoAttempts,
                         MaxAutoAttempts = MaxAutoAttempts,
                     };
@@ -160,12 +167,11 @@ public class TodayTaskService(
                             State = evaluated.State,
                             StateText = pending ? "检测中" : Describe(evaluated.State),
                             Message = pending ? null : evaluated.Message,
-                            ExecutionSummary = taskRecords.LastOrDefault(record =>
-                                record.TaskItemKey is null || record.TaskItemKey == item.ItemKey)?.Message is { } summary
+                            ExecutionSummary = itemRecords.LastOrDefault()?.Message is { } summary
                                 && summary.StartsWith("步骤：", StringComparison.Ordinal) ? summary : null,
                             CompletedAt = evaluated.CompletedAt,
                             AutoAttempts = evaluated.AutoAttempts,
-                            AttemptedToday = taskRecords.Count > 0,
+                            AttemptedToday = itemRecords.Count > 0,
                             IsBiliPending = pending,
                             CanAutoRedo =
                                 !pending && TaskStatusEvaluator.CanAutoRedo(ctx, evaluated),
@@ -294,7 +300,7 @@ public class TodayTaskService(
 
     /// <summary>并发查询多个账号的 B 站每日任务状态</summary>
     private async Task<
-        Dictionary<long, (BiliDailyRewardSnapshot? Reward, bool Failed)>
+        Dictionary<long, RewardQuery>
     > QueryBiliRewardsAsync(List<long> userIds, CancellationToken cancellationToken)
     {
         var tasks = userIds.Select(async userId =>
@@ -309,46 +315,43 @@ public class TodayTaskService(
     /// 查询某账号的 B 站每日任务状态。返回 (快照, 是否查询失败)。
     /// Cookie 无效或接口异常时快照为 null 且标记失败 —— 页面显示「状态未知」，且不参与补做判定。
     /// </summary>
-    private async Task<(BiliDailyRewardSnapshot? Reward, bool Failed)> QueryBiliRewardAsync(
+    private async Task<RewardQuery> QueryBiliRewardAsync(
         long userId,
         CancellationToken cancellationToken
     )
     {
-        var ck = FindCookie(userId);
-        if (ck is null)
-        {
-            return (null, true);
-        }
+        var cookie = FindCookie(userId);
+        if (cookie is null) return new(null, true, true);
 
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeout.CancelAfter(BiliQueryTimeout);
-
-        try
+        async Task<(T? Value, bool Failed)> QueryAsync<T>(string name, Func<Task<T>> query)
         {
-            var info = await accountDomainService.GetDailyTaskStatus(ck);
-            if (info is null)
+            try
             {
-                return (null, true);
+                var value = await query().WaitAsync(timeout.Token);
+                return (value, value is null);
             }
+            catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+            {
+                logger.LogWarning("查询{item}失败：{reason}", name,
+                    timeout.IsCancellationRequested ? "超时" : exception.GetType().Name);
+                return (default, true);
+            }
+        }
 
-            var donatedCoins = await coinDomainService.GetDonatedCoins(ck);
-
-            return (
-                new BiliDailyRewardSnapshot(info.Login, info.Watch, info.Share, donatedCoins * 10),
-                false
-            );
-        }
-        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
-        {
-            logger.LogWarning("查询账号 {uid} 的每日任务状态超时", userId);
-            return (null, true);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "查询账号 {uid} 的每日任务状态失败", userId);
-            return (null, true);
-        }
+        var dailyQuery = QueryAsync("每日任务", () => accountDomainService.GetDailyTaskStatus(cookie));
+        var coinQuery = QueryAsync("投币经验", () => coinDomainService.GetDonatedCoins(cookie));
+        await Task.WhenAll(dailyQuery, coinQuery);
+        cancellationToken.ThrowIfCancellationRequested();
+        var daily = await dailyQuery;
+        var coin = await coinQuery;
+        var snapshot = new BiliDailyRewardSnapshot(daily.Value?.Login ?? false, daily.Value?.Watch ?? false,
+            daily.Value?.Share ?? false, coin.Value * 10);
+        return new(snapshot, daily.Failed, coin.Failed);
     }
+
+    private readonly record struct RewardQuery(BiliDailyRewardSnapshot? Reward, bool DailyFailed, bool CoinFailed);
 
     private async Task<TaskRedoResultDto> ExecuteAndRecordAsync(
         long userId,
@@ -408,20 +411,24 @@ public class TodayTaskService(
         {
             var jobKey = new JobKey(task.JobName, Constants.BiliJobGroup);
             string? cron = null;
+            TimeZoneInfo? zone = null;
             try
             {
                 var triggers = await scheduler.GetTriggersOfJob(jobKey, cancellationToken);
-                cron = triggers.OfType<ICronTrigger>().FirstOrDefault()?.CronExpressionString;
+                var trigger = triggers.OfType<ICronTrigger>().FirstOrDefault();
+                cron = trigger?.CronExpressionString;
+                zone = trigger?.TimeZone;
             }
-            catch (Exception ex)
+            catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
             {
                 logger.LogWarning(ex, "读取任务 {job} 的触发器失败", task.JobName);
             }
 
-            var fireTimes = TaskDueTimeCalculator.GetFireTimesOfDay(cron, now);
+            var fireTimes = TaskDueTimeCalculator.GetFireTimesOfDay(cron, now, zone);
             result[task.JobName] = new DueInfo(
                 fireTimes.Count > 0,
-                TaskDueTimeCalculator.IsDue(cron, now)
+                fireTimes.Count > 0 && now >= fireTimes[^1] + TaskDueTimeCalculator.DefaultGrace,
+                zone
             );
         }
 
@@ -534,7 +541,7 @@ public class TodayTaskService(
             _ => state.ToString(),
         };
 
-    private readonly record struct DueInfo(bool HasFireTimeToday, bool IsPastDueTime);
+    private readonly record struct DueInfo(bool HasFireTimeToday, bool IsPastDueTime, TimeZoneInfo? Zone);
 
     #endregion private
 }

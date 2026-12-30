@@ -14,10 +14,10 @@ public class TiebaJob(
 {
     public static readonly JobKey Key = new(nameof(TiebaJob), Constants.BiliJobGroup);
 
-    protected override async Task DoExecuteAsync(IJobExecutionContext context)
+    protected override async Task DoExecuteAsync(IJobExecutionContext context, CancellationToken cancellationToken)
     {
         context.SetIsSuccess(false);
-        var summary = await appService.RunAsync();
+        var summary = await appService.RunAsync(cancellationToken);
         context.SetIsSuccess(summary.Success);
         context.Result = summary.Message;
     }

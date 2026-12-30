@@ -14,18 +14,18 @@ public class ChargeTaskOptions : BaseConfigOptions, IValidatableObject
     /// </summary>
     public string? AutoChargeUpId { get; set; }
 
-    private string? _chargeComment;
+    public bool OnlyAtMonthEnd { get; set; }
+    public string BusinessTimeZoneId { get; set; } = "Asia/Shanghai";
+    public string? ChargeComment { get; set; }
 
-    /// <summary>
-    /// 充电后留言
-    /// </summary>
-    public string ChargeComment
+    public string GetChargeComment() => string.IsNullOrWhiteSpace(ChargeComment)
+        ? DefaultComments[Random.Shared.Next(DefaultComments.Count)] : ChargeComment;
+
+    public TimeZoneInfo? GetScheduleTimeZone()
     {
-        get =>
-            string.IsNullOrWhiteSpace(_chargeComment)
-                ? DefaultComments[new Random().Next(0, DefaultComments.Count)]
-                : _chargeComment;
-        set => _chargeComment = value;
+        if (!OnlyAtMonthEnd) return TimeZoneInfo.Local;
+        return !string.IsNullOrWhiteSpace(BusinessTimeZoneId)
+            && TimeZoneInfo.TryFindSystemTimeZoneById(BusinessTimeZoneId.Trim(), out var zone) ? zone : null;
     }
 
     private static readonly List<string> DefaultComments =
@@ -53,6 +53,14 @@ public class ChargeTaskOptions : BaseConfigOptions, IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
+        if (IsEnable && OnlyAtMonthEnd)
+        {
+            if (GetScheduleTimeZone() is null)
+                yield return new ValidationResult("无法识别此时区，请填写有效的时区，例如 Asia/Shanghai", [nameof(BusinessTimeZoneId)]);
+            var fields = Cron?.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (fields is not [_, _, _, "L", "*", "?"])
+                yield return new ValidationResult("月末保护要求执行周期为每月，日期为最后一天", [nameof(Cron)]);
+        }
         if (IsEnable && (!long.TryParse(AutoChargeUpId?.Trim(), NumberStyles.None,
                 CultureInfo.InvariantCulture, out var target) || target <= 0))
             yield return new ValidationResult("启用充电前必须明确填写接收充电的 UP 主 UID（正整数）", [nameof(AutoChargeUpId)]);
@@ -65,7 +73,9 @@ public class ChargeTaskOptions : BaseConfigOptions, IValidatableObject
             new Dictionary<string, string>
             {
                 { $"{SectionName}:{nameof(AutoChargeUpId)}", AutoChargeUpId ?? "" },
-                { $"{SectionName}:{nameof(ChargeComment)}", _chargeComment ?? "" },
+                { $"{SectionName}:{nameof(ChargeComment)}", ChargeComment ?? "" },
+                { $"{SectionName}:{nameof(OnlyAtMonthEnd)}", OnlyAtMonthEnd.ToString().ToLowerInvariant() },
+                { $"{SectionName}:{nameof(BusinessTimeZoneId)}", BusinessTimeZoneId?.Trim() ?? "" },
             }
         );
     }

@@ -51,7 +51,7 @@ public interface IApiApi
     /// </summary>
     [Headers("Referer: https://www.bilibili.com/", "Origin: https://www.bilibili.com")]
     [Get("/x/web-interface/coin/today/exp")]
-    Task<BiliApiResponse<int>> GetDonateCoinExpAsync([Header("Cookie")] string ck);
+    Task<BiliApiResponse<int?>> GetDonateCoinExpAsync([Header("Cookie")] string ck);
 
     /// <summary>
     /// 获取VIP特权
@@ -275,6 +275,11 @@ public interface IApiApi
     [Get("/x/web-interface/ranking/v2?rid=0&type=all")]
     Task<BiliApiResponse<Ranking>> GetRegionRankingVideosV2(CancellationToken cancellationToken = default);
 
+    [Headers("Referer: https://www.bilibili.com/", "Origin: https://www.bilibili.com", "dnt: 1")]
+    [Get("/x/web-interface/ranking/v2?type=all")]
+    Task<BiliApiResponse<Ranking>> GetRegionalRankingAsync([AliasAs("rid")] int regionId,
+        CancellationToken cancellationToken = default);
+
     #endregion
 
     #region 专栏
@@ -289,7 +294,7 @@ public interface IApiApi
     /// 获取专栏详情
     /// </summary>
     [Get("/x/article/viewinfo?id={cvid}")]
-    Task<BiliApiResponse<SearchArticleInfoResponse>> SearchArticleInfoAsync(long cvid);
+    Task<BiliApiResponse<SearchArticleInfoResponse>> SearchArticleInfoAsync(long cvid, [Header("Cookie")] string? cookie = null);
 
     /// <summary>
     /// 为专栏文章投币

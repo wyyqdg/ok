@@ -37,7 +37,8 @@ public class TaskStatusEvaluatorTests
         bool biliQueryFailed = false,
         IReadOnlyList<TaskRecord>? records = null,
         int autoAttempts = 0,
-        int maxAutoAttempts = 3
+        int maxAutoAttempts = 3,
+        int coinTarget = 1
     ) =>
         new()
         {
@@ -52,6 +53,7 @@ public class TaskStatusEvaluatorTests
             Records = records ?? [],
             AutoAttempts = autoAttempts,
             MaxAutoAttempts = maxAutoAttempts,
+            CoinTarget = coinTarget,
         };
 
     [Fact]
@@ -93,6 +95,17 @@ public class TaskStatusEvaluatorTests
         Assert.Equal(TodayTaskItemState.Unknown, r.State);
     }
 
+    [Theory]
+    [InlineData(10, 5, TodayTaskItemState.NotDone)]
+    [InlineData(40, 5, TodayTaskItemState.NotDone)]
+    [InlineData(50, 5, TodayTaskItemState.Completed)]
+    [InlineData(20, 1, TodayTaskItemState.Completed)]
+    public void CoinCompletionUsesConfiguredTarget(int experience, int target, TodayTaskItemState expected)
+    {
+        var context = Ctx("DonateCoin", bili: new(true, false, false, experience), coinTarget: target);
+        Assert.Equal(expected, TaskStatusEvaluator.Evaluate(context).State);
+    }
+
     [Fact]
     public void Evaluate_BiliReportsCompletion_ReturnsCompleted()
     {
@@ -130,7 +143,7 @@ public class TaskStatusEvaluatorTests
     }
 
     [Fact]
-    public void Evaluate_ShareRejectedByBili_ReturnsFailedWithoutRetryExhaustion()
+    public void Evaluate_UnconfirmedShare_ReturnsFailedWithoutAssumingAccountRejection()
     {
         var r = TaskStatusEvaluator.Evaluate(
             Ctx(
@@ -141,7 +154,8 @@ public class TaskStatusEvaluatorTests
             )
         );
         Assert.Equal(TodayTaskItemState.Failed, r.State);
-        Assert.Contains("B站", r.Message);
+        Assert.Contains("尚未确认分享完成", r.Message);
+        Assert.DoesNotContain("账号异常", r.Message);
     }
 
     [Fact]
@@ -271,6 +285,21 @@ public class TaskStatusEvaluatorTests
 
         Assert.Equal(TodayTaskItemState.Unknown, result.State);
         Assert.False(TaskStatusEvaluator.CanAutoRedo(Ctx("Login", biliQueryFailed: true), result));
+    }
+
+    [Theory]
+    [InlineData("ChargeTaskAppService")]
+    [InlineData("UnfollowBatchedTaskAppService")]
+    public void AutoRecoveryDoesNotRepeatPossibleWrites(string taskKey)
+    {
+        var task = TaskCatalog.All.Single(definition => definition.TaskKey == taskKey);
+        var context = new TodayTaskItemContext
+        {
+            Task = task, Item = task.Items.Single(), IsTaskEnabled = true, IsItemEnabled = true,
+            HasFireTimeToday = true, IsPastDueTime = true, AutoAttempts = 0, MaxAutoAttempts = 3,
+            Records = [Rec(TaskRecordStatus.Failed, null)],
+        };
+        Assert.False(TaskStatusEvaluator.CanAutoRedo(context, TaskStatusEvaluator.Evaluate(context)));
     }
 
     [Fact]

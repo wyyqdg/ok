@@ -56,6 +56,7 @@ public sealed class TodayTaskItemContext
 
     /// <summary>B站查询是否失败（网络异常 / Cookie 失效）</summary>
     public bool BiliQueryFailed { get; init; }
+    public int CoinTarget { get; init; } = 1;
 
     /// <summary>今天该账号该任务的全部执行记录（含任务级与子项级，升序）</summary>
     public required IReadOnlyList<TaskRecord> Records { get; init; }

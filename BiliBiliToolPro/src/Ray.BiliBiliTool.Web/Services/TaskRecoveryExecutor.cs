@@ -6,6 +6,7 @@ using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
 using Ray.BiliBiliTool.Domain.Tasks;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 
@@ -71,9 +72,16 @@ public class TaskRecoveryExecutor(
             case "DonateCoin":
                 var donationOptions =
                     configuration.GetSection("DailyTaskConfig").Get<DailyTaskOptions>() ?? new();
+                if (donationOptions.NumberOfCoins <= 0)
+                {
+                    TaskStepAccumulator.Record("投币", TaskStepStatus.Skipped, "投币目标为零");
+                    break;
+                }
                 if (donationOptions.EffectiveCoinDonationStopLevel > 0)
                 {
                     var account = await accountDomainService.LoginByCookie(ck);
+                    if (account.Level_info is null)
+                        throw new BiliBusinessException("未取得账号等级，无法判断停止投币条件，未执行投币");
                     if (donationOptions.ShouldSkipCoinDonation(account.Level_info?.Current_level))
                     {
                         logger.LogInformation("已达到停止投币等级，跳过补做投币");
@@ -81,12 +89,9 @@ public class TaskRecoveryExecutor(
                         break;
                     }
                 }
-                if (configuration.GetValue("DailyTaskConfig:IsDonateCoinForArticle", false))
-                {
-                    logger.LogInformation("已开启专栏投币，补做走视频投币分支");
-                }
-
-                await donateCoinDomainService.AddCoinsForVideos(ck, cancellationToken);
+                await CoinDonationBudget.ExecuteAsync(ck,
+                    donationOptions.IsDonateCoinForArticle ? serviceProvider.GetRequiredService<IArticleDomainService>() : null,
+                    donateCoinDomainService, logger, cancellationToken);
                 break;
 
             case "VipPrivilege":

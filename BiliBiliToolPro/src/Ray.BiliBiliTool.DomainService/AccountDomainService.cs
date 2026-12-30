@@ -9,6 +9,7 @@ using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.NavApi;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using UpInfoDto = Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.UpInfo.UpInfo;
 
@@ -37,31 +38,26 @@ public class AccountDomainService(
     {
         BiliApiResponse<UserInfo> apiResponse = await navApi.GetNavAsync(cookie.ToString());
 
-        if (apiResponse.Code != 0 || !apiResponse.Data!.IsLogin)
+        if (apiResponse?.Code != 0 || apiResponse.Data is not { IsLogin: true, Mid: > 0 }
+            || apiResponse.Data.Mid.ToString() != cookie.UserId)
         {
             throw new BiliBusinessException("登录失败，请检查Cookie");
         }
 
         UserInfo useInfo = apiResponse.Data;
 
-        logger.LogInformation("【用户名】{0}", useInfo.GetFuzzyUname());
-        logger.LogInformation("【会员类型】{0}", useInfo.VipType.Description());
-        logger.LogInformation("【会员状态】{0}", useInfo.VipStatus.Description());
-        logger.LogInformation("【硬币余额】{0}", useInfo.Money ?? 0);
-
-        if (useInfo.Level_info?.Current_level < 6)
+        logger.LogInformation("【账号】{name} | UID {uid} | {type} / {status}",
+            useInfo.GetFuzzyUname(), useInfo.Mid, useInfo.VipType.Description(), useInfo.VipStatus.Description());
+        var level = useInfo.Level_info;
+        var progress = level switch
         {
-            logger.LogInformation(
-                "【距升级Lv{0}】预计{1}天",
-                useInfo.Level_info.Current_level + 1,
-                CalculateUpgradeTime(useInfo)
-            );
-        }
-        else
-        {
-            logger.LogInformation("【当前经验】{0}", useInfo.Level_info?.Current_exp);
-            logger.LogInformation("您已是 Lv6 的大佬了，无敌是多么寂寞~");
-        }
+            null => "等级未知",
+            { Current_level: >= 6 } => $"Lv{level.Current_level} | 经验 {level.Current_exp}",
+            _ when level.GetNext_expLong() <= 0 => $"Lv{level.Current_level} | 经验 {level.Current_exp}",
+            _ => $"Lv{level.Current_level} | {level.Current_exp}/{level.GetNext_expLong()}"
+                + $" | Lv{level.Current_level + 1} 预估 {CalculateUpgradeTime(useInfo)} 天",
+        };
+        logger.LogInformation("【进度】{progress} | 硬币 {money}", progress, useInfo.Money?.ToString() ?? "未知");
 
         return useInfo;
     }
@@ -72,23 +68,15 @@ public class AccountDomainService(
     /// <returns></returns>
     public async Task<DailyTaskInfo> GetDailyTaskStatus(BiliCookie ck)
     {
-        DailyTaskInfo result = new();
-        BiliApiResponse<DailyTaskInfo> apiResponse = await apiApi.GetDailyTaskRewardInfoAsync(
-            ck.ToString()
-        );
-        if (apiResponse.Code == 0)
+        var response = await apiApi.GetDailyTaskRewardInfoAsync(ck.ToString());
+        if (response?.Code != 0 || response.Data is null)
         {
-            logger.LogDebug("请求本日任务完成状态成功");
-            result = apiResponse.Data ?? result;
+            logger.LogWarning("查询每日任务状态失败（业务码 {code}），重试一次", response?.Code);
+            response = await apiApi.GetDailyTaskRewardInfoAsync(ck.ToString());
         }
-        else
-        {
-            logger.LogWarning("获取今日任务完成状态失败：{result}", apiResponse.ToJsonStr());
-            result = (await apiApi.GetDailyTaskRewardInfoAsync(ck.ToString())).Data ?? result;
-            //todo:偶发性请求失败，再请求一次，这么写很丑陋，待用polly再框架层面实现
-        }
-
-        return result!;
+        if (response?.Code != 0 || response.Data is null)
+            throw new BiliBusinessException($"每日任务状态无法确认（业务码 {response?.Code}）");
+        return response.Data;
     }
 
     /// <summary>
@@ -96,135 +84,89 @@ public class AccountDomainService(
     /// </summary>
     /// <param name="groupName"></param>
     /// <param name="count"></param>
-    public async Task UnfollowBatched(BiliCookie ck)
+    public Task UnfollowBatched(BiliCookie ck) => UnfollowBatched(ck, CancellationToken.None);
+
+    public async Task UnfollowBatched(BiliCookie ck, CancellationToken cancellationToken)
     {
-        logger.LogInformation("【分组名】{group}", _unfollowBatchedTaskOptions.GroupName);
-
-        //根据分组名称获取tag
-        TagDto? tag = await GetTag(_unfollowBatchedTaskOptions.GroupName, ck);
-        var tagId = tag?.Tagid;
-        int total = tag?.Count ?? 0;
-
-        if (!tagId.HasValue)
+        cancellationToken.ThrowIfCancellationRequested();
+        var options = _unfollowBatchedTaskOptions;
+        if (options.Count == 0)
         {
-            logger.LogWarning("分组名称不存在");
+            TaskStepAccumulator.Record("批量取关", TaskStepStatus.Skipped, "目标数为零");
             return;
         }
-
-        if (total == 0)
+        if (options.Count < -1 || string.IsNullOrWhiteSpace(options.GroupName))
+            throw new BiliBusinessException("取关分组或数量无效，未执行取关");
+        var tag = await GetTag(options.GroupName, ck);
+        if (tag is null || tag.Count == 0)
         {
-            logger.LogWarning("分组下不存在up");
+            TaskStepAccumulator.Record("批量取关", TaskStepStatus.Skipped, tag is null ? "分组不存在" : "分组为空");
             return;
         }
-        int count = _unfollowBatchedTaskOptions.Count;
-        if (count == -1)
-            count = total;
+        if (tag.Tagid <= 0 || tag.Count < 0)
+            throw new BiliBusinessException("分组编号或人数无效，未执行取关");
 
-        logger.LogInformation("【分组下共有】{count}人", total);
-        logger.LogInformation("【目标取关】{count}人" + Environment.NewLine, count);
-
-        //计算共几页
-        int totalPage = (int)Math.Ceiling(total / (double)20);
-
-        //从最后一页开始获取
-        var req = new GetSpecialFollowingsRequest(long.Parse(ck.UserId), tagId.Value)
+        var count = options.Count == -1 ? tag.Count : Math.Min(options.Count, tag.Count);
+        var request = new GetSpecialFollowingsRequest(long.Parse(ck.UserId), tag.Tagid);
+        var lastPage = (tag.Count - 1) / request.Ps + 1;
+        var targets = new List<UpInfoDto>();
+        var seen = new HashSet<long>();
+        for (var page = lastPage; page > 0 && targets.Count < count; page--)
         {
-            Pn = totalPage,
-        };
-        BiliApiResponse<List<UpInfoDto>> followingsResponse = await apiApi.GetFollowingsByTag(
-            req,
-            ck.ToString()
-        );
-        if (followingsResponse.Code != 0 || followingsResponse.Data is null)
-        {
-            logger.LogWarning(
-                "获取分组下的up失败：{message}({code})",
-                followingsResponse.Message,
-                followingsResponse.Code
-            );
-            return;
+            cancellationToken.ThrowIfCancellationRequested();
+            request.Pn = page;
+            var response = await apiApi.GetFollowingsByTag(request, ck.ToString());
+            var expected = Math.Min(request.Ps, tag.Count - (page - 1) * request.Ps);
+            if (response?.Code != 0 || response.Data is not { } items || items.Count != expected
+                || items.Any(item => item is null || item.Mid <= 0 || !seen.Add(item.Mid)))
+                throw new BiliBusinessException($"取关分组第 {page} 页不完整或重复（业务码 {response?.Code}），未执行取关");
+            targets.AddRange(items.AsEnumerable().Reverse().Take(count - targets.Count));
         }
 
-        List<UpInfoDto> followings = followingsResponse.Data;
-        followings.Reverse();
-
-        var targetList = new List<UpInfoDto>();
-
-        if (count <= followings.Count)
+        var retained = new HashSet<long>();
+        foreach (var entry in options.RetainUidList)
         {
-            targetList = followings.Take(count).ToList();
+            if (!long.TryParse(entry, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var uid) || uid <= 0)
+                throw new BiliBusinessException("保留名单中存在无效 UID，未执行取关");
+            retained.Add(uid);
         }
-        else
+        var referer = string.Format(RelationApiConstant.ModifyReferer, ck.UserId, tag.Tagid);
+        int succeeded = 0, skipped = 0, failed = 0;
+        foreach (var target in targets)
         {
-            int pn = totalPage;
-            while (targetList.Count < count)
+            cancellationToken.ThrowIfCancellationRequested();
+            if (retained.Contains(target.Mid) || target.Mid.ToString() == ck.UserId)
             {
-                targetList.AddRange(followings);
-
-                //获取前一页
-                pn -= 1;
-                if (pn <= 0)
-                    break;
-                req.Pn = pn;
-                followings = (await apiApi.GetFollowingsByTag(req, ck.ToString())).Data ?? [];
-                followings.Reverse();
-            }
-        }
-
-        logger.LogInformation("开始取关..." + Environment.NewLine);
-        int success = 0;
-        for (int i = 1; i <= targetList.Count && i <= count; i++)
-        {
-            UpInfoDto info = targetList[i - 1];
-
-            logger.LogInformation("【序号】{num}", i);
-            logger.LogInformation("【UP】{up}", info.Uname);
-
-            if (_unfollowBatchedTaskOptions.RetainUidList.Contains(info.Mid.ToString()))
-            {
-                logger.LogInformation("【取关结果】白名单，跳过" + Environment.NewLine);
+                skipped++;
                 continue;
             }
-
-            string modifyReferer = string.Format(
-                RelationApiConstant.ModifyReferer,
-                ck.UserId,
-                tagId
-            );
-            var modifyReq = new ModifyRelationRequest(info.Mid, ck.BiliJct);
-            var re = await apiApi.ModifyRelation(modifyReq, ck.ToString(), modifyReferer);
-
-            if (re.Code == 0)
-            {
-                logger.LogInformation("【取关结果】成功" + Environment.NewLine);
-                success++;
-            }
+            var response = await apiApi.ModifyRelation(
+                new ModifyRelationRequest(target.Mid, ck.BiliJct), ck.ToString(), referer);
+            if (response?.Code == 0)
+                succeeded++;
             else
             {
-                logger.LogInformation("【取关结果】失败");
-                logger.LogInformation("【原因】{msg}" + Environment.NewLine, re.Message);
+                logger.LogWarning("取关未确认（业务码 {code}）", response?.Code);
+                failed++;
             }
         }
-
-        logger.LogInformation("【本次共取关】{count}人", success);
-
-        //计算剩余
-        tag = await GetTag(_unfollowBatchedTaskOptions.GroupName, ck);
-        logger.LogInformation("【分组下剩余】{count}人", tag?.Count);
+        var summary = $"成功 {succeeded}，保留 {skipped}，失败 {failed}";
+        logger.LogInformation("【批量取关】{summary}", summary);
+        if (failed > 0)
+            throw new BiliBusinessException($"取关未全部完成：{summary}");
+        TaskStepAccumulator.Record("批量取关", succeeded > 0 ? TaskStepStatus.Succeeded : TaskStepStatus.Skipped, summary);
     }
 
-    /// <summary>
-    /// 获取分组（标签）
-    /// </summary>
-    /// <param name="groupName"></param>
-    /// <param name="ck"></param>
-    /// <returns></returns>
     private async Task<TagDto?> GetTag(string groupName, BiliCookie ck)
     {
         string getTagsReferer = string.Format(RelationApiConstant.GetTagsReferer, ck.UserId);
-        List<TagDto> tagList = (await apiApi.GetTags(ck.ToString(), getTagsReferer)).Data!;
-        var tag = tagList.FirstOrDefault(x => x.Name == groupName);
-        return tag;
+        var response = await apiApi.GetTags(ck.ToString(), getTagsReferer);
+        if (response?.Code != 0 || response.Data is null)
+            throw new BiliBusinessException($"获取取关分组失败（业务码 {response?.Code}），未执行取关");
+        var matches = response.Data.Where(tag => tag.Name == groupName).Take(2).ToArray();
+        if (matches.Length > 1)
+            throw new BiliBusinessException("存在同名分组，未执行取关");
+        return matches.SingleOrDefault();
     }
 
     /// <summary>
@@ -244,7 +186,8 @@ public class AccountDomainService(
 
         int dailyExp =
             5 + (_dailyTaskOptions.IsWatchVideo ? 5 : 0) + (_dailyTaskOptions.IsShareVideo ? 5 : 0);
-        int coinLimit = Math.Clamp(_dailyTaskOptions.NumberOfCoins, 0, 5);
+        int coinLimit = _dailyTaskOptions.ShouldSkipCoinDonation(level.Current_level)
+            ? 0 : Math.Clamp(_dailyTaskOptions.NumberOfCoins, 0, 5);
         decimal availableCoins =
             decimal.Floor(useInfo.Money ?? 0)
             - Math.Max(0, _dailyTaskOptions.NumberOfProtectedCoins);

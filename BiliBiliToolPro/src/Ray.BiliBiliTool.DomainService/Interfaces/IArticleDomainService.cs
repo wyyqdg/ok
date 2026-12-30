@@ -8,5 +8,8 @@ public interface IArticleDomainService : IDomainService
 
     Task<bool> AddCoinForArticles(BiliCookie ck);
 
+    Task<bool> AddCoinForArticles(BiliCookie cookie, Enhancements.CoinDonationBudget budget,
+        CancellationToken cancellationToken) => AddCoinForArticles(cookie);
+
     Task LikeArticle(long cvid, BiliCookie ck);
 }

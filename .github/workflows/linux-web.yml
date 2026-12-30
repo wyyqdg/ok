@@ -60,7 +60,7 @@ jobs:
             --filter 'FullyQualifiedName~SchedulerConfigurationRestartTests|FullyQualifiedName~WebStartupTests|FullyQualifiedName~Tieba' || failed=1
           dotnet test test/Ray.BiliBiliTool.Application.UnitTests -c Release --nologo --filter 'FullyQualifiedName~TiebaTaskAppServiceTests|FullyQualifiedName~Enhancement|FullyQualifiedName~CookieTaskGuardTests' || failed=1
           dotnet test test/Ray.BiliBiliTool.Agent.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompatibilityTests|FullyQualifiedName~Enhancement' || failed=1
-          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompletionTests|FullyQualifiedName~Enhancement|FullyQualifiedName~LiveFansMedalTaskTests|FullyQualifiedName~LiveLotteryPendantTests|FullyQualifiedName~VideoDomainServiceShareRejectionTests' || failed=1
+          dotnet test test/Ray.BiliBiliTool.DomainService.UnitTests -c Release --nologo --filter 'FullyQualifiedName~Tieba|FullyQualifiedName~VipBigPointCompletionTests|FullyQualifiedName~Enhancement|FullyQualifiedName~LiveFansMedalTaskTests|FullyQualifiedName~LiveLotteryPendantTests|FullyQualifiedName~VideoDomainServiceShareRejectionTests|FullyQualifiedName~CoinDomainServiceNullResponseTests|FullyQualifiedName~DonateCoinPreconditionFailureTests|FullyQualifiedName~AccountDomainServiceTests' || failed=1
           for project in Config.UnitTests Web.ComponentTests Web.UnitTests Web.IntegrationTests; do
             dotnet test "test/Ray.BiliBiliTool.$project" -c Release --nologo || failed=1
           done
@@ -172,7 +172,7 @@ jobs:
           else
             gh release create "$tag" --draft --target "$GITHUB_SHA" \
               --title "BiliTool 与贴吧 · Linux $VERSION" \
-              --notes "本版修复Web兼容问题：存储禁用时主题读写不再中断连接，站内导航同步页面标题，移除外部字体依赖，单项补做异常显示提示，旧查询不覆盖最新刷新，窄屏操作区与长摘要可换行。离开页面仅取消状态查询，不因此取消已开始的手动任务。保留原侧栏、原页面、贴吧与此前任务增强，不修改Bili任务逻辑、不自动开启新操作。云端加入Chromium和WebKit的登录、路由、移动侧栏、弹窗、主题和320/768/1280像素布局检查，禁用存储也需可用；空库测试不使用真实平台账号。仍基于官方b7fa477，所有自定义文件逐个哈希审计。程序包自带.NET，不在电脑或服务器编译。x86_64选x64，aarch64选arm64。升级前停服并备份整个config/。[部署与兼容说明](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
+              --notes "基于官方 b7fa477，逐项比较参考分支后适配 Web，保留官方 WBI、设备处理、天选、稍后再看和原页面。新增可选分区榜、扩大候选、从早到晚扫描、跳过 100 级及以上粉丝牌、按时区月末充电，默认均关闭。专栏与视频共用投币预算，改进批量取关核对、多账号失败汇总、执行记录和补做判定。升级前停服并备份整个 config/，不要覆盖数据。x86_64 选 x64，aarch64 选 arm64，程序自带 .NET。[功能与取舍](https://github.com/$GH_REPO/blob/$GITHUB_SHA/docs/bili-enhancements.md) · [部署说明](https://github.com/$GH_REPO/blob/$GITHUB_SHA/README.md)"
           fi
           gh release upload "$tag" --clobber bili-web-linux-x64.tar.gz bili-web-linux-arm64.tar.gz SHA256SUMS
           gh release edit "$tag" --draft=false --latest

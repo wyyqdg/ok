@@ -43,16 +43,14 @@ public static class TaskStatusEvaluator
             return new(TodayTaskItemState.Completed, null, completedAt, ctx.AutoAttempts);
         }
 
-        // 分享特例：B站对该接口恒返回 -403「账号异常,操作失败」（已实测连续 13 天 100% 失败）。
-        // 工具明明执行过、B站却不认，重试多少次都没用，因此不消耗自动重试次数。
         if (
             ctx.Item.ItemKey == TaskCatalog.ShareItemKey
-            && ctx.Records.Any(r => r.Status == TaskRecordStatus.Success)
+            && ctx.Records.LastOrDefault()?.Status == TaskRecordStatus.Success
         )
         {
             return new(
                 TodayTaskItemState.Failed,
-                "B站拒绝（账号异常），无法完成",
+                "已有执行记录，但 B站尚未确认分享完成",
                 completedAt,
                 ctx.AutoAttempts
             );
@@ -97,7 +95,8 @@ public static class TaskStatusEvaluator
     /// </summary>
     public static bool CanAutoRedo(TodayTaskItemContext ctx, TodayTaskItemResult result) =>
         result.State is TodayTaskItemState.NotDone or TodayTaskItemState.Failed
-        && ctx.Item.ItemKey != TaskCatalog.ShareItemKey;
+        && ctx.Item.ItemKey != TaskCatalog.ShareItemKey
+        && (ctx.Records.Count == 0 || ctx.Task.TaskKey is not ("ChargeTaskAppService" or "UnfollowBatchedTaskAppService"));
 
     private static bool IsCompleted(TodayTaskItemContext ctx) =>
         ctx.Item.Source switch
@@ -118,7 +117,7 @@ public static class TaskStatusEvaluator
             "Login" => ctx.BiliReward.Login,
             "Watch" => ctx.BiliReward.Watch,
             TaskCatalog.ShareItemKey => ctx.BiliReward.Share,
-            "DonateCoin" => ctx.BiliReward.CoinExp > 0,
+            "DonateCoin" => ctx.BiliReward.CoinExp >= ctx.CoinTarget * 10,
             _ => false,
         };
     }

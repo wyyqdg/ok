@@ -22,14 +22,16 @@
             <DataAnnotationsValidator />
 
             <MudCard Class="mb-4"><MudCardContent>
-                <MudSwitch T="bool" @bind-Value="_config.OnlySelectedAnchors" Label="仅为白名单主播执行任务" Color="Color.Primary" />
+                <MudSwitch T="bool" @bind-Value="_config.SkipLevel100Medals" Label="跳过 100 级及以上粉丝牌" Color="Color.Primary" />
+            <Ray.BiliBiliTool.Web.Components.Comps.TaskSettingHelp TaskKey="LiveFansMedalAppService" SettingKey="SkipLevel100Medals" />
+            <MudSwitch T="bool" @bind-Value="_config.OnlySelectedAnchors" Label="仅为白名单主播执行任务" Color="Color.Primary" />
                 <Ray.BiliBiliTool.Web.Components.Comps.TaskSettingHelp TaskKey="LiveFansMedalAppService" SettingKey="OnlySelectedAnchors" />
                 @if (_config.OnlySelectedAnchors)
                 { <MudText Typo="Typo.body2" Color="Color.Secondary">在粉丝牌卡片上勾选主播。白名单为空时暂停全部粉丝牌任务，排除设置优先生效。</MudText> }
             </MudCardContent></MudCard>
             <Ray.BiliBiliTool.Web.Components.Comps.LiveMedalDashboard Accounts="_accounts" AccountIndex="_accountIndex"
                 AccountIndexChanged="ChangeAccountAsync" Snapshot="_snapshot" Loading="_medalsLoading"
-                OnlySelectedAnchors="_config.OnlySelectedAnchors" @bind-IncludedAnchorIds="_config.IncludedAnchorIds"
+                SkipLevel100Medals="_config.SkipLevel100Medals" OnlySelectedAnchors="_config.OnlySelectedAnchors" @bind-IncludedAnchorIds="_config.IncludedAnchorIds"
                 @bind-ExcludedAnchorIds="_config.ExcludedAnchorIds" Refresh="RefreshMedalsAsync" />
 
             <!-- Base settings. -->
@@ -64,7 +66,7 @@
                                 ? "读取每个粉丝牌当天剩余的任务量，完成已开启的点赞、弹幕和观看任务。观看时长由 B 站当前任务要求决定。"
                                 : "按下面设置的次数和时长执行，每个粉丝牌分别计算。已完成的任务会自动跳过。")
                         </MudText>
-                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">所有等级的粉丝牌均可参与，亲密度储蓄已满时暂停升级任务。</MudText>
+                        <MudText Typo="Typo.body2" Color="Color.Secondary" Class="mt-2">默认不限制粉丝牌等级；亲密度储蓄已满时暂停升级任务。</MudText>
                     </MudCardContent>
                 </MudCard>
                 <MudCard Class="mb-4">

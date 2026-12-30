@@ -27,6 +27,8 @@ public interface IAccountDomainService : IDomainService
     /// </summary>
     Task UnfollowBatched(BiliCookie ck);
 
+    Task UnfollowBatched(BiliCookie ck, CancellationToken cancellationToken) => UnfollowBatched(ck);
+
     /// <summary>
     /// 计算升级时间
     /// </summary>

@@ -70,7 +70,7 @@ public sealed class CoinDomainServiceNullResponseTests
     {
         var service = new CoinDomainService(
             null!,
-            CreateApiApi(new BiliApiResponse<int> { Code = -101, Message = "未登录" })
+            CreateApiApi(new BiliApiResponse<int?> { Code = -101, Message = "未登录" })
         );
 
         var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -78,6 +78,23 @@ public sealed class CoinDomainServiceNullResponseTests
         );
 
         Assert.Contains("未登录", exception.Message);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(-10)]
+    [InlineData(9)]
+    public async Task MissingOrInvalidExperienceIsNotZero(int? experience)
+    {
+        var service = new CoinDomainService(null!, CreateApiApi(new() { Code = 0, Data = experience }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetDonatedCoins(CreateCookie()));
+    }
+
+    [Fact]
+    public async Task MissingBalanceIsNotZero()
+    {
+        var service = new CoinDomainService(CreateAccountApi(new() { Code = 0, Data = new() { Money = null } }), null!);
+        await Assert.ThrowsAsync<InvalidOperationException>(() => service.GetCoinBalance(CreateCookie()));
     }
 
     private static IAccountApi CreateAccountApi(BiliApiResponse<CoinBalance> response) =>
@@ -88,7 +105,7 @@ public sealed class CoinDomainServiceNullResponseTests
                     : throw new InvalidOperationException($"Unexpected API: {method}")
         );
 
-    private static IApiApi CreateApiApi(BiliApiResponse<int> response) =>
+    private static IApiApi CreateApiApi(BiliApiResponse<int?> response) =>
         Proxy.Create<IApiApi>(
             (method, _) =>
                 method == nameof(IApiApi.GetDonateCoinExpAsync)

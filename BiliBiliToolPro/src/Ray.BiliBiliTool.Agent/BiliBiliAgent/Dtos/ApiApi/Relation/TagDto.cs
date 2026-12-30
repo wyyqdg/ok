@@ -9,7 +9,7 @@ public class TagDto
     /// <summary>
     /// 关注up个数
     /// </summary>
-    public int Count { get; set; }
+    public int Count { get; set; } = -1;
 
     public string? Tip { get; set; }
 }

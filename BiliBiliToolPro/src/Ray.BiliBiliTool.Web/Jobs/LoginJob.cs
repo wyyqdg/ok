@@ -8,10 +8,7 @@ public class LoginJob(
     ILogger<LoginJob> logger,
     ILoginTaskAppService appService,
     ITaskFailureBatchMonitor? failureMonitor = null
-) : BaseJob<LoginJob>(logger, failureMonitor)
+) : BaseJob<LoginJob>(logger, failureMonitor, appService)
 {
     public static readonly JobKey Key = new(nameof(LoginJob), Constants.BiliJobGroup);
-
-    protected override async Task DoExecuteAsync(IJobExecutionContext context) =>
-        await appService.DoTaskAsync();
 }

@@ -26,6 +26,7 @@ public class VideoDomainService(
     Ray.BiliBiliTool.DomainService.Enhancements.RankingVideoCache? rankingCache = null
 ) : IVideoDomainService
 {
+    private static readonly int[] RankingRegions = [1, 3, 4, 5, 36, 119, 155, 160, 181];
     private readonly DailyTaskOptions _dailyTaskOptions = dailyTaskOptions.CurrentValue;
     private readonly Dictionary<string, int> _expDic = Config.Constants.ExpDic;
 
@@ -59,12 +60,30 @@ public class VideoDomainService(
             var response = await apiApi.GetRegionRankingVideosV2(token);
             if (response?.Code != 0 || response.Data?.List is not { Count: > 0 })
                 throw new BiliBusinessException($"获取排行榜失败或列表为空（业务码 {response?.Code}）");
-            return response.Data.List;
+            return ValidRankings(response.Data.List);
         }
         var videos = rankingCache is null ? await LoadAsync(cancellationToken)
             : await rankingCache.GetOrLoadAsync(LoadAsync, cancellationToken);
         logger.LogDebug("获取排行榜成功");
         return videos[Random.Shared.Next(videos.Count)];
+    }
+
+    private static RankingInfo[] ValidRankings(IEnumerable<RankingInfo> entries)
+    {
+        var valid = entries.Where(entry => entry is { Aid: > 0 } && !string.IsNullOrWhiteSpace(entry.Bvid)).ToArray();
+        if (valid.Length == 0) throw new BiliBusinessException("排行榜没有有效视频");
+        return valid;
+    }
+
+    private async Task<RankingInfo> GetRegionalVideoAsync(CancellationToken token)
+    {
+        var region = RankingRegions[Random.Shared.Next(RankingRegions.Length)];
+        var response = await apiApi.GetRegionalRankingAsync(region, token);
+        if (response?.Code != 0 || response.Data?.List is null)
+            throw new BiliBusinessException($"获取分区排行榜失败（业务码 {response?.Code}）");
+        var entries = ValidRankings(response.Data.List);
+        logger.LogInformation("观看和分享选用分区排行榜，分区 {region}", region);
+        return entries[Random.Shared.Next(entries.Length)];
     }
 
     public async Task<UpVideoInfo?> GetRandomVideoOfUp(long upId, int total, BiliCookie ck)
@@ -76,7 +95,7 @@ public class VideoDomainService(
         {
             mid = upId,
             ps = 1,
-            pn = new Random().Next(1, total + 1),
+            pn = Random.Shared.Next(total) + 1,
         };
 
         BiliApiResponse<SearchUpVideosResponse> re = await apiApi.SearchVideosByUpId(
@@ -330,15 +349,18 @@ public class VideoDomainService(
             return video;
 
         //然后从排行榜中取
-        var t = await GetRandomVideoOfRanking(cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        var entry = _dailyTaskOptions.UseRegionalRanking
+            ? await GetRegionalVideoAsync(cancellationToken)
+            : await GetRandomVideoOfRanking(cancellationToken);
         return new VideoInfoDto
         {
-            Aid = t.Aid.ToString(),
-            Bvid = t.Bvid,
-            Cid = t.Cid,
-            Copyright = t.Copyright,
-            Duration = t.Duration,
-            Title = t.Title,
+            Aid = entry.Aid.ToString(),
+            Bvid = entry.Bvid,
+            Cid = entry.Cid,
+            Copyright = entry.Copyright,
+            Duration = entry.Duration,
+            Title = entry.Title,
         };
     }
 
@@ -378,17 +400,16 @@ public class VideoDomainService(
     /// <returns></returns>
     private async Task<VideoInfoDto?> GetRandomVideoOfUps(List<long> upIds, BiliCookie ck)
     {
-        long upId = upIds[new Random().Next(0, upIds.Count)];
-
-        if (upId == 0 || upId == long.MinValue)
-            return null;
+        var eligible = upIds.Where(identifier => identifier > 0 && identifier.ToString() != ck.UserId).Distinct().ToArray();
+        if (eligible.Length == 0) return null;
+        long upId = eligible[Random.Shared.Next(eligible.Length)];
 
         int count = await GetVideoCountOfUp(upId, ck);
 
         if (count > 0)
         {
             var video = await GetRandomVideoOfUp(upId, count, ck);
-            if (video == null)
+            if (video is null || video.Aid <= 0 || string.IsNullOrWhiteSpace(video.Bvid))
                 return null;
             return new VideoInfoDto
             {

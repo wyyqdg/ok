@@ -10,6 +10,7 @@ public sealed record CoinScanCursor(DateOnly Day, int Page = 1, int Offset = 0)
     public bool Exhausted { get; init; }
     public int? VideoCount { get; init; }
     public int? ScanThroughPage { get; init; }
+    public bool OldestFirst { get; init; }
     public bool HasUnconfirmedCandidates { get; init; }
     public long[] TerminalAids { get; init; } = [];
 }

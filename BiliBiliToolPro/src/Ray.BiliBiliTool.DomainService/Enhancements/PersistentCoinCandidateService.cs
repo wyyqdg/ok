@@ -34,6 +34,8 @@ public sealed class PersistentCoinCandidateService(
         foreach (var upId in settings.SupportUpIdList.Where(identifier => identifier > 0 && identifier.ToString() != cookie.UserId).Distinct())
         {
             var cursor = await state.GetAsync(cookie.UserId, upId, cancellationToken);
+            if (cursor.OldestFirst != settings.ScanOldestFirst || cursor.ScanThroughPage is null)
+                cursor = new(today) { OldestFirst = settings.ScanOldestFirst, TerminalAids = cursor.TerminalAids };
             if (cursor.Day == today && cursor.Exhausted) continue;
             while (budget > 0)
             {
@@ -53,11 +55,11 @@ public sealed class PersistentCoinCandidateService(
                     return null;
                 }
                 int total = pagination.Count;
-                if (cursor.VideoCount.HasValue && cursor.VideoCount != total && page != 1)
+                if (cursor.VideoCount != total && page != 1)
                 {
                     cursor = NewScan(cursor, total, incremental: false, today);
                     await state.SetAsync(cookie.UserId, upId, cursor, cancellationToken);
-                    logger.LogInformation("【配置UP】{up} 投稿总数变化，重新校验第一页后继续扫描", upId);
+                    logger.LogInformation("【配置UP】{up} 投稿总数变化，重新按当前方向校验扫描范围", upId);
                     continue;
                 }
                 int expected = (int)Math.Clamp(total - (page - 1L) * 30, 0, 30);
@@ -80,6 +82,7 @@ public sealed class PersistentCoinCandidateService(
                     cursor = NewScan(cursor, total, incremental: false, today);
                     await state.SetAsync(cookie.UserId, upId, cursor, cancellationToken);
                 }
+                if (cursor.Page != page) continue;
                 if (total == 0)
                 {
                     await state.SetAsync(cookie.UserId, upId, cursor with { Exhausted = true }, cancellationToken);
@@ -96,7 +99,7 @@ public sealed class PersistentCoinCandidateService(
                 for (int offset = cursor.Offset; offset < items.Count; offset++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    var video = items[offset];
+                    var video = items[cursor.OldestFirst ? items.Count - 1 - offset : offset];
                     if (cursor.TerminalAids.Contains(video.Aid) || cursor.VisitedAids.Contains(video.Aid))
                     {
                         historical++;
@@ -138,14 +141,14 @@ public sealed class PersistentCoinCandidateService(
                         return video;
                     }
                 }
-                if (cursor.Page >= cursor.ScanThroughPage)
+                if (cursor.OldestFirst ? page == 1 : page >= cursor.ScanThroughPage)
                 {
                     await state.SetAsync(cookie.UserId, upId, cursor with { Exhausted = true }, cancellationToken);
                     LogPage(upId, page, checks, historical, 0, "本轮范围已扫描完成");
                     break;
                 }
                 LogPage(upId, page, checks, historical, 0, "本页完成，保留下一页断点");
-                cursor = cursor with { Page = cursor.Page + 1, Offset = 0 };
+                cursor = cursor with { Page = page + (cursor.OldestFirst ? -1 : 1), Offset = 0 };
                 await state.SetAsync(cookie.UserId, upId, cursor, cancellationToken);
             }
             if (budget <= 0) break;
@@ -160,10 +163,10 @@ public sealed class PersistentCoinCandidateService(
         int last = (int)Math.Max(1, (total + 29L) / 30);
         if (incremental)
             last = Math.Min(last, (int)Math.Max(1, (total - previous.VideoCount!.Value + 29L) / 30));
-        return new(today)
+        return new(today, Page: previous.OldestFirst ? last : 1)
         {
-            VideoCount = total, ScanThroughPage = last,
-            TerminalAids = previous.VideoCount <= total ? previous.TerminalAids : [],
+            VideoCount = total, ScanThroughPage = last, OldestFirst = previous.OldestFirst,
+            TerminalAids = previous.VideoCount > total ? [] : previous.TerminalAids,
         };
     }
 

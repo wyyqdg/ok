@@ -8,10 +8,7 @@ public class LiveLotteryJob(
     ILogger<LiveLotteryJob> logger,
     ILiveLotteryTaskAppService appService,
     ITaskFailureBatchMonitor? failureMonitor = null
-) : BaseJob<LiveLotteryJob>(logger, failureMonitor)
+) : BaseJob<LiveLotteryJob>(logger, failureMonitor, appService)
 {
     public static readonly JobKey Key = new(nameof(LiveLotteryJob), Constants.BiliJobGroup);
-
-    protected override async Task DoExecuteAsync(IJobExecutionContext context) =>
-        await appService.DoTaskAsync();
 }

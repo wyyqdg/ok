@@ -86,6 +86,12 @@ public class ScheduleConfigurationTests : ComponentTestBase
         try
         {
             var page = Render<DailyJobConfig>();
+            foreach (var label in new[] { "观看和分享使用随机分区榜", "扩大投币候选范围", "保存配置 UP 的投币扫描断点", "从最早的投稿开始扫描" })
+            {
+                page.FindComponents<MudBlazor.MudSwitch<bool>>()
+                    .Single(toggle => toggle.Instance.Label == label)
+                    .Find("input").Change(true);
+            }
             page.Find("select[aria-label=小时]").Change("8");
             page.Find("select[aria-label=分钟]").Change("45");
             page.Find("form").Submit();
@@ -101,11 +107,42 @@ public class ScheduleConfigurationTests : ComponentTestBase
             );
             _configuration.Reload();
             Assert.Equal("0 45 8 * * ?", _configuration["DailyTaskConfig:Cron"]);
+            Assert.Equal("true", _configuration["DailyTaskConfig:UseRegionalRanking"]);
+            Assert.Equal("true", _configuration["DailyTaskConfig:ExpandCoinCandidateSearch"]);
+            Assert.Equal("true", _configuration["DailyTaskConfig:EnablePersistentCoinSelection"]);
+            Assert.Equal("true", _configuration["DailyTaskConfig:ScanOldestFirst"]);
         }
         finally
         {
             await scheduler.Shutdown();
         }
+    }
+
+    [Fact]
+    public async Task ChargeGuardKeepsTimeAndReschedulesLastDayInTheSelectedZone()
+    {
+        Services.Configure<ChargeTaskOptions>(options =>
+        {
+            options.IsEnable = true;
+            options.AutoChargeUpId = "789";
+        });
+        var scheduler = await PrepareAsync<ChargeJob>(ChargeJob.Key, "0 0 12 28 * ?");
+        try
+        {
+            var page = Render<ChargeTaskConfig>();
+            page.FindComponents<MudBlazor.MudSwitch<bool>>().Single(toggle => toggle.Instance.Label == "月末保护")
+                .Find("input").Change(true);
+            page.Find("select[aria-label=分钟]").Change("35");
+            page.Find("form").Submit();
+            page.WaitForAssertion(() => Assert.Equal("0 35 12 L * ?", _configuration["ChargeTaskConfig:Cron"]));
+            Assert.Equal("true", _configuration["ChargeTaskConfig:OnlyAtMonthEnd"]);
+            Assert.Equal("", _configuration["ChargeTaskConfig:ChargeComment"]);
+            var trigger = await scheduler.GetTrigger(new TriggerKey($"{ChargeJob.Key}.Cron.Trigger", Web.Constants.BiliJobGroup));
+            var cron = Assert.IsAssignableFrom<ICronTrigger>(trigger);
+            Assert.Equal("0 35 12 L * ?", cron.CronExpressionString);
+            Assert.Equal("Asia/Shanghai", cron.TimeZone.Id);
+        }
+        finally { await scheduler.Shutdown(); }
     }
 
     [Fact]
@@ -181,6 +218,7 @@ public class ScheduleConfigurationTests : ComponentTestBase
                 .Single(c => c.Instance.Label == "跟随 B 站每日任务量")
                 .Find("input")
                 .Change(true);
+            switches.Single(toggle => toggle.Instance.Label == "跳过 100 级及以上粉丝牌").Find("input").Change(true);
             switches.Single(c => c.Instance.Label == "点赞").Find("input").Change(false);
             switches.Single(c => c.Instance.Label == "弹幕").Find("input").Change(false);
             page.Find("select[aria-label=小时]").Change("21");
@@ -189,6 +227,7 @@ public class ScheduleConfigurationTests : ComponentTestBase
             page.WaitForAssertion(() =>
                 Assert.Equal("true", _configuration["LiveFansMedalTaskConfig:FollowDailyTaskLimit"])
             );
+            Assert.Equal("true", _configuration["LiveFansMedalTaskConfig:SkipLevel100Medals"]);
             Assert.Equal("false", _configuration["LiveFansMedalTaskConfig:EnableLike"]);
             Assert.Equal("false", _configuration["LiveFansMedalTaskConfig:EnableDanmaku"]);
             Assert.Equal("true", _configuration["LiveFansMedalTaskConfig:EnableWatch"]);

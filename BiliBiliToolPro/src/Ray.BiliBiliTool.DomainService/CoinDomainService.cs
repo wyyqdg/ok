@@ -16,9 +16,9 @@ public class CoinDomainService(IAccountApi accountApi, IApiApi apiApi) : ICoinDo
     public async Task<decimal> GetCoinBalance(BiliCookie ck)
     {
         var response = await accountApi.GetCoinBalanceAsync(ck.ToString());
-        if (response is null || response.Code != 0 || response.Data is null)
+        if (response is null || response.Code != 0 || response.Data?.Money is not >= 0)
             throw new InvalidOperationException($"获取硬币余额失败：{response?.Message}");
-        return response.Data.Money ?? 0;
+        return response.Data.Money.Value;
     }
 
     /// <summary>
@@ -38,9 +38,9 @@ public class CoinDomainService(IAccountApi accountApi, IApiApi apiApi) : ICoinDo
     private async Task<int> GetDonateCoinExp(BiliCookie ck)
     {
         var response = await apiApi.GetDonateCoinExpAsync(ck.ToString());
-        if (response is null || response.Code != 0)
+        if (response is null || response.Code != 0 || response.Data is not >= 0 || response.Data % 10 != 0)
             throw new InvalidOperationException($"获取投币经验失败：{response?.Message}");
-        return response.Data;
+        return response.Data.Value;
     }
     #endregion
 }

@@ -1,5 +1,7 @@
 using System.Reflection;
+using BlazingQuartz.Jobs.Abstractions;
 using Quartz;
+using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Web.Services;
 using Ray.Serilog.Sinks.Batched;
 using Serilog.Context;
@@ -8,7 +10,8 @@ namespace Ray.BiliBiliTool.Web.Jobs;
 
 public abstract class BaseJob<TJob>(
     ILogger<TJob> logger,
-    ITaskFailureBatchMonitor? failureMonitor = null
+    ITaskFailureBatchMonitor? failureMonitor = null,
+    IAppService? appService = null
 ) : IJob
     where TJob : BaseJob<TJob>
 {
@@ -39,14 +42,18 @@ public abstract class BaseJob<TJob>(
             try
             {
                 logger.LogInformation($"{typeof(TJob).Name} started.");
-                await DoExecuteAsync(context);
+                cancellationToken.ThrowIfCancellationRequested();
+                await DoExecuteAsync(context, cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
             {
+                context.SetIsSuccess(false);
                 throw;
             }
             catch (Exception e)
             {
+                context.SetIsSuccess(false);
+                context.Result = "执行异常，请查看任务日志";
                 logger.LogError(e, e.Message);
                 var taskKey = TaskFailureNotificationCatalog.TaskKeyForJob(typeof(TJob).Name);
                 if (
@@ -86,5 +93,17 @@ public abstract class BaseJob<TJob>(
         }
     }
 
-    protected abstract Task DoExecuteAsync(IJobExecutionContext context);
+    protected virtual async Task DoExecuteAsync(IJobExecutionContext context, CancellationToken cancellationToken)
+    {
+        if (appService is IAccountBatchAppService batch)
+        {
+            var result = await batch.RunBatchAsync(cancellationToken);
+            context.SetIsSuccess(result.Failed == 0);
+            context.Result = result.Summary;
+            return;
+        }
+        if (appService is null) throw new InvalidOperationException("未配置任务执行服务");
+        await appService.DoTaskAsync(cancellationToken);
+        context.SetIsSuccess(true);
+    }
 }

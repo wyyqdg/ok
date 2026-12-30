@@ -122,7 +122,7 @@ public static class TaskCatalog
             "直播抽奖",
             "LiveLotteryTaskConfig"
         ),
-        TaskLevel("ChargeTaskAppService", "ChargeJob", "充电", "ChargeTaskConfig"),
+        TaskLevel("ChargeTaskAppService", "ChargeJob", "充电", "ChargeTaskConfig", false),
         TaskLevel("VipBigPointAppService", "VipBigPointJob", "大会员积分", "VipBigPointConfig"),
         TaskLevel(
             "UnfollowBatchedTaskAppService",
@@ -143,10 +143,11 @@ public static class TaskCatalog
         string taskKey,
         string jobName,
         string displayName,
-        string configSection
+        string configSection,
+        bool defaultEnabled = true
     )
     {
-        Func<IConfiguration, bool> enabled = c => c.GetValue($"{configSection}:IsEnable", true);
+        Func<IConfiguration, bool> enabled = c => c.GetValue($"{configSection}:IsEnable", defaultEnabled);
 
         return new TaskDefinition(
             taskKey,

@@ -8,10 +8,7 @@ public class TestBiliJob(
     ILogger<TestBiliJob> logger,
     ITestAppService appService,
     ITaskFailureBatchMonitor? failureMonitor = null
-) : BaseJob<TestBiliJob>(logger, failureMonitor)
+) : BaseJob<TestBiliJob>(logger, failureMonitor, appService)
 {
     public static readonly JobKey Key = new(nameof(TestBiliJob), Constants.BiliJobGroup);
-
-    protected override async Task DoExecuteAsync(IJobExecutionContext context) =>
-        await appService.DoTaskAsync();
 }
