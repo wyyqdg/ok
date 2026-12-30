@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.JSInterop;
 using MudBlazor;
+using MudBlazor.Extensions;
 using MudBlazor.Services;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain;
@@ -72,7 +73,7 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
         page.WaitForAssertion(() => Assert.Contains("新结果", page.Markup));
         await page.FindAll("button").Single(button => button.TextContent.Trim() == "补做").ClickAsync(new MouseEventArgs());
         Assert.Equal(1, _today.Executions);
-        Assert.Contains(Services.GetRequiredService<ISnackbar>().ShownSnackbars, snackbar => snackbar.Severity == Severity.Error);
+        Assert.Contains(((IServiceProvider)Services).GetRequiredService<ISnackbar>().ShownSnackbars, snackbar => snackbar.Severity == Severity.Error);
         int previous = _today.RemoteQueries;
         await page.FindAll("button").Single(button => button.TextContent.Trim() == "立即刷新").ClickAsync(new MouseEventArgs());
         Assert.True(_today.RemoteQueries > previous);
@@ -87,7 +88,7 @@ public class WebCompatibilityEnhancementTests : ComponentTestBase
         var token = _today.QueryToken;
         page.Dispose();
         Assert.True(token.IsCancellationRequested);
-        Assert.Empty(Services.GetRequiredService<ISnackbar>().ShownSnackbars);
+        Assert.Empty(((IServiceProvider)Services).GetRequiredService<ISnackbar>().ShownSnackbars);
     }
 
     [Fact]
