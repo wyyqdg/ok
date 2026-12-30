@@ -134,7 +134,7 @@
     "test/Ray.BiliBiliTool.DomainService.UnitTests/CrossDayCoinScanEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors. Reject missing upload totals and malformed candidate pages without falsely marking a source empty or resetting its cursor.",
-      "integrated_sha256": "fb7d76f479ecfdba9f2ade9db700797ac7a880f754bd085073822e1f72366b87"
+      "integrated_sha256": "75f58bf4bba04cbc20853a9cbce19c6a8126c4b0a459565b1fec3ba4a358f74b"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/LiveOutcomeEnhancementTests.cs": {
       "kind": "addition",
@@ -383,7 +383,7 @@
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PersistentCoinCandidateService.cs": {
       "kind": "addition",
       "reason": "Bounded cross-day coin selection with confirmed-history probes, conservative retries, atomic checkpoints and per-page diagnostics. Persist scan direction and page bounds while safely restarting incompatible or stale candidate cursors. Reject missing upload totals and malformed candidate pages without falsely marking a source empty or resetting its cursor.",
-      "integrated_sha256": "efc4910b9f23a084739b67cf07f129247c18af096014e3b6ba1514dfde9e4fe0"
+      "integrated_sha256": "dc3f4c870a62f04c904b74039dfeb7654dfa20f11715eff886291c6a83561463"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/PlaybackSessionService.cs": {
       "kind": "addition",

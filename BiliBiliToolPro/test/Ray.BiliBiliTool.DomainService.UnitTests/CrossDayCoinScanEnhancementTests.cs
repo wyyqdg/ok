@@ -164,15 +164,18 @@ public class CrossDayCoinScanEnhancementTests : IDisposable
         Assert.Equal(new[] { 2, 1 }, _pages);
     }
 
-    [Fact]
-    public async Task MalformedPageCannotResetCursorWhenTotalChanges()
+    [Theory]
+    [InlineData("empty")]
+    [InlineData("duplicate")]
+    [InlineData("count-missing")]
+    public async Task MalformedPageCannotResetCursorWhenTotalChanges(string failure)
     {
         await Store.SetAsync("123", 10, new(Store.Today, Page: 2, Offset: 3)
         {
             VideoCount = 90, ScanThroughPage = 3,
         }, CancellationToken.None);
         var before = await File.ReadAllTextAsync(StateFile);
-        Assert.Null(await Service(Videos(91), pageFailure: "empty").FindAsync(EnhancementTest.Cookie(), CancellationToken.None));
+        Assert.Null(await Service(Videos(91), pageFailure: failure).FindAsync(EnhancementTest.Cookie(), CancellationToken.None));
         Assert.Equal(new[] { 2 }, _pages);
         Assert.Equal(before, await File.ReadAllTextAsync(StateFile));
     }

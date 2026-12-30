@@ -56,9 +56,10 @@ public sealed class PersistentCoinCandidateService(
                 }
                 int total = pagination.Count;
                 int expected = (int)Math.Clamp(total - (page - 1L) * 30, 0, 30);
+                bool replacingSnapshot = cursor.VideoCount.HasValue && (cursor.Day != today || cursor.VideoCount != total);
                 if (items.Count != expected
                     || items.Any(video => video is null || video.Aid <= 0 || string.IsNullOrWhiteSpace(video.Bvid))
-                    || items.Select(video => video.Aid).Distinct().Count() != items.Count)
+                    || (replacingSnapshot && items.Select(video => video.Aid).Distinct().Count() != items.Count))
                 {
                     logger.LogWarning("【配置UP】{up} 第{page}页列表与总数不一致，保留断点且不认定扫描完成", upId, page);
                     return null;
