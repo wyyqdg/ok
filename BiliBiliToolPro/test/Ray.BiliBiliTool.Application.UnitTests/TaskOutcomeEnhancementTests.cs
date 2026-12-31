@@ -20,11 +20,18 @@ using Ray.BiliBiliTool.Infrastructure.Cookie;
 
 namespace Ray.BiliBiliTool.Application.UnitTests;
 
-public class TaskOutcomeEnhancementTests
+[CollectionDefinition("Task outcome services", DisableParallelization = true)]
+public sealed class TaskOutcomeServiceCollection { }
+
+[Collection("Task outcome services")]
+public class TaskOutcomeEnhancementTests : IDisposable
 {
     private static readonly IServiceProvider LoggingServices = new ServiceCollection().AddLogging().BuildServiceProvider();
+    private readonly IServiceProvider? _previousRoot = Global.ServiceProviderRoot;
 
     public TaskOutcomeEnhancementTests() => Global.ServiceProviderRoot = LoggingServices;
+
+    public void Dispose() => Global.ServiceProviderRoot = _previousRoot;
 
     [Fact]
     public async Task Cancellation_InANonRethrowingStepStopsLaterAccountActions()
@@ -222,6 +229,8 @@ public class TaskOutcomeEnhancementTests
         var records = new List<(string? Key, TaskRecordStatus Status, string? Summary, TaskExecutionReceipt? Receipt)>();
         var writer = Api<ITaskRecordWriter>((_, arguments) =>
         {
+            Assert.Equal(123L, (long)arguments[0]!);
+            Assert.Equal(nameof(VipBigPointAppService), (string)arguments[1]!);
             records.Add(((string?)arguments[2], (TaskRecordStatus)arguments[3]!, (string?)arguments[4],
                 (TaskExecutionReceipt?)arguments[7]));
             return Task.CompletedTask;

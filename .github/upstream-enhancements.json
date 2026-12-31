@@ -580,7 +580,7 @@
     "test/Ray.BiliBiliTool.Application.UnitTests/TaskOutcomeEnhancementTests.cs": {
       "kind": "addition",
       "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Cover independent episode status and single-account recovery without replaying other VIP missions. Check that VIP episode receipts represent actual confirmed runs, not skips or current settings.",
-      "integrated_sha256": "67383f5cd4f7cd445021cfaf4fb5b10888a3e4d961fde79603c8ce7a684780d2"
+      "integrated_sha256": "1639b7d3efdbbc070ac545553d20a487c5f296d060d2188ca0180467cd98d64d"
     },
     "test/Ray.BiliBiliTool.Config.UnitTests/BiliEnhancementOptionsTests.cs": {
       "kind": "addition",
