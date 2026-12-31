@@ -77,4 +77,7 @@ public sealed record TodayTaskItemResult(
     string? Message,
     DateTimeOffset? CompletedAt,
     int AutoAttempts
-);
+)
+{
+    public TaskExecutionReceipt? Receipt { get; init; }
+}

@@ -82,8 +82,8 @@
     },
     "src/Ray.BiliBiliTool.Domain/Tasks/TaskStepAccumulator.cs": {
       "kind": "addition",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Preserve account checks and step outcomes when persisting separate VIP task records.",
-      "integrated_sha256": "e1e8b9846fe6da4b8eaa5ecb5fa79cb1dc3e19e9356c9846ce08b019f16424a0"
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Preserve account checks and step outcomes when persisting separate VIP task records. Carry the optional execution method and confirmation time for VIP episode records.",
+      "integrated_sha256": "a1b48a5c71a0964fdd027ca14539ac179429ec3a0102adfc74d259e7f4971c4b"
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/RankingVideoCache.cs": {
       "kind": "addition",
@@ -98,8 +98,8 @@
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Today/Today.razor": {
       "kind": "modified",
-      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility. Separate confirmed VIP episode status and recovery from other points missions, including legacy records.",
-      "integrated_sha256": "ef2aa52813f6ecb9fd6cbb0fb7d409601391ffe0e1b79b2a3f67fc51efe03cfe",
+      "reason": "Preserve the original Web routes and task semantics while fixing browser storage, interactive titles, response ordering, error feedback and narrow viewport compatibility. Separate confirmed VIP episode status and recovery from other points missions, including legacy records. Display the confirmed episode flow and local time separately from the current selection.",
+      "integrated_sha256": "2432e61eeff5962f8bbcc1aef9eb2562803b2d2ded26a953e340b037eda4089f",
       "upstream_sha256": "d2ea7b1e4380e98e0408806ef8ed46e7b6721007c5f590bc840ef676acd40681"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Today/Today.razor.cs": {
@@ -110,20 +110,20 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/ITodayTaskService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Distinguish skipped recovery from attempted execution. Separate confirmed VIP episode status and recovery from other points missions, including legacy records.",
-      "integrated_sha256": "cc0f1f23141db3527470f832049c09afc87023532d41645f8abff75ced8db413",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Distinguish skipped recovery from attempted execution. Separate confirmed VIP episode status and recovery from other points missions, including legacy records. Carry the optional execution method and confirmation time for VIP episode records.",
+      "integrated_sha256": "d770c868385ad7181c5a2199b86ec180aa62d8daa9d0134490e1b2865af3e52e",
       "upstream_sha256": "74457f7116f91cbb27634a13f07fe8ec78c1ad456a4069a39e72209431ec0f36"
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskRecordWriter.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel.",
-      "integrated_sha256": "67c45c7c679e871c7abe8299d652a32d1487062c4fa6af37e217825925b9ceb5",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Carry the optional execution method and confirmation time for VIP episode records.",
+      "integrated_sha256": "8b9f265976014f7c3203c33fab157a56ddf7c23d5e20e507154ba348add3e1b5",
       "upstream_sha256": "f9bcbff00127948186b037f62b464f8eab3ff3b7f17ae9ae1b9860d15b01b4b0"
     },
     "src/Ray.BiliBiliTool.Web/Services/TodayTaskService.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Respect live trigger state before queued retries, group duplicate UIDs and report schedule partial saves. Separate confirmed VIP episode status and recovery from other points missions, including legacy records.",
-      "integrated_sha256": "7f9835a608fae2c8f39e51b38bf984b028f0e418e61f621b95f41ab90fb72442",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Respect live trigger state before queued retries, group duplicate UIDs and report schedule partial saves. Separate confirmed VIP episode status and recovery from other points missions, including legacy records. Carry the optional execution method and confirmation time for VIP episode records.",
+      "integrated_sha256": "c04e425de11d6125c8e046c2c20e0095429bd7f41a5c711f19388a30c736826e",
       "upstream_sha256": "8e7731f85c7f9cc4fec19b57b8a09530fbabe2cdfec002862866a72ee842e38c"
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/TaskStepSummaryEnhancementTests.cs": {
@@ -153,13 +153,13 @@
     },
     "test/Ray.BiliBiliTool.Web.ComponentTests/TaskStepSummaryEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Cover independent episode status and single-account recovery without replaying other VIP missions.",
-      "integrated_sha256": "c2c894607e0a775f7706a173ef8292d00daba3f74e57957d6791fdd0bc27e55d"
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Cover independent episode status and single-account recovery without replaying other VIP missions. Check that VIP episode receipts represent actual confirmed runs, not skips or current settings.",
+      "integrated_sha256": "305ff7741e5378a58aae0f9b0ca7d95b92c5b91a88ded89e67c2d167f7b8cb40"
     },
     "test/Ray.BiliBiliTool.Web.IntegrationTests/TaskRecordWriterTests.cs": {
       "kind": "modified",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Check paused and blocked schedules, duplicate UID snapshots, rescheduling and isolated record failures. Cover independent episode status and single-account recovery without replaying other VIP missions.",
-      "integrated_sha256": "23c054bf4b47a601d2018ff5f9cc033db14ae182e9336fef3ce73d0d38a1eced",
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Check paused and blocked schedules, duplicate UID snapshots, rescheduling and isolated record failures. Cover independent episode status and single-account recovery without replaying other VIP missions. Check that VIP episode receipts represent actual confirmed runs, not skips or current settings.",
+      "integrated_sha256": "b0774539729cc4e0de154491ef4036835301d86c70810f4c54a3bd1b38285ce1",
       "upstream_sha256": "860ddc237d35171b80f0c9267da0235c70bc121eebe24ebcc37f70bb3c0fe864"
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TaskRecoveryOutcomeEnhancementTests.cs": {
@@ -325,8 +325,8 @@
     },
     "src/Ray.BiliBiliTool.Application/VipBigPointAppService.cs": {
       "kind": "modified",
-      "reason": "Opt-in episode watch route; preserve original task interceptors and authoritative failure handling. Separate confirmed VIP episode status and recovery from other points missions, including legacy records.",
-      "integrated_sha256": "c686d4619534649ce37f168b7a58be09f5e5e9dab09636f81499e6be8495c3e5",
+      "reason": "Opt-in episode watch route; preserve original task interceptors and authoritative failure handling. Separate confirmed VIP episode status and recovery from other points missions, including legacy records. Record the executed episode method only after submission and confirmation.",
+      "integrated_sha256": "f097c5767196fae51493c0f64e627f4416b07554286a6a1608e1a1e93bf07997",
       "upstream_sha256": "895a6cbb8aff8ac0c6493654e43769880a033e6eda86105f060f7440f814d616"
     },
     "src/Ray.BiliBiliTool.Config/Options/ChargeTaskOptions.cs": {
@@ -397,8 +397,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/VipEpisodeWatchService.cs": {
       "kind": "addition",
-      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration. Separate confirmed VIP episode status and recovery from other points missions, including legacy records.",
-      "integrated_sha256": "f1e0ee8456e028c18b3bd50241f35cc773b7de717671974c5a528448399452f0"
+      "reason": "Explicit optional enhancement integration adapted to current Refit/.NET 10, original Web pages and UID-isolated configuration. Separate confirmed VIP episode status and recovery from other points missions, including legacy records. Distinguish a confirmed TV submission from an already-complete recheck.",
+      "integrated_sha256": "02237216b6cbc6139b038a0ccb1c472b35c397f16d82772409125d24875624a3"
     },
     "src/Ray.BiliBiliTool.DomainService/Extensions/ServiceCollectionExtensions.cs": {
       "kind": "modified",
@@ -579,8 +579,8 @@
     },
     "test/Ray.BiliBiliTool.Application.UnitTests/TaskOutcomeEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Cover independent episode status and single-account recovery without replaying other VIP missions.",
-      "integrated_sha256": "21b1ddd9751ae55556062637ef4f9a6784147865c0262586f35a8489850b491b"
+      "reason": "Integrate sanitized per-step success, skip and failure summaries into the existing account task flow and original Web panel. Cover independent episode status and single-account recovery without replaying other VIP missions. Check that VIP episode receipts represent actual confirmed runs, not skips or current settings.",
+      "integrated_sha256": "67383f5cd4f7cd445021cfaf4fb5b10888a3e4d961fde79603c8ce7a684780d2"
     },
     "test/Ray.BiliBiliTool.Config.UnitTests/BiliEnhancementOptionsTests.cs": {
       "kind": "addition",
@@ -662,8 +662,8 @@
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/VipEpisodeEnhancementTests.cs": {
       "kind": "addition",
-      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes.",
-      "integrated_sha256": "414a6bc6051d1fc39f746b0697f8f5a9d45802967a282b7f026746974b6e8572"
+      "reason": "Regression coverage for isolated optional Bili enhancements and confirmed task, cookie and live-protocol fixes. Check that VIP episode receipts represent actual confirmed runs, not skips or current settings.",
+      "integrated_sha256": "c7ccbb6a2fe8d14407fa8cf040f510d3d9bc74710fb3d4104901e253e7908e57"
     },
     "test/Ray.BiliBiliTool.DomainService.UnitTests/VipPrivilegeOutcomeEnhancementTests.cs": {
       "kind": "addition",
@@ -908,14 +908,14 @@
     },
     "src/Ray.BiliBiliTool.Web/Services/TaskStatusEvaluator.cs": {
       "kind": "modified",
-      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Separate confirmed VIP episode status and recovery from other points missions, including legacy records.",
-      "integrated_sha256": "ae63debaef86c8e5be20beb76912fe1c425d2042162c3ce45102082c58c7ea55",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Separate confirmed VIP episode status and recovery from other points missions, including legacy records. Only attribute a confirmed VIP episode to a successful method-bearing episode record.",
+      "integrated_sha256": "8a1c4c3e957f56d253c2a4d32566940734d0efd48cfe6a467a1517fc4445c289",
       "upstream_sha256": "609abb666c264c3d1387495b0441e36ddb04c12ce94d52e8fb6845092c50b97d"
     },
     "src/Ray.BiliBiliTool.Web/Services/TodayTaskDtos.cs": {
       "kind": "modified",
-      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Separate confirmed VIP episode status and recovery from other points missions, including legacy records.",
-      "integrated_sha256": "98ad616ccabf3459656eb13065e577240cc5496e0536151784ba991ed1e6af71",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Separate confirmed VIP episode status and recovery from other points missions, including legacy records. Carry the optional execution method and confirmation time for VIP episode records.",
+      "integrated_sha256": "e5aacb1f074a81ae5eeb2b9827ad9664d6b8066812b70f0bfc2e94ddd6dc12d2",
       "upstream_sha256": "273371367a6c1ae59cf5972cbbb75871d12c5254049b6ab36ae04823d0e47848"
     },
     "test/Ray.BiliBiliTool.Agent.FunctionalTests/ApiApiTests.cs": {
@@ -944,8 +944,8 @@
     },
     "test/Ray.BiliBiliTool.Web.UnitTests/TaskStatusEvaluatorTests.cs": {
       "kind": "modified",
-      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Cover independent episode status and single-account recovery without replaying other VIP missions.",
-      "integrated_sha256": "82856ae2f55fa6ae835f5da63821df690a528c523d1bfc8e695ec42bb82284c8",
+      "reason": "Use independent reward and donation checks, configured targets and scoped records for Web status and recovery. Keep individual retries available but recheck scheduled-day writes before repeating charging or unfollowing in bulk. Cover independent episode status and single-account recovery without replaying other VIP missions. Check that VIP episode receipts represent actual confirmed runs, not skips or current settings.",
+      "integrated_sha256": "3dc1f1ca6e8b50ea8b18ebf3c3a8380f2e87c63d85ed6bd3febe50b9360bb085",
       "upstream_sha256": "fb79db03043aa2223dfc8c906ca724200e37f5fcf8064fd29c9c07fe691aa17b"
     },
     "src/Ray.BiliBiliTool.Application.Contracts/IAccountBatchAppService.cs": {
@@ -987,8 +987,8 @@
     },
     "src/Ray.BiliBiliTool.DomainService/Enhancements/VipEpisodeMission.cs": {
       "kind": "addition",
-      "reason": "Separate confirmed VIP episode status and recovery from other points missions, including legacy records.",
-      "integrated_sha256": "b768e60625023b15046437f672ee445dbc7b0a72c92e3a0b5137904058f2b45c"
+      "reason": "Separate confirmed VIP episode status and recovery from other points missions, including legacy records. Carry the optional execution method and confirmation time for VIP episode records.",
+      "integrated_sha256": "e14bf9804945d9655402267b657c9fd369ac3232a2da797a03c98d8ca2268579"
     },
     "src/Ray.BiliBiliTool.Web/Components/Pages/Schedules/HistoryDialog.razor": {
       "kind": "modified",
@@ -1035,6 +1035,45 @@
       "reason": "Match scheduled jobs to Chinese names, configuration links, time zones, execution scope and logs.",
       "integrated_sha256": "11c717d703152fefb50aef8af2b1de8acc8b8dc4c9bcc0df4b5f93b59b6b982c",
       "upstream_sha256": "74ee5d006f150e83accbf69ff58b983c469491c59621c8b0d1db7e2fa876263a"
+    },
+    "src/Ray.BiliBiliTool.Application.Contracts/ITaskRecordWriter.cs": {
+      "kind": "modified",
+      "reason": "Carry the optional execution method and confirmation time for VIP episode records.",
+      "integrated_sha256": "0e7967d8bd019572fae107d540a17c7712f8b1119b47130788f87cff1a6efbbe",
+      "upstream_sha256": "60848f90a3507131bd1fd5b317b65a5b7fcd65538e0a6103240c3b0ebff9a731"
+    },
+    "src/Ray.BiliBiliTool.Domain/TaskRecord.cs": {
+      "kind": "modified",
+      "reason": "Carry the optional execution method and confirmation time for VIP episode records.",
+      "integrated_sha256": "b7498dd5f9b504372ef564462e8c98c66629800bde769217eaf4c048d47da55b",
+      "upstream_sha256": "029b091447bf9d0cc262dfd7387cf214f96f6b3a66c9421fad6c2afb8f1062cb"
+    },
+    "src/Ray.BiliBiliTool.Infrastructure.EF/Migrations/20261231034000_AddTaskExecutionMethod.Designer.cs": {
+      "kind": "addition",
+      "reason": "Add a nullable execution method to task history while keeping existing SQLite records unattributed.",
+      "integrated_sha256": "b1ebef558796dd930bf74b732fcfa235aa1837b7c7054191e95b435133fedab7"
+    },
+    "src/Ray.BiliBiliTool.Infrastructure.EF/Migrations/20261231034000_AddTaskExecutionMethod.cs": {
+      "kind": "addition",
+      "reason": "Add a nullable execution method to task history while keeping existing SQLite records unattributed.",
+      "integrated_sha256": "57944906ec0742a49e1e52cfbf42c19cb53aa1f9d31e568e64d38836cc06b9e3"
+    },
+    "src/Ray.BiliBiliTool.Infrastructure.EF/Migrations/BiliDbContextModelSnapshot.cs": {
+      "kind": "modified",
+      "reason": "Add a nullable execution method to task history while keeping existing SQLite records unattributed.",
+      "integrated_sha256": "627a1de1ee5e739940abcdf5d30b6aa40f2ad29d53bcf0ba89a0a8d019102d06",
+      "upstream_sha256": "edd309f7f0e6569427fdaea3d77ef028a4e193b913cc02c29c4a200a19fb9fba"
+    },
+    "test/Ray.BiliBiliTool.CharacterizationTests/DailyTaskTests.cs": {
+      "kind": "modified",
+      "reason": "Keep the existing task record writer fixture compatible with optional confirmation receipts.",
+      "integrated_sha256": "0401cda56c2357c936b22b1726aa315cc103a501484411fb44409afb376c0d89",
+      "upstream_sha256": "ae1281c4189e239adf6f901433adb5dfcf3bbaa29216e5fad0ccc5422a6de23b"
+    },
+    "test/Ray.BiliBiliTool.Web.IntegrationTests/EpisodeReceiptMigrationTests.cs": {
+      "kind": "addition",
+      "reason": "Verify upgrades of pre-receipt SQLite records and persistence of new confirmed episode flows.",
+      "integrated_sha256": "437219b86685787edcce7e19b3c979f23be0b2fe5e4b26dbd003fb2007cbcade"
     }
   }
 }

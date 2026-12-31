@@ -634,6 +634,9 @@ namespace Ray.BiliBiliTool.Web.Migrations
                     b.Property<long>("CreatedAtUtc")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("ExecutionMethod")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Message")
                         .HasMaxLength(512)
                         .HasColumnType("TEXT");

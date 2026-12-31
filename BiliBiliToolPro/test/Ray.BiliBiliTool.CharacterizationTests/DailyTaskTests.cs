@@ -227,7 +227,8 @@ public class DailyTaskTests
             TaskRecordStatus status,
             string? message,
             TaskRecordTrigger trigger,
-            CancellationToken cancellationToken = default
+            CancellationToken cancellationToken = default,
+            TaskExecutionReceipt? receipt = null
         )
         {
             Statuses.Add(status);

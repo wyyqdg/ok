@@ -40,7 +40,7 @@ public class VipBigPointAppService(
     ),
         IVipBigPointAppService
 {
-    private const string EpisodeStep = "日常6：观看剧集";
+    private const string EpisodeStep = VipEpisodeMission.StepName;
     private static readonly ConcurrentDictionary<string, byte> ActiveEpisodes = new();
 
     public Task RetryPartAsync(long userId, VipPointPart part, CancellationToken cancellationToken) =>
@@ -293,7 +293,7 @@ public class VipBigPointAppService(
             var progress = VipEpisodeMission.Inspect(snapshot);
             if (progress == VipEpisodeProgress.Completed)
             {
-                logger.LogInformation("积分中心已确认观看剧集完成，跳过重复提交");
+                RecordEpisodeSkip();
                 return;
             }
             if (progress != VipEpisodeProgress.Incomplete)
@@ -304,20 +304,50 @@ public class VipBigPointAppService(
             {
                 if (episodeWatchService is null)
                     throw new InvalidOperationException("剧集增强服务未注册，请检查部署版本");
-                if (!await episodeWatchService.CompleteAsync(ck, cancellationToken))
+                var result = await episodeWatchService.CompleteAsync(ck, cancellationToken);
+                if (result == VipEpisodeWatchResult.AlreadyCompleted)
+                {
+                    RecordEpisodeSkip();
+                    return;
+                }
+                if (result != VipEpisodeWatchResult.Confirmed)
                     throw new BiliBusinessException("积分中心尚未确认观看剧集完成");
+                RecordEpisodeCompletion(TaskExecutionMethod.Tv);
                 return;
             }
 
+            var submitted = false;
             await vipBigPointDomainService.ReceiveAndCompleteAsync(
                 snapshot, VipEpisodeMission.Module, VipEpisodeMission.Code, ck,
-                (code, cookie) => vipBigPointDomainService.CompleteV2Async(code, cookie)
+                async (code, cookie) =>
+                {
+                    submitted = await vipBigPointDomainService.CompleteV2Async(code, cookie);
+                    return submitted;
+                }
             );
+            if (!submitted)
+                throw new BiliBusinessException("普通流程未提交观看剧集，无法确认完成");
+            RecordEpisodeCompletion(TaskExecutionMethod.Standard);
         }
         finally
         {
             ActiveEpisodes.TryRemove(ck.UserId, out _);
         }
+    }
+
+    private void RecordEpisodeSkip()
+    {
+        const string reason = "积分中心已确认观看剧集完成，跳过重复提交";
+        TaskStepAccumulator.Record(EpisodeStep, TaskStepStatus.Skipped, reason);
+        logger.LogInformation("{reason}", reason);
+    }
+
+    private void RecordEpisodeCompletion(TaskExecutionMethod method)
+    {
+        var receipt = new TaskExecutionReceipt(method, DateTimeOffset.UtcNow);
+        TaskStepAccumulator.Record(EpisodeStep, TaskStepStatus.Succeeded,
+            $"实际执行：{receipt.MethodLabel}，积分中心已确认", receipt);
+        logger.LogInformation("观看剧集已确认完成，实际执行：{method}", receipt.MethodLabel);
     }
 
     protected override async Task WriteScheduledResultAsync(
@@ -339,7 +369,7 @@ public class VipBigPointAppService(
         if (episode is null || episode.Status == TaskStepStatus.Skipped) return;
         await writer.WriteAsync(userId, TaskKey, VipEpisodeMission.Code,
             episode.Status == TaskStepStatus.Succeeded ? TaskRecordStatus.Success : TaskRecordStatus.Failed,
-            TaskStepAccumulator.Summarize([episode]), TaskRecordTrigger.Scheduled, cancellationToken);
+            TaskStepAccumulator.Summarize([episode]), TaskRecordTrigger.Scheduled, cancellationToken, episode.Receipt);
     }
 
     [TaskInterceptor("日常7：购买影片", TaskLevel.Three, rethrowWhenException: false)]

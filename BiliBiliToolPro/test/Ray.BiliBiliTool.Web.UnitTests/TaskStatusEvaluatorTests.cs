@@ -33,6 +33,42 @@ public class TaskStatusEvaluatorTests
         Assert.Equal(manual, row.CanRedo);
     }
 
+    [Theory]
+    [InlineData(VipEpisodeProgress.Completed, TaskExecutionMethod.Standard, true)]
+    [InlineData(VipEpisodeProgress.Completed, TaskExecutionMethod.Tv, true)]
+    [InlineData(VipEpisodeProgress.Completed, null, false)]
+    [InlineData(VipEpisodeProgress.Completed, (TaskExecutionMethod)99, false)]
+    [InlineData(VipEpisodeProgress.Unknown, TaskExecutionMethod.Tv, false)]
+    [InlineData(VipEpisodeProgress.Incomplete, TaskExecutionMethod.Standard, false)]
+    public void OnlyConfirmedEpisodeRecordsIdentifyTheFlowAndTime(
+        VipEpisodeProgress progress, TaskExecutionMethod? method, bool identified)
+    {
+        var task = TaskCatalog.All.Single(definition => definition.TaskKey == TaskCatalog.VipPointTaskKey);
+        var item = task.Items.Single(candidate => candidate.ItemKey == TaskCatalog.VipEpisodeItemKey);
+        var confirmedAt = new DateTimeOffset(2026, 12, 31, 4, 15, 0, TimeSpan.Zero);
+        var context = new TodayTaskItemContext
+        {
+            Task = task, Item = item, IsTaskEnabled = true, IsItemEnabled = true,
+            HasFireTimeToday = true, IsPastDueTime = true, EpisodeProgress = progress,
+            AutoAttempts = 0, MaxAutoAttempts = 3,
+            Records = [
+                new() { TaskKey = task.TaskKey, TaskItemKey = item.ItemKey, Status = TaskRecordStatus.Success,
+                    ExecutionMethod = method, CreatedAtUtc = confirmedAt },
+                new() { TaskKey = task.TaskKey, TaskItemKey = item.ItemKey, Status = TaskRecordStatus.Success,
+                    Message = "旧记录：TV 授权，普通流程" },
+                new() { TaskKey = task.TaskKey, TaskItemKey = TaskCatalog.VipRegularItemKey,
+                    Status = TaskRecordStatus.Success, ExecutionMethod = TaskExecutionMethod.Tv },
+                new() { TaskKey = task.TaskKey, TaskItemKey = item.ItemKey, Status = TaskRecordStatus.Failed,
+                    ExecutionMethod = TaskExecutionMethod.Tv },
+            ],
+        };
+        var result = TaskStatusEvaluator.Evaluate(context);
+        Assert.Equal(identified ? method : null, result.Receipt?.Method);
+        Assert.Equal(identified ? confirmedAt : (DateTimeOffset?)null, result.CompletedAt);
+        Assert.Equal(result.CompletedAt, result.Receipt?.ConfirmedAtUtc);
+        Assert.Equal(progress == VipEpisodeProgress.Completed, result.State == TodayTaskItemState.Completed);
+    }
+
     private static readonly TaskDefinition DailyTask = TaskCatalog.All.First(t =>
         t.TaskKey == "DailyTaskAppService"
     );

@@ -10,6 +10,8 @@ using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Config.SQLite;
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.Domain.Tasks;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
@@ -303,6 +305,8 @@ public class TaskRecordWriterTests : IDisposable
         activity.Progress = (3, 1);
         var completed = await ReadAsync();
         Assert.Equal(TodayTaskItemState.Completed, completed.State);
+        Assert.Null(completed.Receipt);
+        Assert.Null(completed.CompletedAt);
         Assert.False(completed.CanRedo);
         Assert.Equal(0, await today.RedoAllMissingAsync());
         activity.Progress = (3, 0);
@@ -333,8 +337,73 @@ public class TaskRecordWriterTests : IDisposable
         Assert.Equal(1, await db.TaskRecords.CountAsync(record => record.TaskItemKey == null));
     }
 
+    [Theory]
+    [InlineData(TaskRecordTrigger.Manual, TaskExecutionMethod.Standard)]
+    [InlineData(TaskRecordTrigger.Auto, TaskExecutionMethod.Tv)]
+    public async Task EpisodeHistorySurvivesSettingChangesAndSkippedRechecks(
+        TaskRecordTrigger trigger, TaskExecutionMethod method)
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001",
+            ["BiliBiliCookies:1"] = "DedeUserID=1002",
+            ["VipBigPointConfig:IsEnable"] = "true",
+            ["VipBigPointConfig:EnableEnhancedOgvWatch"] = (method == TaskExecutionMethod.Tv).ToString(),
+        }).Build();
+        await using var schedule = new TestSchedule(config);
+        await schedule.AddDueAsync<VipBigPointJob>(VipBigPointJob.Key);
+        const string points = TaskCatalog.VipPointTaskKey;
+        const string episode = TaskCatalog.VipEpisodeItemKey;
+        var receipt = new TaskExecutionReceipt(method, DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()));
+        var activity = new EpisodeFixture { Confirmation = receipt };
+        using var services = new ServiceCollection().AddSingleton<IVipBigPointAppService>(activity).BuildServiceProvider();
+        var writer = new TaskRecordWriter(_factory, NullLogger<TaskRecordWriter>.Instance);
+        TodayTaskService CreatePanel()
+        {
+            var cookies = new CookieStrFactory<BiliCookie>(config);
+            var executor = new TaskRecoveryExecutor(cookies, config, null!, null!, null!, null!, services,
+                NullLogger<TaskRecoveryExecutor>.Instance, new AllowGuard());
+            return new TodayTaskService(cookies, config, _factory, schedule.Factory, null!, null!,
+                new BiliAccountPageWorkflow(config, null!), new CaptureProbe { IsVip = true }, executor, writer,
+                NullLogger<TodayTaskService>.Instance, activity);
+        }
+
+        var first = await CreatePanel().RedoAsync(1001, points, episode, trigger);
+        Assert.True(first.Success);
+        Assert.Contains(receipt.MethodLabel, first.Message);
+        activity.Progress = (3, 1);
+        activity.Skip = true;
+        config["VipBigPointConfig:EnableEnhancedOgvWatch"] = (method != TaskExecutionMethod.Tv).ToString();
+        var panel = CreatePanel();
+        var recheck = await panel.RedoAsync(1001, points, episode, TaskRecordTrigger.Auto);
+        Assert.True(recheck.Skipped);
+        await writer.WriteAsync(1002, points, episode, TaskRecordStatus.Success, "旧记录：TV 授权", TaskRecordTrigger.Scheduled);
+        await writer.WriteAsync(1002, points, episode, TaskRecordStatus.Failed, "失败", TaskRecordTrigger.Auto, receipt: receipt);
+        await writer.WriteAsync(1002, points, episode, TaskRecordStatus.Success, "昨天", TaskRecordTrigger.Scheduled,
+            receipt: receipt with { ConfirmedAtUtc = receipt.ConfirmedAtUtc.AddDays(-1) });
+        var accounts = await panel.GetTodayStatusAsync(true, true);
+        TodayTaskItemDto Watch(long userId) => accounts.Single(account => account.UserId == userId)
+            .Groups.Single(group => group.TaskKey == points).Items.Single(item => item.ItemKey == episode);
+        var confirmed = Watch(1001);
+        Assert.Equal(TodayTaskItemState.Completed, confirmed.State);
+        Assert.Equal(receipt, confirmed.Receipt);
+        Assert.Equal(receipt.ConfirmedAtUtc, confirmed.CompletedAt);
+        Assert.Equal(trigger == TaskRecordTrigger.Auto ? 1 : 0, confirmed.AutoAttempts);
+        Assert.Equal(method == TaskExecutionMethod.Tv ? "普通流程" : "TV 授权流程", confirmed.Detail);
+        Assert.Null(Watch(1002).Receipt);
+        Assert.Null(Watch(1002).CompletedAt);
+        await using var db = await _factory.CreateDbContextAsync();
+        var stored = await db.TaskRecords.SingleAsync(row => row.UserId == 1001);
+        Assert.Equal(method, stored.ExecutionMethod);
+        Assert.Equal(trigger, stored.Trigger);
+        Assert.Equal(receipt.ConfirmedAtUtc, stored.CreatedAtUtc);
+        Assert.Null((await db.TaskRecords.SingleAsync(row => row.Status == TaskRecordStatus.Failed)).ExecutionMethod);
+    }
+
     private sealed class EpisodeFixture : IVipBigPointDomainService, IVipBigPointAppService
     {
+        public TaskExecutionReceipt? Confirmation { get; init; }
+        public bool Skip { get; set; }
         public int Queries { get; private set; }
         public bool Fail { get; set; }
         public (int State, int Count)? Progress { get; set; } = (1, 0);
@@ -359,6 +428,10 @@ public class TaskRecordWriterTests : IDisposable
         {
             Assert.Equal(1001, userId);
             Retries.Add(part);
+            if (Skip)
+                TaskStepAccumulator.Record(VipEpisodeMission.StepName, TaskStepStatus.Skipped);
+            else if (Confirmation is not null)
+                TaskStepAccumulator.Record(VipEpisodeMission.StepName, TaskStepStatus.Succeeded, receipt: Confirmation);
             return Task.CompletedTask;
         }
 

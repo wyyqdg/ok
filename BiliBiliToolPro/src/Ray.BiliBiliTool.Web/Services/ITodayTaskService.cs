@@ -12,6 +12,7 @@ public sealed class TodayTaskItemDto
     public required string StateText { get; init; }
     public string? Message { get; init; }
     public string? Detail { get; init; }
+    public TaskExecutionReceipt? Receipt { get; init; }
     public DateTimeOffset? CompletedAt { get; init; }
     public int AutoAttempts { get; init; }
 

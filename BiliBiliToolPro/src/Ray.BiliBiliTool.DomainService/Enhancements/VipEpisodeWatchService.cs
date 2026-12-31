@@ -11,9 +11,16 @@ using StartRequest = Ray.BiliBiliTool.Agent.Enhancements.StartOgvWatchRequest;
 
 namespace Ray.BiliBiliTool.DomainService.Enhancements;
 
+public enum VipEpisodeWatchResult
+{
+    Unconfirmed,
+    AlreadyCompleted,
+    Confirmed,
+}
+
 public interface IVipEpisodeWatchService : IDomainService
 {
-    Task<bool> CompleteAsync(BiliCookie cookie, CancellationToken cancellationToken);
+    Task<VipEpisodeWatchResult> CompleteAsync(BiliCookie cookie, CancellationToken cancellationToken);
 }
 
 public sealed class VipEpisodeWatchService(
@@ -28,7 +35,7 @@ public sealed class VipEpisodeWatchService(
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
-    public async Task<bool> CompleteAsync(BiliCookie cookie, CancellationToken cancellationToken)
+    public async Task<VipEpisodeWatchResult> CompleteAsync(BiliCookie cookie, CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var settings = options.CurrentValue;
@@ -47,7 +54,7 @@ public sealed class VipEpisodeWatchService(
             var task = VipEpisodeMission.Find(snapshot);
             if (task is null) throw new BiliBusinessException("积分中心未下发观看剧集任务，无法确认执行");
             var progress = VipEpisodeMission.Inspect(snapshot);
-            if (progress == VipEpisodeProgress.Completed) return true;
+            if (progress == VipEpisodeProgress.Completed) return VipEpisodeWatchResult.AlreadyCompleted;
             if (progress != VipEpisodeProgress.Incomplete)
                 throw new BiliBusinessException("积分中心的观看状态不明确，未提交观看请求");
             if (task.state == 0)
@@ -91,7 +98,7 @@ public sealed class VipEpisodeWatchService(
             if (VipEpisodeMission.Inspect(confirmation) != VipEpisodeProgress.Completed)
                 throw new BiliBusinessException("观看上报已发送，但服务端尚未确认任务完成，请稍后检查积分明细");
             logger.LogInformation("剧集任务已由服务端确认完成，实际到账以积分明细为准");
-            return true;
+            return VipEpisodeWatchResult.Confirmed;
         }
         catch (OperationCanceledException) { throw; }
         catch (BiliBusinessException) { throw; }

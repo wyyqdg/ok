@@ -14,6 +14,7 @@ public interface ITaskRecordWriter
         TaskRecordStatus status,
         string? message,
         TaskRecordTrigger trigger,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        TaskExecutionReceipt? receipt = null
     );
 }

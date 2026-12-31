@@ -113,9 +113,16 @@ public static class TaskStatusEvaluator
     {
         if (ctx.EpisodeProgress == VipEpisodeProgress.Completed)
         {
-            var completedAt = ctx.Records.LastOrDefault(record => record.TaskItemKey == TaskCatalog.VipEpisodeItemKey
-                && record.Status == TaskRecordStatus.Success)?.CreatedAtUtc;
-            return new(TodayTaskItemState.Completed, "积分中心已确认完成", completedAt, ctx.AutoAttempts);
+            var confirmed = ctx.Records.LastOrDefault(record => record.TaskKey == TaskCatalog.VipPointTaskKey
+                && record.TaskItemKey == TaskCatalog.VipEpisodeItemKey
+                && record.Status == TaskRecordStatus.Success
+                && record.ExecutionMethod is TaskExecutionMethod.Standard or TaskExecutionMethod.Tv);
+            var receipt = confirmed?.ExecutionMethod is { } method
+                ? new TaskExecutionReceipt(method, confirmed.CreatedAtUtc) : null;
+            return new(TodayTaskItemState.Completed, "积分中心已确认完成", receipt?.ConfirmedAtUtc, ctx.AutoAttempts)
+            {
+                Receipt = receipt,
+            };
         }
         if (ctx.EpisodeProgress != VipEpisodeProgress.Incomplete)
         {

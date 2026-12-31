@@ -10,7 +10,9 @@ public enum TaskStepStatus
     Failed,
 }
 
-public sealed record TaskStepResult(string Name, TaskStepStatus Status, string? Reason = null);
+public sealed record TaskStepResult(
+    string Name, TaskStepStatus Status, string? Reason = null, TaskExecutionReceipt? Receipt = null
+);
 
 public sealed class TaskStepAccumulator : IDisposable
 {
@@ -29,8 +31,8 @@ public sealed class TaskStepAccumulator : IDisposable
 
     public bool HasFailures => Results.Any(result => result.Status == TaskStepStatus.Failed);
 
-    public static void Record(string name, TaskStepStatus status, string? reason = null) =>
-        Current.Value?.Add(new(name, status, reason));
+    public static void Record(string name, TaskStepStatus status, string? reason = null,
+        TaskExecutionReceipt? receipt = null) => Current.Value?.Add(new(name, status, reason, receipt));
 
     public void Add(TaskStepResult result)
     {

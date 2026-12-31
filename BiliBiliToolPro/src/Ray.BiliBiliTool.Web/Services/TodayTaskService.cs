@@ -6,6 +6,7 @@ using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Config.SQLite;
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Enhancements;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
@@ -192,6 +193,7 @@ public class TodayTaskService(
                             ExecutionSummary = itemRecords.LastOrDefault()?.Message is { } summary
                                 && summary.StartsWith("步骤：", StringComparison.Ordinal) ? summary : null,
                             CompletedAt = evaluated.CompletedAt,
+                        Receipt = evaluated.Receipt,
                             AutoAttempts = evaluated.AutoAttempts,
                             AttemptedToday = itemRecords.Count > 0,
                             IsBiliPending = pending,
@@ -438,24 +440,28 @@ public class TodayTaskService(
     )
     {
         string? error = null;
-        using var steps = new Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator();
+        using var steps = new TaskStepAccumulator();
         try
         {
             await recoveryExecutor.ExecuteAsync(userId, task, item, cancellationToken);
             if (steps.Results.Count == 0)
-                Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record(item.DisplayName,
-                    Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Succeeded, "执行接口已返回，实际完成以平台状态为准");
+                TaskStepAccumulator.Record(item.DisplayName, TaskStepStatus.Succeeded,
+                    "执行接口已返回，实际完成以平台状态为准");
             if (steps.HasFailures) error = steps.Summary;
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
         {
             if (!steps.HasFailures)
-                Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.Record(item.DisplayName,
-                    Ray.BiliBiliTool.Domain.Tasks.TaskStepStatus.Failed,
-                    Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.DescribeException(ex));
+                TaskStepAccumulator.Record(item.DisplayName, TaskStepStatus.Failed,
+                    TaskStepAccumulator.DescribeException(ex));
             error = steps.Summary;
         }
+
+        var episode = item.Source == TaskItemSource.VipEpisode && error is null
+            ? steps.Results.FirstOrDefault(step => step.Name == VipEpisodeMission.StepName) : null;
+        if (episode?.Status == TaskStepStatus.Skipped)
+            return new(true, "观看剧集：积分中心已确认完成，本次未重复执行") { Skipped = true };
 
         // 记录写入交给 ITaskRecordWriter：它内部会吞掉写库异常。
         // 若在这里直接写库并把写入和「任务执行」放进同一个 try，写库失败会被当成任务失败。
@@ -466,9 +472,12 @@ public class TodayTaskService(
             error is null ? TaskRecordStatus.Success : TaskRecordStatus.Failed,
             steps.Summary,
             trigger,
-            cancellationToken
+            cancellationToken,
+            episode?.Receipt
         );
 
+        if (episode?.Receipt is { } receipt)
+            return new(true, $"观看剧集：{receipt.MethodLabel}，积分中心已确认完成");
         return error is null
             ? new TaskRedoResultDto(true, $"{item.DisplayName}：执行结束，请查看执行摘要及平台确认状态")
             : new TaskRedoResultDto(false, $"{item.DisplayName}：{error}");

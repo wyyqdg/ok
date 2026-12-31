@@ -13,6 +13,7 @@ public enum VipEpisodeProgress
 public static class VipEpisodeMission
 {
     public const string Code = "ogvwatchnew";
+    public const string StepName = "日常6：观看剧集";
     public const string Module = "日常任务";
 
     public static CommonTaskItem? Find(VipBigPointCombine snapshot) =>

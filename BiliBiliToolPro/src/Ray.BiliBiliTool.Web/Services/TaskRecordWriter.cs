@@ -15,7 +15,8 @@ public class TaskRecordWriter(
 ) : ITaskRecordWriter
 {
     /// <summary>记录统一使用本地日期（容器时区为 Asia/Shanghai）</summary>
-    public static string TodayDateKey() => DateTimeOffset.Now.ToString("yyyy-MM-dd");
+    public static string TodayDateKey(DateTimeOffset? instant = null) =>
+        (instant ?? DateTimeOffset.UtcNow).ToLocalTime().ToString("yyyy-MM-dd");
 
     public async Task WriteAsync(
         long userId,
@@ -24,7 +25,8 @@ public class TaskRecordWriter(
         TaskRecordStatus status,
         string? message,
         TaskRecordTrigger trigger,
-        CancellationToken cancellationToken = default
+        CancellationToken cancellationToken = default,
+        TaskExecutionReceipt? receipt = null
     )
     {
         if (
@@ -51,13 +53,17 @@ public class TaskRecordWriter(
         try
         {
             await using var db = await dbContextFactory.CreateDbContextAsync(cancellationToken);
+            var confirmed = status == TaskRecordStatus.Success ? receipt : null;
+            var recordedAt = confirmed?.ConfirmedAtUtc.ToUniversalTime() ?? DateTimeOffset.UtcNow;
             db.TaskRecords.Add(
                 new TaskRecord
                 {
                     UserId = userId,
                     TaskKey = taskKey,
                     TaskItemKey = taskItemKey,
-                    RecordDate = TodayDateKey(),
+                    RecordDate = TodayDateKey(recordedAt),
+                    CreatedAtUtc = recordedAt,
+                    ExecutionMethod = confirmed?.Method,
                     Status = status,
                     Message = message is null ? null : Ray.BiliBiliTool.Domain.Tasks.TaskStepAccumulator.CleanText(message),
                     Trigger = trigger,

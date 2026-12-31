@@ -12,6 +12,7 @@ using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.Domain.Tasks;
 using Ray.BiliBiliTool.DomainService.Enhancements;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure;
@@ -139,8 +140,45 @@ public class TaskOutcomeEnhancementTests
     {
         var calls = new List<string>();
         var service = CreatePoints(calls, enhanced, state, count);
+        using var steps = new TaskStepAccumulator();
+        var started = DateTimeOffset.UtcNow;
         await service.RetryPartAsync(123, VipPointPart.Episode, CancellationToken.None);
         Assert.Equal(expected is null ? new[] { "query" } : new[] { "query", expected }, calls);
+        var episode = steps.Results.Single(step => step.Name == VipEpisodeMission.StepName);
+        if (expected is null)
+        {
+            Assert.Equal(TaskStepStatus.Skipped, episode.Status);
+            Assert.Null(episode.Receipt);
+            return;
+        }
+        var receipt = Assert.IsType<TaskExecutionReceipt>(episode.Receipt);
+        Assert.Equal(enhanced ? TaskExecutionMethod.Tv : TaskExecutionMethod.Standard, receipt.Method);
+        Assert.InRange(receipt.ConfirmedAtUtc, started, DateTimeOffset.UtcNow);
+        Assert.Contains(receipt.MethodLabel, episode.Reason);
+    }
+
+    [Fact]
+    public async Task TvRecheckThatFindsAnExistingCompletionDoesNotTakeCredit()
+    {
+        var calls = new List<string>();
+        var service = CreatePoints(calls, true, 1, 0, VipEpisodeWatchResult.AlreadyCompleted);
+        using var steps = new TaskStepAccumulator();
+        await service.RetryPartAsync(123, VipPointPart.Episode, CancellationToken.None);
+        Assert.Equal(new[] { "query", "TV" }, calls);
+        var episode = steps.Results.Single(step => step.Name == VipEpisodeMission.StepName);
+        Assert.Equal(TaskStepStatus.Skipped, episode.Status);
+        Assert.Null(episode.Receipt);
+    }
+
+    [Fact]
+    public async Task StandardFlowMustActuallySubmitBeforeReceivingCredit()
+    {
+        var service = CreatePoints([], false, 1, 0, submitStandard: false);
+        using var steps = new TaskStepAccumulator();
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.RetryPartAsync(123, VipPointPart.Episode, CancellationToken.None));
+        Assert.True(steps.HasFailures);
+        Assert.All(steps.Results, step => Assert.Null(step.Receipt));
     }
 
     [Theory]
@@ -171,15 +209,21 @@ public class TaskOutcomeEnhancementTests
         Assert.DoesNotContain("TV", calls);
     }
 
-    [Fact]
-    public async Task OnlyEpisodeFailureDoesNotScheduleAnotherSignIn()
+    [Theory]
+    [InlineData(true, VipEpisodeWatchResult.Unconfirmed, null)]
+    [InlineData(true, VipEpisodeWatchResult.Confirmed, TaskExecutionMethod.Tv)]
+    [InlineData(false, VipEpisodeWatchResult.Confirmed, TaskExecutionMethod.Standard)]
+    [InlineData(true, VipEpisodeWatchResult.AlreadyCompleted, null)]
+    public async Task ScheduledEpisodeKeepsItsOwnOutcomeAndDoesNotRepeatSignIn(
+        bool enhanced, VipEpisodeWatchResult outcome, TaskExecutionMethod? method)
     {
         var calls = new List<string>();
-        var service = CreatePoints(calls, true, 1, 0, tvSuccess: false);
-        var records = new List<(string? Key, TaskRecordStatus Status, string? Summary)>();
+        var service = CreatePoints(calls, enhanced, 1, 0, outcome);
+        var records = new List<(string? Key, TaskRecordStatus Status, string? Summary, TaskExecutionReceipt? Receipt)>();
         var writer = Api<ITaskRecordWriter>((_, arguments) =>
         {
-            records.Add(((string?)arguments[2], (TaskRecordStatus)arguments[3]!, (string?)arguments[4]));
+            records.Add(((string?)arguments[2], (TaskRecordStatus)arguments[3]!, (string?)arguments[4],
+                (TaskExecutionReceipt?)arguments[7]));
             return Task.CompletedTask;
         });
         using var provider = new ServiceCollection().AddLogging().AddSingleton(writer).BuildServiceProvider();
@@ -187,24 +231,31 @@ public class TaskOutcomeEnhancementTests
         try
         {
             Global.ServiceProviderRoot = provider;
-            Assert.Equal(1, (await service.RunBatchAsync()).Failed);
+            Assert.Equal(outcome == VipEpisodeWatchResult.Unconfirmed ? 1 : 0, (await service.RunBatchAsync()).Failed);
         }
         finally
         {
             Global.ServiceProviderRoot = previous;
         }
-        Assert.Equal(2, records.Count);
         var regular = records.Single(record => record.Key == nameof(VipPointPart.Regular));
-        var episode = records.Single(record => record.Key == VipEpisodeMission.Code);
         Assert.Equal(TaskRecordStatus.Success, regular.Status);
-        Assert.Equal(TaskRecordStatus.Failed, episode.Status);
+        Assert.Null(regular.Receipt);
         Assert.DoesNotContain("观看剧集", regular.Summary);
+        if (outcome == VipEpisodeWatchResult.AlreadyCompleted)
+        {
+            Assert.Single(records);
+            return;
+        }
+        Assert.Equal(2, records.Count);
+        var episode = records.Single(record => record.Key == VipEpisodeMission.Code);
+        Assert.Equal(method.HasValue ? TaskRecordStatus.Success : TaskRecordStatus.Failed, episode.Status);
+        Assert.Equal(method, episode.Receipt?.Method);
         Assert.Contains("观看剧集", episode.Summary);
         Assert.DoesNotContain("签到任务", episode.Summary);
     }
 
     private static VipBigPointAppService CreatePoints(List<string> calls, bool enhanced, int state, int count,
-        bool tvSuccess = true)
+        VipEpisodeWatchResult tvResult = VipEpisodeWatchResult.Confirmed, bool submitStandard = true)
     {
         var configuration = Configuration();
         var user = User();
@@ -225,11 +276,19 @@ public class TaskOutcomeEnhancementTests
                 calls.Add("query");
                 return Task.FromResult(snapshot);
             }
-            calls.Add(method == nameof(IVipBigPointDomainService.ReceiveAndCompleteAsync)
-                ? (string)arguments[2]! : method);
+            if (method == nameof(IVipBigPointDomainService.CompleteV2Async)) return Task.FromResult(true);
+            if (method == nameof(IVipBigPointDomainService.ReceiveAndCompleteAsync))
+            {
+                var code = (string)arguments[2]!;
+                calls.Add(code);
+                if (code == VipEpisodeMission.Code && submitStandard)
+                    return ((Func<string, BiliCookie, Task<bool>>)arguments[4]!)(code, (BiliCookie)arguments[3]!);
+                return Task.CompletedTask;
+            }
+            calls.Add(method);
             return Task.CompletedTask;
         });
-        var tv = Api<IVipEpisodeWatchService>((_, _) => { calls.Add("TV"); return Task.FromResult(tvSuccess); });
+        var tv = Api<IVipEpisodeWatchService>((_, _) => { calls.Add("TV"); return Task.FromResult(tvResult); });
         return new VipBigPointAppService(NullLogger<VipBigPointAppService>.Instance,
             Monitor(new VipBigPointOptions { IsEnable = true, EnableEnhancedOgvWatch = enhanced }),
             account, points, null!, configuration, new CookieStrFactory<BiliCookie>(configuration), new Guard(), tv);

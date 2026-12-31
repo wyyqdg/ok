@@ -22,7 +22,8 @@ public class VipEpisodeEnhancementTests
     public async Task AuthorizedFlow_WaitsForServerThenRequiresAuthoritativeCompletion()
     {
         var fixture = new Fixture { InitialState = 0 };
-        Assert.True(await fixture.Service().CompleteAsync(EnhancementTest.Cookie(), CancellationToken.None));
+        Assert.Equal(VipEpisodeWatchResult.Confirmed,
+            await fixture.Service().CompleteAsync(EnhancementTest.Cookie(), CancellationToken.None));
         Assert.Equal(new[] { "receive", "start", "complete" }, fixture.Calls);
         Assert.Equal(TimeSpan.FromSeconds(65), Assert.Single(fixture.Delay.Durations));
         Assert.Equal(2, fixture.Snapshots);
@@ -38,7 +39,8 @@ public class VipEpisodeEnhancementTests
     public async Task AlreadyComplete_IsReadOnlyAndDoesNotWaitOrSubmit()
     {
         var fixture = new Fixture { InitialState = 3, InitialCount = 1 };
-        Assert.True(await fixture.Service().CompleteAsync(EnhancementTest.Cookie(), CancellationToken.None));
+        Assert.Equal(VipEpisodeWatchResult.AlreadyCompleted,
+            await fixture.Service().CompleteAsync(EnhancementTest.Cookie(), CancellationToken.None));
         Assert.Empty(fixture.Calls);
         Assert.Empty(fixture.Delay.Durations);
     }

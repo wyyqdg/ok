@@ -36,7 +36,25 @@ public class TaskRecord
 
     public TaskRecordTrigger Trigger { get; set; }
 
+    public TaskExecutionMethod? ExecutionMethod { get; set; }
+
     public DateTimeOffset CreatedAtUtc { get; set; } = DateTimeOffset.UtcNow;
+}
+
+public enum TaskExecutionMethod
+{
+    Standard = 1,
+    Tv = 2,
+}
+
+public sealed record TaskExecutionReceipt(TaskExecutionMethod Method, DateTimeOffset ConfirmedAtUtc)
+{
+    public string MethodLabel => Method switch
+    {
+        TaskExecutionMethod.Standard => "普通流程",
+        TaskExecutionMethod.Tv => "TV 授权",
+        _ => "来源未知",
+    };
 }
 
 public enum TaskRecordStatus
