@@ -1,10 +1,38 @@
 using Microsoft.Extensions.Configuration;
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 
 namespace Ray.BiliBiliTool.Web.UnitTests;
 
 public class TaskStatusEvaluatorTests
 {
+    [Theory]
+    [InlineData(VipEpisodeProgress.Incomplete, true, 0, TodayTaskItemState.NotDone, true, true)]
+    [InlineData(VipEpisodeProgress.Incomplete, false, 0, TodayTaskItemState.NotDone, true, false)]
+    [InlineData(VipEpisodeProgress.Incomplete, true, 3, TodayTaskItemState.RetryExhausted, true, false)]
+    [InlineData(VipEpisodeProgress.Completed, false, 0, TodayTaskItemState.Completed, false, false)]
+    [InlineData(VipEpisodeProgress.Completed, true, 3, TodayTaskItemState.Completed, false, false)]
+    [InlineData(VipEpisodeProgress.NotIssued, true, 0, TodayTaskItemState.Unknown, false, false)]
+    [InlineData(VipEpisodeProgress.Unknown, true, 0, TodayTaskItemState.Unknown, false, false)]
+    public void EpisodeRequiresPlatformProgressRegardlessOfOlderGroupResults(
+        VipEpisodeProgress progress, bool due, int attempts, TodayTaskItemState expected, bool manual, bool auto)
+    {
+        var task = TaskCatalog.All.Single(definition => definition.TaskKey == TaskCatalog.VipPointTaskKey);
+        var context = new TodayTaskItemContext
+        {
+            Task = task, Item = task.Items.Single(item => item.ItemKey == TaskCatalog.VipEpisodeItemKey),
+            IsTaskEnabled = true, IsItemEnabled = true, HasFireTimeToday = true, IsPastDueTime = due,
+            EpisodeProgress = progress, Records = [new() { TaskKey = task.TaskKey, Status = TaskRecordStatus.Success }],
+            AutoAttempts = attempts, MaxAutoAttempts = 3,
+        };
+        var result = TaskStatusEvaluator.Evaluate(context);
+        Assert.Equal(expected, result.State);
+        Assert.Null(result.CompletedAt);
+        Assert.Equal(auto, TaskStatusEvaluator.CanAutoRedo(context, result));
+        var row = new TodayTaskItemDto { DisplayName = context.Item.DisplayName, State = result.State, StateText = "" };
+        Assert.Equal(manual, row.CanRedo);
+    }
+
     private static readonly TaskDefinition DailyTask = TaskCatalog.All.First(t =>
         t.TaskKey == "DailyTaskAppService"
     );

@@ -230,6 +230,19 @@ body {
     overflow-x: auto;
 }
 
+.schedule-jobs .mud-table-cell { overflow-wrap: anywhere; }
+.schedule-jobs .schedule-identification { min-width: 0; max-width: 18rem; }
+.schedule-jobs .mud-button { white-space: nowrap; }
+.schedule-jobs .schedule-technical { font-size: .75rem; color: var(--mud-palette-text-secondary); }
+.schedule-jobs .schedule-technical summary { cursor: pointer; }
+.schedule-jobs .mud-table-pagination { flex-wrap: wrap; }
+@media (max-width: 960px) {
+    .schedule-jobs .mud-table-cell { gap: 12px; }
+    .schedule-jobs .mud-table-cell::before { flex-shrink: 0; }
+    .schedule-jobs .schedule-identification { text-align: left; }
+    .schedule-jobs .mud-table-row { border-bottom: 3px solid var(--mud-palette-lines-default); }
+}
+
 .app-table-scroll {
     max-width: 100%;
     overflow-x: auto;

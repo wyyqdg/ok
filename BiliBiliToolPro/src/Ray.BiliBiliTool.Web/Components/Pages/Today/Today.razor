@@ -149,7 +149,11 @@
                                 {
                                     <div class="task-row today-task-row d-flex align-center justify-space-between py-1 gap-3">
                                         <div class="today-task-heading">
-                                            <MudText Typo="Typo.body2">@(single ? group.DisplayName : item.DisplayName)</MudText>
+                                    <MudText Typo="Typo.body2">@(single ? group.DisplayName : item.DisplayName)</MudText>
+                                    @if (item.Detail is not null)
+                                    {
+                                        <MudText Typo="Typo.caption" Color="Color.Secondary">当前设置：@item.Detail</MudText>
+                                    }
                                             <Ray.BiliBiliTool.Web.Components.Comps.TaskBrief TaskKey="@group.TaskKey" ItemKey="@item.ItemKey" />
                                             @if (!string.IsNullOrWhiteSpace(item.ExecutionSummary))
                                             {
@@ -190,7 +194,7 @@
                                                            StartIcon="@Icons.Material.Filled.PlayArrow"
                                                            Disabled="_busy"
                                                            OnClick="@(() => RedoItemAsync(account, group.TaskKey, item))">
-                                                    补做
+                                                @(item.ItemKey == TaskCatalog.VipEpisodeItemKey ? "只补观看" : "补做")
                                                 </MudButton>
                                             }
                                         </div>

@@ -11,6 +11,7 @@ public sealed class TodayTaskItemDto
     public required TodayTaskItemState State { get; init; }
     public required string StateText { get; init; }
     public string? Message { get; init; }
+    public string? Detail { get; init; }
     public DateTimeOffset? CompletedAt { get; init; }
     public int AutoAttempts { get; init; }
 
@@ -30,9 +31,10 @@ public sealed class TodayTaskItemDto
 
     /// <summary>是否允许自动补做（分享恒为 false，见 TaskStatusEvaluator.CanAutoRedo）</summary>
     public bool CanAutoRedo { get; init; }
+    public bool IndividualOnly { get; init; }
 
     public bool CanRedoInBatch(string taskKey) =>
-        CanRedo && (!AttemptedToday || !TaskStatusEvaluator.RequiresIndividualRetry(taskKey));
+        CanRedo && !IndividualOnly && (!AttemptedToday || !TaskStatusEvaluator.RequiresIndividualRetry(taskKey));
 }
 
 /// <summary>一个任务（页面上的一组）</summary>

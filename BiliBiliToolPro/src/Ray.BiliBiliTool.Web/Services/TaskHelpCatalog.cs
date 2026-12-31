@@ -161,10 +161,8 @@ public static class TaskHelpCatalog
                     "处理浏览装扮商城、会员购、追番和影视，以及积分中心提供的观看任务。"
                 ),
                 new("购买类任务", "购买会员购商品、影片和装扮的任务需要自行在 B 站完成。"),
-                new(
-                    "番剧编号",
-                    "这是旧版观看配置。当前观看任务使用积分中心下发的任务流程，此项保留原值。"
-                ),
+                new("观看剧集", "今日任务按积分中心的进度单独判定，未完成时可只补观看。计划任务仍执行整组。"),
+                new("番剧编号", "仅 TV 授权流程使用。需先在账号管理为对应账号完成授权。"),
             ]
         ),
         new(
@@ -393,6 +391,10 @@ public static class TaskHelpCatalog
             ("DailyTaskAppService", "VipPrivilege") => Find(
                 "VipPrivilegeTaskAppService"
             )!.Introduction,
+            (TaskCatalog.VipPointTaskKey, TaskCatalog.VipRegularItemKey) =>
+                "按执行记录显示。补做签到、福利、体验和浏览，不执行观看剧集。",
+            (TaskCatalog.VipPointTaskKey, TaskCatalog.VipEpisodeItemKey) =>
+                "以积分中心的观看进度为准。只补当前账号的剧集任务，不重复签到和浏览。",
             _ => Find(taskKey)?.Introduction,
         };
 

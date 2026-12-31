@@ -43,8 +43,24 @@ public class TaskStepSummaryEnhancementTests : ComponentTestBase
         Assert.DoesNotContain(page.FindAll("a"), link => link.TextContent == "执行摘要");
     }
 
+    [Fact]
+    public void EpisodeButtonUsesJustTheSelectedAccountAndVanishesAfterConfirmation()
+    {
+        _today.ShowEpisode = true;
+        var page = Render<Today>();
+        page.WaitForAssertion(() => Assert.Contains("TV 授权流程", page.Markup));
+        var button = Assert.Single(page.FindAll(".today-task-row button")
+            .Where(candidate => candidate.TextContent.Contains("只补观看")));
+        button.Click();
+        page.WaitForAssertion(() => Assert.DoesNotContain("只补观看", page.Markup));
+        Assert.Equal(1, _today.Executions);
+        Assert.Equal((1001L, TaskCatalog.VipPointTaskKey, TaskCatalog.VipEpisodeItemKey), _today.LastRequest);
+    }
+
     private sealed class TodayService : ITodayTaskService
     {
+        public bool ShowEpisode { get; set; }
+        public (long UserId, string Task, string? Item) LastRequest { get; private set; }
         public string? Summary { get; set; } = "步骤：成功 1 / 跳过 1 / 失败 0；漫画签到：成功；漫画阅读：跳过（未配置目标）";
         public int Executions { get; private set; }
 
@@ -52,7 +68,13 @@ public class TaskStepSummaryEnhancementTests : ComponentTestBase
             CancellationToken cancellationToken = default) => Task.FromResult<List<AccountTodayTasksDto>>(
         [
             new() { UserId = 1001, UserName = "示例账号", Index = 0, IsCookieValid = true,
-                Groups = [new() { TaskKey = "MangaTaskAppService", DisplayName = "漫画签到/阅读",
+                Groups = ShowEpisode ? [new() { TaskKey = TaskCatalog.VipPointTaskKey, DisplayName = "大会员积分",
+                    Items = [new() { DisplayName = "签到、福利与浏览", ItemKey = TaskCatalog.VipRegularItemKey,
+                        State = TodayTaskItemState.Completed, StateText = "已完成" },
+                        new() { DisplayName = "观看剧集", ItemKey = TaskCatalog.VipEpisodeItemKey,
+                            State = Executions == 0 ? TodayTaskItemState.NotDone : TodayTaskItemState.Completed,
+                            StateText = Executions == 0 ? "未完成" : "已完成", Detail = "TV 授权流程" }] }]
+                : [new() { TaskKey = "MangaTaskAppService", DisplayName = "漫画签到/阅读",
                     Items = [new() { DisplayName = "漫画签到/阅读", State = TodayTaskItemState.Completed,
                         StateText = "已完成", ExecutionSummary = Summary }] }] },
         ]);
@@ -61,6 +83,8 @@ public class TaskStepSummaryEnhancementTests : ComponentTestBase
             TaskRecordTrigger trigger = TaskRecordTrigger.Manual, CancellationToken cancellationToken = default)
         {
             Executions++;
+            LastRequest = (userId, taskKey, itemKey);
+            if (ShowEpisode) return Task.FromResult(new TaskRedoResultDto(true, "已确认"));
             throw new InvalidOperationException("Viewing results must not run an activity");
         }
 

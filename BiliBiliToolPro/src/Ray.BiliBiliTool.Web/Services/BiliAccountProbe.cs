@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Ray.BiliBiliTool.Agent;
+using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
@@ -12,7 +13,10 @@ public sealed record BiliAccountProbeResult(
     int? Level,
     string? Message,
     DateTimeOffset CheckedAt
-);
+)
+{
+    public bool? IsVip { get; init; }
+}
 
 public interface IBiliAccountProbe
 {
@@ -101,7 +105,7 @@ public class BiliAccountProbe(
                     userInfo.Level_info?.Current_level,
                     null,
                     DateTimeOffset.UtcNow
-                );
+                ) { IsVip = userInfo.GetVipType() != VipType.None };
             }
         }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)

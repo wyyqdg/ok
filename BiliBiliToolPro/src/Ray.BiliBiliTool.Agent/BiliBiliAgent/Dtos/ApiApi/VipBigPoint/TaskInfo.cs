@@ -47,11 +47,11 @@ public class CommonTaskItem
     /// <summary>
     /// 状态 0-未领取 3-已完成
     /// </summary>
-    public int state { get; set; }
+    public int state { get; set; } = -1;
 
     public int vip_limit { get; set; }
 
-    public int complete_times { get; set; }
+    public int complete_times { get; set; } = -1;
 
     public int max_times { get; set; }
 

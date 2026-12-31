@@ -4,11 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Quartz;
 using Ray.BiliBiliTool.Agent;
+using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.VipBigPoint;
 using Ray.BiliBiliTool.Application;
 using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Config.SQLite;
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 using Ray.BiliBiliTool.Infrastructure.EF;
@@ -252,8 +254,129 @@ public class TaskRecordWriterTests : IDisposable
             scheduler, null!, null!, new BiliAccountPageWorkflow(config, null!), probe, null!,
             new TaskRecordWriter(_factory, NullLogger<TaskRecordWriter>.Instance), NullLogger<TodayTaskService>.Instance);
 
+    [Fact]
+    public async Task EnablingTvAfterSuccessfulGroupShowsOnlyTheMissingEpisodeAndRoutesItIndependently()
+    {
+        var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["BiliBiliCookies:0"] = "DedeUserID=1001",
+            ["VipBigPointConfig:IsEnable"] = "true",
+        }).Build();
+        await using var schedule = new TestSchedule(config);
+        var trigger = await schedule.AddDueAsync<VipBigPointJob>(VipBigPointJob.Key);
+        var writer = new TaskRecordWriter(_factory, NullLogger<TaskRecordWriter>.Instance);
+        const string points = TaskCatalog.VipPointTaskKey;
+        const string episode = TaskCatalog.VipEpisodeItemKey;
+        await writer.WriteAsync(1001, points, null, TaskRecordStatus.Success, "步骤：旧版整组成功", TaskRecordTrigger.Scheduled);
+        var activity = new EpisodeFixture();
+        using var services = new ServiceCollection().AddSingleton<IVipBigPointAppService>(activity).BuildServiceProvider();
+        var cookies = new CookieStrFactory<BiliCookie>(config);
+        var executor = new TaskRecoveryExecutor(cookies, config, null!, null!, null!, null!, services,
+            NullLogger<TaskRecoveryExecutor>.Instance, new AllowGuard());
+        var probe = new CaptureProbe { IsVip = true };
+        var today = new TodayTaskService(cookies, config, _factory, schedule.Factory, null!, null!,
+            new BiliAccountPageWorkflow(config, null!), probe, executor, writer, NullLogger<TodayTaskService>.Instance, activity);
+        async Task<TodayTaskItemDto> ReadAsync(bool remote = true)
+        {
+            var account = Assert.Single(await today.GetTodayStatusAsync(remote));
+            var group = account.Groups.Single(group => group.TaskKey == points);
+            Assert.Equal(2, group.Items.Count);
+            return group.Items.Single(item => item.ItemKey == episode);
+        }
+
+        var pending = await ReadAsync(false);
+        Assert.True(pending.IsBiliPending);
+        Assert.False(pending.CanRedo);
+        Assert.Equal(0, activity.Queries);
+        Assert.Equal("普通流程", (await ReadAsync()).Detail);
+        config["VipBigPointConfig:EnableEnhancedOgvWatch"] = "true";
+        var incomplete = await ReadAsync();
+        Assert.Equal("TV 授权流程", incomplete.Detail);
+        Assert.Equal(TodayTaskItemState.NotDone, incomplete.State);
+        Assert.Null(incomplete.CompletedAt);
+        Assert.Null(incomplete.ExecutionSummary);
+        Assert.True(incomplete.CanRedo);
+        Assert.True(incomplete.CanAutoRedo);
+        Assert.Equal(1, await today.RedoAllForAccountAsync(1001));
+        Assert.Equal(VipPointPart.Episode, Assert.Single(activity.Retries));
+        Assert.Equal(TodayTaskItemState.NotDone, (await ReadAsync()).State);
+        activity.Progress = (3, 1);
+        var completed = await ReadAsync();
+        Assert.Equal(TodayTaskItemState.Completed, completed.State);
+        Assert.False(completed.CanRedo);
+        Assert.Equal(0, await today.RedoAllMissingAsync());
+        activity.Progress = (3, 0);
+        Assert.Equal(TodayTaskItemState.Unknown, (await ReadAsync()).State);
+        activity.Progress = null;
+        var notIssued = await ReadAsync();
+        Assert.Equal("未确认", notIssued.StateText);
+        Assert.False(notIssued.CanRedo);
+        Assert.False(notIssued.CanAutoRedo);
+        activity.Fail = true;
+        var unavailable = await ReadAsync();
+        Assert.Equal(TodayTaskItemState.Unknown, unavailable.State);
+        Assert.False(unavailable.CanRedo);
+        Assert.DoesNotContain("synthetic failure", unavailable.Detail);
+        activity.Fail = false;
+        activity.Progress = (1, 0);
+        probe.IsVip = false;
+        var queries = activity.Queries;
+        Assert.Equal("非大会员", (await ReadAsync()).StateText);
+        probe.IsVip = true;
+        await (await schedule.Factory.GetScheduler()).PauseTrigger(trigger);
+        Assert.Equal("计划已暂停", (await ReadAsync()).StateText);
+        Assert.True((await today.RedoAsync(1001, points, episode)).Skipped);
+        Assert.Equal(queries, activity.Queries);
+        Assert.Single(activity.Retries);
+        await using var db = await _factory.CreateDbContextAsync();
+        Assert.Equal(1, await db.TaskRecords.CountAsync(record => record.TaskItemKey == episode));
+        Assert.Equal(1, await db.TaskRecords.CountAsync(record => record.TaskItemKey == null));
+    }
+
+    private sealed class EpisodeFixture : IVipBigPointDomainService, IVipBigPointAppService
+    {
+        public int Queries { get; private set; }
+        public bool Fail { get; set; }
+        public (int State, int Count)? Progress { get; set; } = (1, 0);
+        public List<VipPointPart> Retries { get; } = [];
+
+        public Task<VipBigPointCombine> GetCombineAsync(BiliCookie cookie)
+        {
+            Queries++;
+            if (Fail) throw new InvalidOperationException("synthetic failure");
+            var module = new ModuleItem { module_title = "日常任务" };
+            if (Progress is { } current) module.common_task_item.Add(new CommonTaskItem
+            {
+                title = "观看剧集", task_code = "ogvwatchnew", state = current.State, complete_times = current.Count,
+            });
+            return Task.FromResult(new VipBigPointCombine
+            {
+                point_info = new(0, 0, 0, 0), Task_info = new() { Modules = [module] },
+            });
+        }
+
+        public Task RetryPartAsync(long userId, VipPointPart part, CancellationToken token)
+        {
+            Assert.Equal(1001, userId);
+            Retries.Add(part);
+            return Task.CompletedTask;
+        }
+
+        public Task DoTaskAsync(CancellationToken token = default) => throw new NotSupportedException();
+        public Task VipExpressAsync(BiliCookie cookie) => throw new NotSupportedException();
+        public Task SignAsync(BiliCookie cookie) => throw new NotSupportedException();
+        public Task ReceiveDailyMissionsAsync(VipBigPointCombine info, BiliCookie cookie) => throw new NotSupportedException();
+        public Task ReceiveAndCompleteAsync(VipBigPointCombine info, string module, string code, BiliCookie cookie,
+            Func<string, BiliCookie, Task<bool>> complete) => throw new NotSupportedException();
+        public Task<bool> CompleteAsync(string code, BiliCookie cookie) => throw new NotSupportedException();
+        public Task<bool> CompleteViewAsync(string code, BiliCookie cookie) => throw new NotSupportedException();
+        public Task<bool> CompleteViewVipMallAsync(string code, BiliCookie cookie) => throw new NotSupportedException();
+        public Task<bool> CompleteV2Async(string code, BiliCookie cookie) => throw new NotSupportedException();
+    }
+
     private sealed class CaptureProbe(Func<Task>? onProbe = null) : IBiliAccountProbe
     {
+        public bool? IsVip { get; set; }
         public List<long> Requested { get; } = [];
 
         public Task<BiliAccountProbeResult> ProbeAsync(long userId, bool force = false,
@@ -265,7 +388,7 @@ public class TaskRecordWriterTests : IDisposable
             Requested.AddRange(userIds);
             if (onProbe is not null) await onProbe();
             return Requested.Distinct().ToDictionary(id => id,
-                id => new BiliAccountProbeResult(true, $"Test {id}", 3, null, DateTimeOffset.UtcNow));
+                id => new BiliAccountProbeResult(true, $"Test {id}", 3, null, DateTimeOffset.UtcNow) { IsVip = IsVip });
         }
     }
 

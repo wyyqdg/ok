@@ -1,4 +1,6 @@
 using Microsoft.Extensions.Configuration;
+using Ray.BiliBiliTool.Application.Contracts;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 
 namespace Ray.BiliBiliTool.Web.Services;
 
@@ -10,6 +12,7 @@ public enum TaskItemSource
 
     /// <summary>本工具的执行记录表</summary>
     ExecutionRecord,
+    VipEpisode,
 }
 
 /// <summary>一个检查项（页面上的一行）。ItemKey 为 null 表示「整任务算一项」。</summary>
@@ -55,6 +58,12 @@ public static class TaskCatalog
 {
     /// <summary>分享子项键（命中 B 站风控特例：该接口恒返回 -403，不参与自动补做）</summary>
     public const string ShareItemKey = "Share";
+    public const string VipPointTaskKey = "VipBigPointAppService";
+    public const string VipRegularItemKey = nameof(VipPointPart.Regular);
+    public const string VipEpisodeItemKey = VipEpisodeMission.Code;
+
+    public static bool VipPointsEnabled(IConfiguration configuration) =>
+        configuration.GetValue("VipBigPointConfig:IsEnable", true);
 
     public static IReadOnlyList<TaskDefinition> All { get; } =
     [
@@ -123,7 +132,13 @@ public static class TaskCatalog
             "LiveLotteryTaskConfig"
         ),
         TaskLevel("ChargeTaskAppService", "ChargeJob", "充电", "ChargeTaskConfig", false),
-        TaskLevel("VipBigPointAppService", "VipBigPointJob", "大会员积分", "VipBigPointConfig"),
+        new TaskDefinition(
+            VipPointTaskKey, "VipBigPointJob", "大会员积分", VipPointsEnabled,
+            [
+                new(VipRegularItemKey, "签到、福利与浏览", TaskItemSource.ExecutionRecord, VipPointsEnabled),
+                new(VipEpisodeItemKey, "观看剧集", TaskItemSource.VipEpisode, VipPointsEnabled),
+            ]
+        ),
         TaskLevel(
             "UnfollowBatchedTaskAppService",
             "UnfollowBatchedJob",

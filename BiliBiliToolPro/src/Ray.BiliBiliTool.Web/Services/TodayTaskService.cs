@@ -6,6 +6,7 @@ using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Config.Options;
 using Ray.BiliBiliTool.Config.SQLite;
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 using Ray.BiliBiliTool.Infrastructure.EF;
@@ -38,7 +39,8 @@ public class TodayTaskService(
     IBiliAccountProbe accountProbe,
     TaskRecoveryExecutor recoveryExecutor,
     ITaskRecordWriter recordWriter,
-    ILogger<TodayTaskService> logger
+    ILogger<TodayTaskService> logger,
+    IVipBigPointDomainService? vipPoints = null
 ) : ITodayTaskService
 {
     /// <summary>自动补做次数上限</summary>
@@ -73,18 +75,26 @@ public class TodayTaskService(
         // 4) B 站状态：并发查（仅 includeBili 时）
         var profiles = new Dictionary<long, BiliAccountProbeResult>();
         var rewards = new Dictionary<long, RewardQuery>();
+        var episodes = new Dictionary<long, VipEpisodeProgress>();
         if (includeBili && accounts.Count > 0)
         {
             var userIds = accounts.Select(a => a.UserId).ToList();
             var profileTask = accountProbe.ProbeManyAsync(userIds, forceRefresh, cancellationToken);
             var rewardTask = QueryBiliRewardsAsync(userIds, cancellationToken);
-            await Task.WhenAll(profileTask, rewardTask);
+            var episodeTask = TaskCatalog.VipPointsEnabled(configuration)
+                && !dueInfo.GetValueOrDefault(nameof(VipBigPointJob)).IsPaused
+                ? QueryEpisodesAsync(profileTask, cancellationToken)
+                : Task.FromResult(episodes);
+            await Task.WhenAll(profileTask, rewardTask, episodeTask);
             profiles = await profileTask;
             rewards = await rewardTask;
+            episodes = await episodeTask;
         }
 
         var donationOptions =
             configuration.GetSection("DailyTaskConfig").Get<DailyTaskOptions>() ?? new();
+        var episodeMode = configuration.GetValue<bool>("VipBigPointConfig:EnableEnhancedOgvWatch")
+            ? "TV 授权流程" : "普通流程";
         var result = new List<AccountTodayTasksDto>();
 
         foreach (var (account, userId) in accounts)
@@ -126,13 +136,18 @@ public class TodayTaskService(
                 {
                     // 传该任务今天的全部记录：每日任务的子项（登录/观看/分享/投币）定时执行时
                     // 只写任务级记录（TaskItemKey = null），子项级记录只在补做时产生。
-                    var itemRecords = taskRecords.Where(record => record.TaskItemKey is null || record.TaskItemKey == item.ItemKey).ToList();
+                    var isEpisode = item.Source == TaskItemSource.VipEpisode;
+                    var itemRecords = taskRecords.Where(record => record.TaskItemKey == item.ItemKey
+                        || (!isEpisode && record.TaskItemKey is null)).ToList();
                     var autoAttempts = itemRecords.Count(r =>
                         r.TaskItemKey == item.ItemKey && r.Trigger == TaskRecordTrigger.Auto
                     );
 
                     var isBiliItem = item.Source == TaskItemSource.BiliDailyReward;
-                    var pending = isBiliItem && !includeBili && enabled && !paused;
+                    var pending = (isBiliItem || isEpisode) && !includeBili && enabled && !paused;
+                    var individualOnly = (isEpisode && !due.IsPastDueTime)
+                        || (item.ItemKey == TaskCatalog.VipRegularItemKey
+                            && itemRecords.LastOrDefault() is { TaskItemKey: null, Status: TaskRecordStatus.Failed });
 
                     var ctx = new TodayTaskItemContext
                     {
@@ -148,6 +163,8 @@ public class TodayTaskService(
                         HasFireTimeToday = due.HasFireTimeToday,
                         IsPastDueTime = due.IsPastDueTime,
                         BiliReward = biliReward,
+                        EpisodeProgress = episodes.GetValueOrDefault(userId),
+                        IsNonVip = profile is { Success: true, IsVip: false },
                         BiliQueryFailed = isBiliItem && !pending && (item.ItemKey == "DonateCoin"
                             ? reward.CoinFailed || (donationOptions.EffectiveCoinDonationStopLevel > 0 && profile?.Level is null)
                             : biliQueryFailed),
@@ -165,16 +182,21 @@ public class TodayTaskService(
                             ItemKey = item.ItemKey,
                             DisplayName = item.DisplayName,
                             State = evaluated.State,
-                            StateText = paused ? "计划已暂停" : pending ? "检测中" : Describe(evaluated.State),
+                            StateText = paused ? "计划已暂停" : pending ? "检测中" : DescribeItem(ctx, evaluated.State),
                             Message = pending ? null : evaluated.Message,
+                            Detail = isEpisode && ctx.IsTaskEnabled && !ctx.IsNonVip
+                                ? !pending && evaluated.State == TodayTaskItemState.Unknown
+                                    ? $"{episodeMode} · {evaluated.Message}"
+                                    : episodeMode
+                                : null,
                             ExecutionSummary = itemRecords.LastOrDefault()?.Message is { } summary
                                 && summary.StartsWith("步骤：", StringComparison.Ordinal) ? summary : null,
                             CompletedAt = evaluated.CompletedAt,
                             AutoAttempts = evaluated.AutoAttempts,
                             AttemptedToday = itemRecords.Count > 0,
                             IsBiliPending = pending,
-                            CanAutoRedo =
-                                !pending && TaskStatusEvaluator.CanAutoRedo(ctx, evaluated),
+                            IndividualOnly = individualOnly,
+                            CanAutoRedo = !pending && !individualOnly && TaskStatusEvaluator.CanAutoRedo(ctx, evaluated),
                         }
                     );
                 }
@@ -221,11 +243,12 @@ public class TodayTaskService(
         await RedoLock.WaitAsync(cancellationToken);
         try
         {
-            if (!individualRequest)
+            if (!individualRequest || taskKey == TaskCatalog.VipPointTaskKey)
             {
                 var now = DateTimeOffset.Now;
                 var due = (await GetDueInfoAsync(now, cancellationToken, [task]))[task.JobName];
-                if (!task.IsEnabled(configuration) || !item.IsEnabled(configuration) || !due.IsPastDueTime)
+                if (!task.IsEnabled(configuration) || !item.IsEnabled(configuration) || due.IsPaused
+                    || (!individualRequest && !due.IsPastDueTime))
                     return new(false, "当前配置或计划已变化，未执行补做") { Skipped = true };
                 if (TaskStatusEvaluator.RequiresIndividualRetry(taskKey))
                 {
@@ -323,6 +346,35 @@ public class TodayTaskService(
     }
 
     /// <summary>并发查询多个账号的 B 站每日任务状态</summary>
+    private async Task<Dictionary<long, VipEpisodeProgress>> QueryEpisodesAsync(
+        Task<Dictionary<long, BiliAccountProbeResult>> profilesTask,
+        CancellationToken cancellationToken)
+    {
+        if (vipPoints is null) return [];
+        var profiles = await profilesTask;
+        var queries = profiles.Where(entry => entry.Value is { Success: true, IsVip: true })
+            .Select(async entry =>
+            {
+                var userId = entry.Key;
+                var progress = VipEpisodeProgress.Unknown;
+                try
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    if (FindCookie(userId) is { } cookie)
+                    {
+                        var overview = await vipPoints.GetCombineAsync(cookie).WaitAsync(BiliQueryTimeout, cancellationToken);
+                        progress = VipEpisodeMission.Inspect(overview);
+                    }
+                }
+                catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
+                {
+                    logger.LogWarning("查询观看剧集状态失败：{reason}", exception.GetType().Name);
+                }
+                return (userId, progress);
+            });
+        return (await Task.WhenAll(queries)).ToDictionary(result => result.userId, result => result.progress);
+    }
+
     private async Task<
         Dictionary<long, RewardQuery>
     > QueryBiliRewardsAsync(List<long> userIds, CancellationToken cancellationToken)
@@ -566,6 +618,20 @@ public class TodayTaskService(
         {
             logger.LogWarning(ex, "清理过期的任务执行记录失败");
         }
+    }
+
+    private static string DescribeItem(TodayTaskItemContext context, TodayTaskItemState state)
+    {
+        if (state == TodayTaskItemState.NotToday && context.IsNonVip && context.Task.TaskKey == TaskCatalog.VipPointTaskKey)
+            return "非大会员";
+        if (context.Item.Source != TaskItemSource.VipEpisode) return Describe(state);
+        return state switch
+        {
+            TodayTaskItemState.Unknown => "未确认",
+            TodayTaskItemState.NotDone => "未完成",
+            TodayTaskItemState.Failed => "未完成 · 上次失败",
+            _ => Describe(state),
+        };
     }
 
     private static string Describe(TodayTaskItemState state) =>

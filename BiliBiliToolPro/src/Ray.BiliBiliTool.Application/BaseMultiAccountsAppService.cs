@@ -79,8 +79,9 @@ public abstract class BaseMultiAccountsAppService(
             bool accountFailed = error is not null || failureScope.HasFailures;
             try
             {
-                await WriteRecordAsync(ck, accountFailed ? TaskRecordStatus.Failed : TaskRecordStatus.Success,
-                    failureScope.Summary ?? error, TaskRecordTrigger.Scheduled, cancellationToken);
+                var writer = Global.ServiceProviderRoot?.GetService<ITaskRecordWriter>();
+                if (writer is not null && long.TryParse(ck.UserId, out var userId))
+                    await WriteScheduledResultAsync(writer, userId, failureScope, error, cancellationToken);
             }
             catch (Exception exception) when (!cancellationToken.IsCancellationRequested)
             {
@@ -97,9 +98,15 @@ public abstract class BaseMultiAccountsAppService(
     /// <summary>
     /// 只对指定账号执行本任务（「今日任务」页面的补做用）。账号不在 Cookie 列表中时抛异常。
     /// </summary>
-    public async Task DoTaskForAccountAsync(
+    public Task DoTaskForAccountAsync(
         long userId,
         CancellationToken cancellationToken = default
+    ) => ExecuteForAccountAsync(userId, DoTaskAccountAsync, cancellationToken);
+
+    protected async Task ExecuteForAccountAsync(
+        long userId,
+        Func<BiliCookie, CancellationToken, Task> execute,
+        CancellationToken cancellationToken
     )
     {
         for (int i = 0; i < cookieStrFactory.Count; i++)
@@ -110,7 +117,7 @@ public abstract class BaseMultiAccountsAppService(
                 logger.LogInformation("######### 账号 {num}（补做） #########", i);
                 await cookieTaskGuard.EnsureValidAsync(ck.UserId, ck.ToString(), cancellationToken);
                 using var failureScope = new TaskExecutionFailureScope();
-                await DoTaskAccountAsync(ck, cancellationToken);
+                await execute(ck, cancellationToken);
                 if (failureScope.HasFailures)
                     throw new InvalidOperationException(failureScope.Summary ?? "任务检查项执行失败，请查看面板执行记录");
                 return;
@@ -188,21 +195,15 @@ public abstract class BaseMultiAccountsAppService(
         await loginDomainService.SaveCookieToJsonFileAsync(ckInfo, cancellationToken);
     }
 
-    private async Task WriteRecordAsync(
-        BiliCookie ck,
-        TaskRecordStatus status,
-        string? message,
-        TaskRecordTrigger trigger,
+    protected virtual Task WriteScheduledResultAsync(
+        ITaskRecordWriter writer,
+        long userId,
+        TaskExecutionFailureScope scope,
+        string? error,
         CancellationToken cancellationToken
-    )
-    {
-        // 用服务定位而非构造注入：不想为了加一条记录去改动各个子类的构造函数。
-        var writer = Global.ServiceProviderRoot?.GetService<ITaskRecordWriter>();
-        if (writer is null || !long.TryParse(ck.UserId, out var userId))
-        {
-            return;
-        }
-
-        await writer.WriteAsync(userId, TaskKey, null, status, message, trigger, cancellationToken);
-    }
+    ) => writer.WriteAsync(
+        userId, TaskKey, null,
+        error is not null || scope.HasFailures ? TaskRecordStatus.Failed : TaskRecordStatus.Success,
+        scope.Summary ?? error, TaskRecordTrigger.Scheduled, cancellationToken
+    );
 }

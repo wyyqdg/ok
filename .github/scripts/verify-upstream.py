@@ -33,6 +33,14 @@ compatibility_patches = {
         [
             "    public required SingTaskItem Sing_task_item { get; set; }\n",
             "    public SingTaskItem? Sing_task_item { get; set; }\n"
+        ],
+        [
+            "    public int state { get; set; }\n",
+            "    public int state { get; set; } = -1;\n"
+        ],
+        [
+            "    public int complete_times { get; set; }\n",
+            "    public int complete_times { get; set; } = -1;\n"
         ]
     ],
     "src/Ray.BiliBiliTool.DomainService/VipBigPointDomainService.cs": [

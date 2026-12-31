@@ -1,4 +1,5 @@
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 
 namespace Ray.BiliBiliTool.Web.Services;
 
@@ -15,6 +16,12 @@ public static class TaskStatusEvaluator
         {
             return new(TodayTaskItemState.Disabled, null, null, ctx.AutoAttempts);
         }
+
+        if (ctx.Task.TaskKey == TaskCatalog.VipPointTaskKey && ctx.IsNonVip)
+            return new(TodayTaskItemState.NotToday, "该账号当前不是大会员", null, ctx.AutoAttempts);
+
+        if (ctx.Item.Source == TaskItemSource.VipEpisode)
+            return EvaluateEpisode(ctx);
 
         if (!ctx.HasFireTimeToday)
         {
@@ -95,11 +102,36 @@ public static class TaskStatusEvaluator
     /// </summary>
     public static bool CanAutoRedo(TodayTaskItemContext ctx, TodayTaskItemResult result) =>
         result.State is TodayTaskItemState.NotDone or TodayTaskItemState.Failed
+        && ctx.HasFireTimeToday && ctx.IsPastDueTime
         && ctx.Item.ItemKey != TaskCatalog.ShareItemKey
         && (ctx.Records.Count == 0 || !RequiresIndividualRetry(ctx.Task.TaskKey));
 
     internal static bool RequiresIndividualRetry(string taskKey) =>
         taskKey is "ChargeTaskAppService" or "UnfollowBatchedTaskAppService";
+
+    private static TodayTaskItemResult EvaluateEpisode(TodayTaskItemContext ctx)
+    {
+        if (ctx.EpisodeProgress == VipEpisodeProgress.Completed)
+        {
+            var completedAt = ctx.Records.LastOrDefault(record => record.TaskItemKey == TaskCatalog.VipEpisodeItemKey
+                && record.Status == TaskRecordStatus.Success)?.CreatedAtUtc;
+            return new(TodayTaskItemState.Completed, "积分中心已确认完成", completedAt, ctx.AutoAttempts);
+        }
+        if (ctx.EpisodeProgress != VipEpisodeProgress.Incomplete)
+        {
+            var reason = ctx.EpisodeProgress == VipEpisodeProgress.NotIssued
+                ? "积分中心未下发观看剧集任务，请稍后刷新"
+                : "未取得明确的观看进度，请稍后刷新";
+            return new(TodayTaskItemState.Unknown, reason, null, ctx.AutoAttempts);
+        }
+        if (ctx.AutoAttempts >= ctx.MaxAutoAttempts)
+            return new(TodayTaskItemState.RetryExhausted, null, null, ctx.AutoAttempts);
+
+        var latest = ctx.Records.LastOrDefault(record => record.TaskItemKey == TaskCatalog.VipEpisodeItemKey);
+        return latest?.Status == TaskRecordStatus.Failed
+            ? new(TodayTaskItemState.Failed, latest.Message, null, ctx.AutoAttempts)
+            : new(TodayTaskItemState.NotDone, "积分中心显示未完成", null, ctx.AutoAttempts);
+    }
 
     private static bool IsCompleted(TodayTaskItemContext ctx) =>
         ctx.Item.Source switch

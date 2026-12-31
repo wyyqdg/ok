@@ -1,4 +1,5 @@
 using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 
 namespace Ray.BiliBiliTool.Web.Services;
 
@@ -53,6 +54,8 @@ public sealed class TodayTaskItemContext
 
     /// <summary>B站每日任务状态；仅当 Item.Source == BiliDailyReward 且查询成功时非 null</summary>
     public BiliDailyRewardSnapshot? BiliReward { get; init; }
+    public VipEpisodeProgress EpisodeProgress { get; init; }
+    public bool IsNonVip { get; init; }
 
     /// <summary>B站查询是否失败（网络异常 / Cookie 失效）</summary>
     public bool BiliQueryFailed { get; init; }

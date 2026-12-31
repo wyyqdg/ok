@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -10,6 +11,10 @@ using Ray.BiliBiliTool.Application.Contracts;
 using Ray.BiliBiliTool.Application.Contracts.Cookies;
 using Ray.BiliBiliTool.Application.Diagnostics;
 using Ray.BiliBiliTool.Config.Options;
+using Ray.BiliBiliTool.Domain;
+using Ray.BiliBiliTool.Domain.Exceptions;
+using Ray.BiliBiliTool.Domain.Tasks;
+using Ray.BiliBiliTool.DomainService.Enhancements;
 using Ray.BiliBiliTool.DomainService.Interfaces;
 using Ray.BiliBiliTool.Infrastructure.Cookie;
 
@@ -24,7 +29,7 @@ public class VipBigPointAppService(
     IConfiguration configuration,
     CookieStrFactory<BiliCookie> cookieFactory,
     ICookieTaskGuard cookieTaskGuard,
-    Ray.BiliBiliTool.DomainService.Enhancements.IVipEpisodeWatchService? episodeWatchService = null
+    IVipEpisodeWatchService? episodeWatchService = null
 )
     : BaseMultiAccountsAppService(
         logger,
@@ -35,10 +40,22 @@ public class VipBigPointAppService(
     ),
         IVipBigPointAppService
 {
+    private const string EpisodeStep = "日常6：观看剧集";
+    private static readonly ConcurrentDictionary<string, byte> ActiveEpisodes = new();
+
+    public Task RetryPartAsync(long userId, VipPointPart part, CancellationToken cancellationToken) =>
+        ExecuteForAccountAsync(userId, (cookie, token) => RunAsync(cookie, part, token), cancellationToken);
+
     [TaskInterceptor("大会员大积分", TaskLevel.One)]
-    protected override async Task DoTaskAccountAsync(
+    protected override Task DoTaskAccountAsync(
         BiliCookie ck,
         CancellationToken cancellationToken = default
+    ) => RunAsync(ck, null, cancellationToken);
+
+    private async Task RunAsync(
+        BiliCookie ck,
+        VipPointPart? part,
+        CancellationToken cancellationToken
     )
     {
         await TaskFlowDiagnosticScope.ExecuteAsync(
@@ -48,6 +65,7 @@ public class VipBigPointAppService(
             {
                 if (!vipBigPointOptions.CurrentValue.IsEnable)
                 {
+                    if (part.HasValue) throw new BiliBusinessException("大会员积分任务已关闭，未执行补做");
                     logger.LogInformation("已配置为关闭，跳过");
                     return;
                 }
@@ -56,6 +74,13 @@ public class VipBigPointAppService(
                 bool isVip = await LoginAndCheckVipStatusAsync(ck, cancellationToken);
                 if (!isVip)
                 {
+                    if (part.HasValue) throw new BiliBusinessException("当前账号不是大会员，未执行补做");
+                    return;
+                }
+
+                if (part == VipPointPart.Episode)
+                {
+                    await DailyOgvWatchMissionAsync(ck, cancellationToken);
                     return;
                 }
 
@@ -68,8 +93,9 @@ public class VipBigPointAppService(
                 await PrivilegeMissionAsync(combine, ck, cancellationToken);
 
                 // 日常任务
-                await ReceiveMissionsAsync(combine, ck, cancellationToken);
-                await DailyMissionsAsync(combine, ck, cancellationToken);
+                if (part is null)
+                    await ReceiveMissionsAsync(combine, ck, cancellationToken);
+                await DailyMissionsAsync(combine, ck, part is null, cancellationToken);
 
                 await CheckCombineAsync(ck, cancellationToken);
             }
@@ -166,6 +192,7 @@ public class VipBigPointAppService(
     private async Task DailyMissionsAsync(
         VipBigPointCombine combine,
         BiliCookie ck,
+        bool includeEpisode,
         CancellationToken cancellationToken = default
     )
     {
@@ -174,7 +201,8 @@ public class VipBigPointAppService(
         await DailyVipMallBuyMissionAsync(cancellationToken);
         await DailyAnimateTabMissionAsync(combine, ck, cancellationToken);
         await DailyFilmTabMissionAsync(combine, ck, cancellationToken);
-        await DailyOgvWatchMissionAsync(combine, ck, cancellationToken);
+        if (includeEpisode)
+            await DailyOgvWatchMissionAsync(ck, cancellationToken);
         await DailyTvOdBuyMissionAsync(cancellationToken);
         await DailyDressBuyAmountMissionAsync(cancellationToken);
     }
@@ -251,28 +279,67 @@ public class VipBigPointAppService(
         );
     }
 
-    [TaskInterceptor("日常6：观看剧集", TaskLevel.Three, rethrowWhenException: false)]
+    [TaskInterceptor(EpisodeStep, TaskLevel.Three, rethrowWhenException: false)]
     private async Task DailyOgvWatchMissionAsync(
-        VipBigPointCombine combine,
         BiliCookie ck,
         CancellationToken cancellationToken = default
     )
     {
-        if (vipBigPointOptions.CurrentValue.EnableEnhancedOgvWatch)
+        if (!ActiveEpisodes.TryAdd(ck.UserId, 0))
+            throw new BiliBusinessException("该账号正在执行观看剧集，请稍后刷新");
+        try
         {
-            if (episodeWatchService is null)
-                throw new InvalidOperationException("剧集增强服务未注册，请检查部署版本");
-            await episodeWatchService.CompleteAsync(ck, cancellationToken);
-            return;
-        }
+            var snapshot = await vipBigPointDomainService.GetCombineAsync(ck).WaitAsync(cancellationToken);
+            var progress = VipEpisodeMission.Inspect(snapshot);
+            if (progress == VipEpisodeProgress.Completed)
+            {
+                logger.LogInformation("积分中心已确认观看剧集完成，跳过重复提交");
+                return;
+            }
+            if (progress != VipEpisodeProgress.Incomplete)
+                throw new BiliBusinessException("积分中心未提供可确认的观看任务，请稍后刷新");
 
-        await vipBigPointDomainService.ReceiveAndCompleteAsync(
-            combine,
-            "日常任务",
-            "ogvwatchnew",
-            ck,
-            async (_, _) => await vipBigPointDomainService.CompleteV2Async("ogvwatchnew", ck)
-        );
+            cancellationToken.ThrowIfCancellationRequested();
+            if (vipBigPointOptions.CurrentValue.EnableEnhancedOgvWatch)
+            {
+                if (episodeWatchService is null)
+                    throw new InvalidOperationException("剧集增强服务未注册，请检查部署版本");
+                if (!await episodeWatchService.CompleteAsync(ck, cancellationToken))
+                    throw new BiliBusinessException("积分中心尚未确认观看剧集完成");
+                return;
+            }
+
+            await vipBigPointDomainService.ReceiveAndCompleteAsync(
+                snapshot, VipEpisodeMission.Module, VipEpisodeMission.Code, ck,
+                (code, cookie) => vipBigPointDomainService.CompleteV2Async(code, cookie)
+            );
+        }
+        finally
+        {
+            ActiveEpisodes.TryRemove(ck.UserId, out _);
+        }
+    }
+
+    protected override async Task WriteScheduledResultAsync(
+        ITaskRecordWriter writer,
+        long userId,
+        TaskExecutionFailureScope scope,
+        string? error,
+        CancellationToken cancellationToken
+    )
+    {
+        var results = scope.Results;
+        var episode = results.FirstOrDefault(step => step.Name == EpisodeStep);
+        var regular = results.Where(step => step.Name != EpisodeStep).ToList();
+        var failed = error is not null || regular.Any(step => step.Status == TaskStepStatus.Failed)
+            || (scope.HasFailures && episode?.Status != TaskStepStatus.Failed);
+        await writer.WriteAsync(userId, TaskKey, nameof(VipPointPart.Regular),
+            failed ? TaskRecordStatus.Failed : TaskRecordStatus.Success,
+            TaskStepAccumulator.Summarize(regular) ?? error, TaskRecordTrigger.Scheduled, cancellationToken);
+        if (episode is null || episode.Status == TaskStepStatus.Skipped) return;
+        await writer.WriteAsync(userId, TaskKey, VipEpisodeMission.Code,
+            episode.Status == TaskStepStatus.Succeeded ? TaskRecordStatus.Success : TaskRecordStatus.Failed,
+            TaskStepAccumulator.Summarize([episode]), TaskRecordTrigger.Scheduled, cancellationToken);
     }
 
     [TaskInterceptor("日常7：购买影片", TaskLevel.Three, rethrowWhenException: false)]

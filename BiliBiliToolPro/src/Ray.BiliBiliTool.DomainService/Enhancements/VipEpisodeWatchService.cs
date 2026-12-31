@@ -1,7 +1,6 @@
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using Ray.BiliBiliTool.Agent;
-using Ray.BiliBiliTool.Agent.BiliBiliAgent.Dtos.ApiApi.VipBigPoint;
 using Ray.BiliBiliTool.Agent.BiliBiliAgent.Interfaces;
 using Ray.BiliBiliTool.Agent.Enhancements;
 using Ray.BiliBiliTool.Config.Options;
@@ -45,12 +44,15 @@ public sealed class VipEpisodeWatchService(
         try
         {
             var snapshot = await vipService.GetCombineAsync(cookie).WaitAsync(cancellationToken);
-            var task = FindTask(snapshot);
+            var task = VipEpisodeMission.Find(snapshot);
             if (task is null) throw new BiliBusinessException("积分中心未下发观看剧集任务，无法确认执行");
-            if (task.state == 3 && task.complete_times >= 1) return true;
+            var progress = VipEpisodeMission.Inspect(snapshot);
+            if (progress == VipEpisodeProgress.Completed) return true;
+            if (progress != VipEpisodeProgress.Incomplete)
+                throw new BiliBusinessException("积分中心的观看状态不明确，未提交观看请求");
             if (task.state == 0)
             {
-                var receive = new VipBigPointTaskAppRequest("ogvwatchnew", cookie.BiliJct);
+                var receive = new VipBigPointTaskAppRequest(VipEpisodeMission.Code, cookie.BiliJct);
                 VipBigPointAppRequestSigner.PopulateAppSign(receive, accessKey);
                 var receipt = await episodeApi.ReceiveAsync(receive, cookie.ToString(), cancellationToken);
                 if (receipt.Code != 0)
@@ -86,8 +88,7 @@ public sealed class VipEpisodeWatchService(
             var result = await episodeApi.CompleteAsync(complete, cookie.ToString(), cookie.Buvid, cookie.UserId, cancellationToken);
             if (result.Code != 0) throw new BiliBusinessException($"观看完成上报未成功（业务码 {result.Code}）");
             var confirmation = await vipService.GetCombineAsync(cookie).WaitAsync(cancellationToken);
-            var confirmedTask = FindTask(confirmation);
-            if (confirmedTask is not { state: 3, complete_times: >= 1 })
+            if (VipEpisodeMission.Inspect(confirmation) != VipEpisodeProgress.Completed)
                 throw new BiliBusinessException("观看上报已发送，但服务端尚未确认任务完成，请稍后检查积分明细");
             logger.LogInformation("剧集任务已由服务端确认完成，实际到账以积分明细为准");
             return true;
@@ -96,8 +97,4 @@ public sealed class VipEpisodeWatchService(
         catch (BiliBusinessException) { throw; }
         catch (Exception) { throw new BiliBusinessException("剧集观看请求失败，未确认完成；请检查网络或重新进行 TV 授权"); }
     }
-
-    private static CommonTaskItem? FindTask(VipBigPointCombine snapshot) =>
-        snapshot.Task_info?.Modules?.FirstOrDefault(module => module.module_title == "日常任务")?
-            .common_task_item?.FirstOrDefault(task => task.task_code == "ogvwatchnew");
 }

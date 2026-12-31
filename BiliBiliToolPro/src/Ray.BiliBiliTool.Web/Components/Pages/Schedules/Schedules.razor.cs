@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Components;
 using MudBlazor;
 using Quartz;
 using Ray.BiliBiliTool.Web.Extensions;
+using Ray.BiliBiliTool.Web.Jobs;
 using Ray.BiliBiliTool.Web.Services.Pages.Schedules;
 
 namespace Ray.BiliBiliTool.Web.Components.Pages.Schedules;
@@ -15,8 +16,14 @@ namespace Ray.BiliBiliTool.Web.Components.Pages.Schedules;
 public partial class Schedules : ComponentBase, IDisposable
 {
     private ScheduleJobFilter _filter = new();
-    private readonly Func<ScheduleModel, object> _groupDefinition = x => x.JobGroup;
-    private MudDataGrid<ScheduleModel> _scheduleDataGrid = new();
+    private static Color StatusColor(JobStatus status) => status switch
+    {
+        JobStatus.Running => Color.Primary,
+        JobStatus.Idle => Color.Success,
+        JobStatus.Paused => Color.Warning,
+        JobStatus.Error => Color.Error,
+        _ => Color.Default,
+    };
 
     [Inject]
     private ILogger<Schedules> Logger { get; set; } = null!;
@@ -91,9 +98,6 @@ public partial class Schedules : ComponentBase, IDisposable
         {
             ScheduledJobs.Add(job);
         }
-
-        if (ScheduledJobs.Any())
-            await _scheduleDataGrid.ExpandAllGroupsAsync();
 
         await SchedulerWorkflow.EnrichWithLastExecutionAsync(ScheduledJobs);
     }
@@ -296,6 +300,8 @@ public partial class Schedules : ComponentBase, IDisposable
                     model.ExceptionMessage = e.JobException.Message;
                 else if (isSuccess.HasValue && !isSuccess.Value)
                     model.ExceptionMessage = e.JobExecutionContext.GetReturnCodeAndResult();
+                else
+                    model.ExceptionMessage = null;
 
                 StateHasChanged();
             }
@@ -399,7 +405,7 @@ public partial class Schedules : ComponentBase, IDisposable
                     )
                     : null,
         };
-        DialogSvc.ShowAsync<HistoryDialog>("Execution History", parameters, options);
+        DialogSvc.ShowAsync<HistoryDialog>("执行历史", parameters, options);
     }
 
     private void OnLogs(ScheduleModel model)
@@ -427,16 +433,20 @@ public partial class Schedules : ComponentBase, IDisposable
                     )
                     : null,
         };
-        DialogSvc.ShowAsync<LogsDialog>("Logs", parameters, options);
+        DialogSvc.ShowAsync<LogsDialog>("日志", parameters, options);
     }
 
     private async Task OnTriggerNow(ScheduleModel model)
     {
+        var name = ScheduleDisplay.For(model.JobName).Name;
+        var isPoints = model.JobName == nameof(VipBigPointJob);
         bool? confirmed = await DialogSvc.ShowMessageBoxAsync(
-            title: "Confirm",
-            markupMessage: (MarkupString)"Do you want to trigger this job now?",
-            yesText: "Trigger",
-            cancelText: "Cancel"
+            $"立即执行「{name}」？",
+            isPoints
+                ? "会按配置为各账号执行整组签到、福利、浏览和观看剧集。只补观看请取消，再到「今日任务」选择对应账号。"
+                : "将按当前配置执行一次该任务，不改变原定执行时间。",
+            yesText: isPoints ? "执行整组" : "立即执行",
+            cancelText: "取消"
         );
 
         if (confirmed != true)
@@ -445,5 +455,7 @@ public partial class Schedules : ComponentBase, IDisposable
         var result = await SchedulerWorkflow.TriggerJobNowAsync(model);
         if (!result.IsSuccess)
             Snackbar.Add(result.ErrorMessage!, Severity.Error);
+        else
+            Snackbar.Add($"「{name}」已提交执行，请在日志中查看结果", Severity.Info);
     }
 }

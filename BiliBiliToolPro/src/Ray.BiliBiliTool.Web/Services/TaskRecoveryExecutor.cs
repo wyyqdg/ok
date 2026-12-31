@@ -38,6 +38,19 @@ public class TaskRecoveryExecutor(
         CancellationToken cancellationToken = default
     )
     {
+        if (task.TaskKey == TaskCatalog.VipPointTaskKey)
+        {
+            var part = item.ItemKey switch
+            {
+                TaskCatalog.VipEpisodeItemKey => VipPointPart.Episode,
+                TaskCatalog.VipRegularItemKey => VipPointPart.Regular,
+                _ => throw new InvalidOperationException("请选择要补做的大会员积分子项"),
+            };
+            await serviceProvider.GetRequiredService<IVipBigPointAppService>()
+                .RetryPartAsync(userId, part, cancellationToken);
+            return;
+        }
+
         var ck = FindCookie(userId) ?? throw new Exception($"未找到 UID 为 {userId} 的账号");
         await cookieTaskGuard.EnsureValidAsync(ck.UserId, ck.ToString(), cancellationToken);
 

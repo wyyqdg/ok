@@ -15,6 +15,20 @@ namespace Ray.BiliBiliTool.Agent.UnitTests;
 public class VipBigPointCompatibilityTests
 {
     [Theory]
+    [InlineData("", -1, -1)]
+    [InlineData(",\"state\":0", 0, -1)]
+    [InlineData(",\"complete_times\":0", -1, 0)]
+    [InlineData(",\"state\":0,\"complete_times\":0", 0, 0)]
+    public void MissingEpisodeProgressIsDifferentFromAnExplicitZero(string fields, int state, int count)
+    {
+        var task = JsonSerializer.Deserialize<CommonTaskItem>(
+            "{\"title\":\"观看剧集\",\"task_code\":\"ogvwatchnew\"" + fields + "}");
+        Assert.NotNull(task);
+        Assert.Equal(state, task.state);
+        Assert.Equal(count, task.complete_times);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData(",\"sing_task_item\":null")]
     [InlineData(",\"sing_task_item\":{\"count\":3,\"base_score\":5,\"histories\":[]}")]

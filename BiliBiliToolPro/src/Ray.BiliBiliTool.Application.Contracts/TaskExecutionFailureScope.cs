@@ -14,6 +14,7 @@ public sealed class TaskExecutionFailureScope : IDisposable
     public bool HasFailures => Volatile.Read(ref _failureCount) > 0 || _steps.HasFailures;
 
     public string? Summary => _steps.Summary;
+    public IReadOnlyList<TaskStepResult> Results => _steps.Results;
 
     public static void MarkFailed()
     {

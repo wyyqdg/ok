@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using MudBlazor.Services;
 using Quartz;
 using Ray.BiliBiliTool.Web.ComponentTests;
+using Ray.BiliBiliTool.Web.Services;
 using Ray.BiliBiliTool.Web.Services.Pages.Schedules;
 using Xunit;
 using SchedulesPage = Ray.BiliBiliTool.Web.Components.Pages.Schedules.Schedules;
@@ -47,15 +48,58 @@ public class SchedulesTests : ComponentTestBase
         cut.Markup.Should().Contain("mud-table");
     }
 
-    private sealed class FakeSchedulerPageWorkflow : ISchedulerPageWorkflow
+    [Fact]
+    public void JobsShowMatchingChineseNamesScheduleAndSettingsWithSeparateVipActions()
     {
-        private static async IAsyncEnumerable<T> EmptyAsync<T>()
-        {
-            yield break;
-        }
+        Services.AddSingleton<ISchedulerPageWorkflow>(new FakeSchedulerPageWorkflow(
+            new ScheduleModel
+            {
+                JobName = "VipBigPointJob", TriggerType = BlazingQuartz.TriggerType.Cron,
+                TriggerDetail = new() { CronExpression = "0 5 9 * * ?" },
+            },
+            new ScheduleModel { JobName = "VipPrivilegeJob" },
+            new ScheduleModel { JobName = "TiebaJob" },
+            new ScheduleModel { JobName = "AutoRecoverJob", TriggerType = BlazingQuartz.TriggerType.Simple,
+                TriggerDetail = new() { RepeatForever = true, TriggerInterval = 2,
+                    TriggerIntervalUnit = BlazingQuartz.IntervalUnit.Hour } },
+            new ScheduleModel { JobName = "ExternalJob" }));
+        var page = Render<SchedulesPage>();
+        page.WaitForAssertion(() => Assert.Contains("大会员积分", page.Markup));
+        var points = page.FindAll("tr").Single(row => row.TextContent.Contains("VipBigPointJob"));
+        Assert.Contains("每天 09:05", points.TextContent);
+        Assert.Contains("执行整组", points.TextContent);
+        Assert.Contains("观看剧集", points.TextContent);
+        Assert.NotNull(points.QuerySelector("a[href='/Configurations/VipBigPointConfig']"));
+        Assert.NotNull(points.QuerySelector("a[href='/Today']"));
+        Assert.Contains("大会员福利", page.Markup);
+        Assert.Contains("贴吧签到", page.Markup);
+        Assert.Contains("每隔 2 小时", page.Markup);
+        Assert.Contains("ExternalJob", page.Markup);
+    }
 
-        public IAsyncEnumerable<ScheduleModel> GetAllJobsAsync(ScheduleJobFilter? filter = null) =>
-            EmptyAsync<ScheduleModel>();
+    [Fact]
+    public void TodayTasksHaveMatchingNamesAndConfigurationLinks()
+    {
+        foreach (var task in TaskCatalog.All)
+        {
+            var display = ScheduleDisplay.For(task.JobName);
+            Assert.Equal(task.DisplayName, display.Name);
+            Assert.StartsWith("/Configurations/", display.Url);
+        }
+        Assert.Equal("/Today", ScheduleDisplay.For("AutoRecoverJob").Url);
+        Assert.Equal("/Configurations/TiebaTaskConfig", ScheduleDisplay.For("TiebaJob").Url);
+        Assert.Equal("/BiliAccount", ScheduleDisplay.For("TestBiliJob").Url);
+        Assert.Equal("/BiliAccount", ScheduleDisplay.For("LoginJob").Url);
+        Assert.Null(ScheduleDisplay.For("ExternalJob").Url);
+    }
+
+    private sealed class FakeSchedulerPageWorkflow(params ScheduleModel[] jobs) : ISchedulerPageWorkflow
+    {
+        public async IAsyncEnumerable<ScheduleModel> GetAllJobsAsync(ScheduleJobFilter? filter = null)
+        {
+            await Task.Yield();
+            foreach (var job in jobs) yield return job;
+        }
 
         public Task<JobDetailModel?> GetJobDetailAsync(string? jobName, string? jobGroup) =>
             Task.FromResult<JobDetailModel?>(null);

@@ -18,6 +18,7 @@ const routes = [
     ['/Configurations/ChargeTaskConfig', 'Components/Pages/Configs/ChargeTaskConfig.razor'],
     ['/Configurations/LiveFansMedalTaskConfig', 'Components/Pages/Configs/LiveFansMedalTaskConfig.razor'],
     ['/Configurations/VipBigPointConfig', 'Components/Pages/Configs/VipBigPointConfig.razor'],
+    ['/Schedules', 'Components/Pages/Schedules/Schedules.razor'],
     ['/Tieba', 'Components/Pages/Tieba/Tieba.razor'],
 ];
 
@@ -116,6 +117,17 @@ async function runBrowser(name, launcher) {
                     await page.goto(origin + route);
                     await ready(page);
                     await page.waitForFunction(expected => document.title === expected, titleFor(source));
+                    if (route === '/Schedules') {
+                        const points = page.locator('.schedule-jobs tr').filter({ hasText: 'VipBigPointJob' }).first();
+                        await points.getByText('大会员积分', { exact: true }).waitFor();
+                        await points.getByRole('button', { name: '执行整组' }).waitFor();
+                        assert.equal(await points.getByText('任务设置').getAttribute('href'), '/Configurations/VipBigPointConfig');
+                        assert.equal(await points.getByText('去今日任务单独补看').getAttribute('href'), '/Today');
+                        await points.getByRole('button', { name: '执行整组' }).click();
+                        await page.getByText('只补观看请取消', { exact: false }).waitFor();
+                        await page.getByRole('button', { name: '取消', exact: true }).click();
+                        await page.locator('.mud-dialog').waitFor({ state: 'hidden' });
+                    }
                     await checkWidth(page, name + ' ' + width + ' ' + route);
                 }
                 await page.goto(origin + '/Today');

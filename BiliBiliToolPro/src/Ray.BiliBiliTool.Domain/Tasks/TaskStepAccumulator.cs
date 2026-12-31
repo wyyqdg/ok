@@ -55,17 +55,15 @@ public sealed class TaskStepAccumulator : IDisposable
         }
     }
 
-    public string? Summary
+    public string? Summary => Summarize(Results);
+
+    public static string? Summarize(IReadOnlyList<TaskStepResult> results)
     {
-        get
-        {
-            var results = Results;
-            if (results.Count == 0) return null;
-            var header = $"步骤：成功 {results.Count(result => result.Status == TaskStepStatus.Succeeded)} / 跳过 {results.Count(result => result.Status == TaskStepStatus.Skipped)} / 失败 {results.Count(result => result.Status == TaskStepStatus.Failed)}";
-            var details = results.OrderByDescending(result => result.Status).Select(result =>
-                $"{result.Name}：{StatusText(result.Status)}{(string.IsNullOrEmpty(result.Reason) ? "" : $"（{result.Reason}）")}");
-            return CleanText(header + "；" + string.Join("；", details), 512);
-        }
+        if (results.Count == 0) return null;
+        var header = $"步骤：成功 {results.Count(result => result.Status == TaskStepStatus.Succeeded)} / 跳过 {results.Count(result => result.Status == TaskStepStatus.Skipped)} / 失败 {results.Count(result => result.Status == TaskStepStatus.Failed)}";
+        var details = results.OrderByDescending(result => result.Status).Select(result =>
+            $"{result.Name}：{StatusText(result.Status)}{(string.IsNullOrEmpty(result.Reason) ? "" : $"（{result.Reason}）")}");
+        return CleanText(header + "；" + string.Join("；", details), 512);
     }
 
     public static string CleanText(string? value, int maximum = 512)
